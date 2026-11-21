@@ -1,0 +1,48 @@
+# --- Your library: faces, names, photo paths. Never commit. ---
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.db.*
+library.db*
+*.faces.npz
+*.npz
+backups/
+*.part
+*.part-journal
+
+# --- Generated / downloaded on first run ---
+# cache: thumbnails of your photos
+# models: InsightFace buffalo_l (non-commercial licence, ~280 MB; downloaded automatically)
+# places: GeoNames towns + map code (downloaded automatically)
+cache/
+models/
+places/
+
+# --- Exports (folders / CSVs of people) ---
+export/
+exports/
+*.csv
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+
+# --- Editor / OS / merge leftovers ---
+*.orig
+*.rej
+*.bak
+*.swp
+*~
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Claude Code local settings ---
+.claude/settings.local.json

@@ -1,0 +1,7 @@
+onnxruntime        # NVIDIA GPU: use onnxruntime-gpu instead. Any GPU on Windows: onnxruntime-directml
+opencv-python-headless
+numpy
+pillow
+pillow-heif        # iPhone .HEIC photos
+flask
+onnx               # lets re-grouping use the GPU (optional: without it the CPU is used)
