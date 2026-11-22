@@ -422,6 +422,21 @@ with it. Use `--db path\to\other.db` to keep separate libraries. To start over, 
 Your photos are never modified, moved or uploaded. (The only things fetched from the internet are the
 face models and the list of towns, once each, and the map pictures on Places.)
 
+## Tests
+
+Before changing `whoto.py`, and again after, run the tests (about 20 seconds):
+
+```bash
+pip install -r requirements-dev.txt   # once
+python -m pytest
+```
+
+They build small made-up libraries in a temporary folder, so your own library, thumbnails and models are never
+touched. They check that grouping finds the right people and the fast maths gives the same answers as the plain
+version, the family rules, that only Whoto's own pages can use it, backups and putting one back, export folder
+names, and that every page loads in English and Chinese. With [Node.js](https://nodejs.org) installed they also
+check the JavaScript on every page.
+
 ## How it works
 
 1. **Detect:** SCRFD finds faces and 5 landmarks (eyes, nose, mouth corners).

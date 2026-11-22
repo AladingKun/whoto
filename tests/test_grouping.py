@@ -1,0 +1,128 @@
+"""Grouping: the maths behind "who is who" gives the right answers, and the fast versions give exactly what the
+plain versions give."""
+import numpy as np
+import pytest
+
+import whoto
+from conftest import make_library, person_of
+
+
+def unit(rng, n, d=64):
+    E = rng.normal(size=(n, d)).astype(np.float32)
+    return E / np.linalg.norm(E, axis=1, keepdims=True)
+
+
+def test_knn_matches_brute_force():
+    rng = np.random.default_rng(0)
+    E = unit(rng, 700)
+    idx, sim = whoto.knn(E, 5)  # under 5,000 faces: always the CPU
+    S = E @ E.T
+    np.fill_diagonal(S, -2)
+    for i in range(0, 700, 37):
+        assert set(idx[i].tolist()) == set(np.argsort(-S[i])[:5].tolist())
+        assert np.allclose(np.sort(sim[i]), np.sort(S[i][idx[i]]), atol=1e-5)
+
+
+def test_topk_matches_brute_force_and_is_sorted():
+    rng = np.random.default_rng(1)
+    Q, D = unit(rng, 300), unit(rng, 900)
+    top_i, top_s = whoto._topk(Q, D, 7)
+    S = Q @ D.T
+    assert np.array_equal(top_i, np.argsort(-S, axis=1, kind="stable")[:, :7]) or \
+        np.allclose(top_s, -np.sort(-S, axis=1)[:, :7], atol=1e-5)
+    assert (np.diff(top_s, axis=1) <= 1e-6).all()  # best first
+
+
+# The original "around the same time" matcher (commit 4661480). The fast one must give the same answers.
+def _near_time_match_reference(E, faces, aidx, Lp, years, notp, thr, chunk=512):
+    bar = thr - (0.5 - whoto.NEAR_BAR)
+    people = np.unique(Lp)
+    cols = [np.nonzero(Lp == p)[0] for p in people]
+    TA = years[aidx]
+    hit = np.zeros(len(faces), bool)
+    hp = np.full(len(faces), -1, np.int64)
+    hs = np.zeros(len(faces), np.float32)
+    for c0 in range(0, len(faces), chunk):
+        f = faces[c0:c0 + chunk]
+        ty = years[f]
+        S = E[f] @ E[aidx].T
+        S[f[:, None] == aidx[None, :]] = -2
+        close = np.abs(ty[:, None] - TA[None, :]) <= whoto.NEAR_YEARS
+        best_any = np.full((len(f), len(people)), -2, np.float32)
+        best_near = np.full((len(f), len(people)), -2, np.float32)
+        for j, cj in enumerate(cols):
+            s = S[:, cj]
+            best_any[:, j] = s.max(1)
+            sn = np.where(close[:, cj], s, -2)
+            if sn.shape[1] >= 2:
+                two = -np.partition(-sn, 1, axis=1)[:, :2]
+                best_near[:, j] = np.where(two[:, 1] > -2, two.mean(1), two[:, 0] - 0.05)
+            else:
+                best_near[:, j] = sn[:, 0] - 0.05
+        rej = notp[f][:, None] == people[None, :]
+        best_near[rej] = -2
+        j = best_near.argmax(1)
+        v = best_near[np.arange(len(f)), j]
+        other = best_any.copy()
+        other[np.arange(len(f)), j] = -2
+        ok = (v >= bar) & (v >= other.max(1) + whoto.NEAR_MARGIN)
+        hit[c0:c0 + chunk], hp[c0:c0 + chunk], hs[c0:c0 + chunk] = ok, people[j], v
+    return hit, hp[hit], hs[hit]
+
+
+@pytest.mark.parametrize("trial", range(40))
+def test_near_time_match_equals_reference(trial):
+    rng = np.random.default_rng(trial)
+    n = int(rng.integers(200, 2500))
+    E = rng.normal(size=(n, 16)).astype(np.float32)
+    if trial % 3 == 0:
+        E = np.round(E)  # coarse: many exact ties
+    E = (E / (np.linalg.norm(E, axis=1, keepdims=True) + 1e-9)).astype(np.float32)
+    aidx = np.sort(rng.choice(n, int(rng.integers(5, n // 2)), replace=False))
+    Lp = rng.integers(0, int(rng.integers(1, 40)), size=len(aidx))  # some people with one trusted face
+    faces = rng.choice(n, int(rng.integers(10, n)), replace=False)
+    years = rng.uniform(2000, 2010, n)
+    years[rng.random(n) < 0.2] = np.nan  # photos without a date
+    if trial % 4 == 0:
+        years = np.round(years)  # exactly NEAR_YEARS apart
+    notp = np.where(rng.random(n) < 0.1, rng.integers(0, 40, n), -1)
+    thr = 0.5 if trial % 2 else 0.1
+    a = _near_time_match_reference(E, faces, aidx, Lp, years, notp, thr, chunk=97)
+    b = whoto._near_time_match(E, faces, aidx, Lp, years, notp, thr, chunk=97)
+    assert np.array_equal(a[0], b[0])
+    assert np.array_equal(a[1], b[1])
+    assert np.allclose(a[2], b[2], atol=1e-6)
+
+
+def test_recluster_finds_each_person_and_is_stable(tmp_path):
+    db_path, faces = make_library(tmp_path)
+    groups = [{person_of(db_path, f) for f in fs} for fs in faces.values()]
+    assert all(len(g) == 1 and None not in g for g in groups), "each person's faces in one group"
+    assert len({next(iter(g)) for g in groups}) == 3, "three different groups"
+    db = whoto.open_db(db_path)
+    before = dict(db.execute("SELECT id, person_id FROM faces").fetchall())
+    whoto.recluster(db)
+    assert dict(db.execute("SELECT id, person_id FROM faces").fetchall()) == before, "grouping again changes nothing"
+    db.close()
+
+
+def test_recluster_keeps_named_people(tmp_path):
+    db_path, faces = make_library(tmp_path)
+    db = whoto.open_db(db_path)
+    pid = db.execute("SELECT person_id FROM faces WHERE id=?", (faces[0][0],)).fetchone()[0]
+    db.execute("UPDATE persons SET name='Ann', locked=1 WHERE id=?", (pid,))
+    db.commit()
+    whoto.recluster(db)
+    named = db.execute("SELECT person_id FROM faces WHERE id IN (%s)" % ",".join(map(str, faces[0]))).fetchall()
+    assert {r[0] for r in named} == {pid}
+    assert db.execute("SELECT name FROM persons WHERE id=?", (pid,)).fetchone()[0] == "Ann"
+    db.close()
+
+
+def test_recluster_reports_progress(tmp_path):
+    db_path, _ = make_library(tmp_path)
+    db = whoto.open_db(db_path)
+    steps = []
+    whoto.recluster(db, progress=steps.append)
+    db.close()
+    assert steps and any("Loading faces" in s for s in steps)

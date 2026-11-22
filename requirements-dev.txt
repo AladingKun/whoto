@@ -1,0 +1,2 @@
+-r requirements.txt
+pytest             # the tests in tests/:  python -m pytest
