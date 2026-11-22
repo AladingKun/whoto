@@ -2367,14 +2367,74 @@ def all_relations(db):
     return out
 
 
-def rel_conflicts(db, pid):
-    """[(other, [their roles])]: people set as more than one kind of family to pid (both a parent and a sibling …)."""
-    seen = {}
-    for a, b, base in db.execute("SELECT a, b, base FROM relations WHERE (a=? OR b=?) AND base<>'relative'", (pid, pid)):
-        o = b if a == pid else a
-        side = "same" if base not in REL_GEN else ("up" if a == o else "down")
-        seen.setdefault(o, []).append(role_name(base, side))
-    return [(o, r) for o, r in seen.items() if len(r) > 1]
+SAME_GEN = ("sibling", "halfsibling", "stepsibling", "spouse", "exspouse", "cousin", "siblinginlaw")
+
+
+def rel_problems(db, rel=None):
+    """Family that can't be right, across everyone: [{"kind", "key", "people", "rels"}], where rels are the
+    relations involved [(a, b, base, set by the user?)] (removing one of them fixes it). Kinds:
+      loop:     someone is their own ancestor (A is B's parent, and B is A's parent or grandparent …)
+      parents:  a child with more than two parents
+      twice:    two people set as two kinds of family (both parent and sibling …)
+      gen:      a sibling, spouse or cousin who is also an ancestor (a spouse who is also your grandparent …)
+    Uses what you set and what Whoto worked out from it."""
+    rel = rel if rel is not None else all_relations(db)
+    out = []
+    up = {}  # child -> its parents and grandparents (who are above it)
+    for (a, b, base) in rel:
+        if base in ("parent", "grandparent"):
+            up.setdefault(b, set()).add(a)
+    anc_memo = {}
+
+    def ancestors(x):
+        if x not in anc_memo:
+            seen, todo = set(), list(up.get(x, ()))
+            while todo:
+                y = todo.pop()
+                if y not in seen:
+                    seen.add(y)
+                    todo.extend(up.get(y, ()))
+            anc_memo[x] = seen
+        return anc_memo[x]
+    looped = set()
+    for x in sorted(up):
+        if x in looped or x not in ancestors(x):
+            continue
+        comp = {x} | {y for y in ancestors(x) if x in ancestors(y)}
+        looped |= comp
+        rels = sorted((a, b, base, why is None) for (a, b, base), why in rel.items()
+                      if base in ("parent", "grandparent") and a in comp and b in comp)
+        out.append({"kind": "loop", "key": ("loop", frozenset(comp)), "people": sorted(comp), "rels": rels})
+    par = {}
+    for (a, b, base) in rel:
+        if base == "parent":
+            par.setdefault(b, set()).add(a)
+    many = {}  # the same parents too many for several children (siblings pass them on): one problem
+    for c, ps in sorted(par.items()):
+        if len(ps) > 2:
+            many.setdefault(frozenset(ps), []).append(c)
+    for ps, cs in sorted(many.items(), key=lambda kv: kv[1]):
+        rels = sorted((p, c, "parent", rel[(p, c, "parent")] is None) for c in cs for p in ps)
+        out.append({"kind": "parents", "key": ("parents", min(cs)), "people": [*cs, *sorted(ps)], "kids": len(cs), "rels": rels})
+    pairs = {}
+    for (a, b, base), why in rel.items():
+        if why is None and base != "relative":
+            pairs.setdefault(frozenset((a, b)), []).append((a, b, base, True))
+    for k, rs in sorted(pairs.items(), key=lambda kv: sorted(kv[0])):
+        bases = {r[2] for r in rs}
+        rest = bases - {"spouse", "exspouse"}
+        # people do marry a cousin, a step-sibling or a late spouse's sibling: that's two kinds of family, rightly
+        if len(bases) > 1 and not (len(rest) == 1 and rest <= {"cousin", "stepsibling", "siblinginlaw"}):
+            out.append({"kind": "twice", "key": ("twice", k), "people": sorted(k), "rels": sorted(rs)})
+    twice = {p["key"][1] for p in out if p["kind"] == "twice"}
+    for (a, b, base), why in sorted(rel.items()):
+        if frozenset((a, b)) in twice:
+            continue  # already said: set as two kinds of family
+        if base in SAME_GEN and why is None and (a in ancestors(b) or b in ancestors(a)):
+            older, younger = (a, b) if a in ancestors(b) else (b, a)
+            out.append({"kind": "gen", "key": ("gen", frozenset((a, b))), "people": [younger, older],
+                        "rels": [(a, b, base, True)]})
+    return out
 
 
 def rel_role(rel, x, y):
@@ -3468,7 +3528,15 @@ I18N_ZH = {
 "Everything you did after it is replaced by the library as it was then. The library as it is now is saved as a backup first, so you can come back to it.":
     "之后做的所有改动都会被当时的资料库取代。现在的资料库会先保存为一份备份，所以你还可以回来。",
 "It happens the next time Whoto starts.": "会在下次启动 Whoto 时进行。",
-"Groups updated.": "分组已更新。", "Saving a backup first …": "先保存一份备份 …", "Updating groups": "正在更新分组",
+"Groups updated.": "分组已更新。",
+"Problems": "问题", "See and fix": "查看并修正", "Family that can’t be right: fix it here": "不可能成立的家庭关系：在这里修正",
+"{n} things in the family don’t add up.": "家庭关系里有 {n} 处说不通。", "{n} thing in the family don’t add up.": "家庭关系里有 {n} 处说不通。",
+"Someone is their own ancestor": "有人成了自己的祖先", "More than two parents": "超过两位父母",
+"Set as two kinds of family": "被设为两种亲属", "Family across generations": "跨代的关系",
+"Nothing to fix": "没有需要修正的", "All the family you set adds up.": "你设置的家庭关系都说得通。",
+"Remove this relation": "移除这个关系",
+"Family that can’t be right. Remove the relation that’s wrong: the others follow. Whoto doesn’t let new ones like these in; these were set before, or follow from several together. ↶ Undo takes back a removal.":
+    "不可能成立的家庭关系。移除错的那个关系，其余的会随之更新。Whoto 不会再让这类新关系加进来；这些是之前设置的，或由几个关系共同推出的。↶ 撤销可以收回移除。", "Saving a backup first …": "先保存一份备份 …", "Updating groups": "正在更新分组",
 "Whoto is busy (scanning or updating groups). Try again when it's done.": "Whoto 正忙（扫描或更新分组）。完成后再试。",
 "Choose a folder…": "选择文件夹…","Or type its path, for example D:\\Photos": "或输入路径，例如 D:\\Photos",
 "Choosing a folder doesn't work here. Type the folder's path instead.": "这里无法选择文件夹。请改为输入文件夹的路径。",
@@ -3732,6 +3800,10 @@ CSS = """
 .ftl{fill:none;stroke-width:2.5;stroke-linejoin:round}
 .ftree{cursor:grab}
 .radd{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:var(--card);box-shadow:var(--shadow);margin:0 0 18px}
+.pbad{display:inline-block;min-width:18px;padding:0 5px;border-radius:99px;background:var(--warn);color:#fff;font-size:11.5px;font-weight:700;text-align:center;margin-left:4px}
+.rprob{border-left:4px solid var(--warn)}.rptext{color:var(--mute);line-height:1.6}
+.rbad .notr{font-weight:400;color:var(--mute)}
+.rprob .rn,.rbad .notr .rn,.rprels .rn{color:var(--ink);font-weight:700}.rprob .rk,.rbad .notr .rk,.rprels .rk{color:var(--acc);font-weight:600}.rprob .chips{margin:8px 0 4px}.rprels{margin-top:8px}.rprels .frow{align-items:center}
 .radd .btn{margin-left:auto}.rbad{margin:0 0 14px}.rbad span{margin-right:6px}.rsecs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px 22px}
 .rsec h3{margin:0 0 8px;font-size:14px}.rcards{display:flex;flex-wrap:wrap;gap:10px}
 .rcard{position:relative;width:104px;text-align:center;padding:10px 6px 8px;border-radius:14px;background:var(--card);box-shadow:var(--shadow)}
@@ -5659,12 +5731,84 @@ def create_app(db_path, models_dir=None):
             return jsonify(error="Pick someone else you named.")
         base, side = ROLES[role]
         a, b_ = (other, pid) if side == "up" else (pid, other) if side == "down" else (min(pid, other), max(pid, other))
+        before = {p["key"] for p in rel_problems(d)}
         snap = snapshot(d, (pid, other), with_faces=False)
         d.execute("DELETE FROM relation_no WHERE a=? AND b=? AND base=?", (a, b_, base))
         if base in ("spouse", "exspouse"):  # married now or before: one or the other
             d.execute("DELETE FROM relations WHERE a=? AND b=? AND base=?", (a, b_, "exspouse" if base == "spouse" else "spouse"))
         d.execute("INSERT OR IGNORE INTO relations VALUES(?,?,?)", (a, b_, base))
+        new = [p for p in rel_problems(d) if p["key"] not in before]  # what this one would make impossible
+        if new:  # say the most direct one: other problems often only follow from it
+            d.rollback()
+            new.sort(key=lambda p: ("twice", "loop", "gen", "parents").index(p["kind"]))
+            return jsonify(error=("无法添加：" if lang() == "zh" else "Can’t add this: ") + rel_problem_text(d, new[0], would=True))
         return done(d, snap, f"Set {names[other]} as {names[pid]}’s {ROLE_LABEL[role].lower()}")
+
+    # names and relation words in these sentences: marked while the sentence is built, then shown in bold / colour
+    # on the page (html=True), or left plain (a message box can't show them)
+    _NM, _KW = ("", ""), ("", "")
+    nm_ = lambda s: f"{_NM[0]}{s}{_NM[1]}"
+    kw_ = lambda s: f"{_KW[0]}{s}{_KW[1]}"
+
+    def rel_markup(text, html):
+        if not html:
+            return re.sub("[-]", "", text)
+        return (str(escape(text)).replace(_NM[0], '<b class="rn">').replace(_NM[1], "</b>")
+                .replace(_KW[0], '<b class="rk">').replace(_KW[1], "</b>"))
+
+    def _rel_phrase(names, a, b, base):
+        role = ROLE_LABEL[role_name(base, "up" if base in REL_GEN else "same")]
+        if lang() == "zh":
+            return f"{nm_(names.get(a, ''))}是{nm_(names.get(b, ''))}的{kw_(I18N_ZH.get(role, role))}"
+        return f"{nm_(names.get(a, ''))} is {nm_(names.get(b, ''))}’s {kw_(role.lower())}"
+
+    def rel_phrase(names, a, b, base, html=False):
+        """'丁昆 is 阿拉丁’s parent' (a's role to b), or in Chinese '丁昆是阿拉丁的父母' when the pages are in Chinese."""
+        return rel_markup(_rel_phrase(names, a, b, base), html)
+
+    def rel_problem_text(d, p, names=None, would=False, html=False):
+        """One rel_problems() problem, in words (would: about adding one, "would have 3 parents"; html: names and
+        relation words highlighted). These hold names and lists, so the Chinese is written here rather than looked
+        up in I18N_ZH like the rest of the page."""
+        if names is None:
+            ids = sorted({*p["people"], *(x for r in p["rels"] for x in r[:2])})
+            names = {r[0]: r[1] for r in _in(d, "SELECT id, name FROM persons WHERE id IN (?)", ids)}
+        n = lambda i: nm_(names.get(i, ""))
+        phrases = [_rel_phrase(names, a, b, base) for a, b, base, _ in p["rels"]]
+        return rel_markup(_rel_problem_words(p, n, phrases, would), html)
+
+    def _rel_problem_words(p, n, phrases, would):
+        if lang() == "zh":
+            if p["kind"] == "loop":
+                return (f"{'、'.join(n(i) for i in p['people'])}{'会' if would else ''}互为{kw_('父母或祖父母')}，形成一个循环"
+                        f"（{'；'.join(phrases)}）。没有人能是自己的{kw_('祖先')}。")
+            if p["kind"] == "parents":
+                k = p.get("kids", 1)
+                cs, ps = p["people"][:k], p["people"][k:]
+                kids = [n(c) for c in cs]
+                kids = "、".join(kids[:-1]) + "和" + kids[-1] if len(kids) > 1 else kids[0]  # 丁昆、丁红和丁刚
+                return (f"{kids}{'会' if would else ''}有 {kw_(f'{len(ps)} 位父母')}"
+                        f"（{'、'.join(n(x) for x in ps)}）。一个孩子最多有{kw_('两位父母')}。")
+            if p["kind"] == "twice":
+                return "，而且".join(phrases) + f"。两个人只能是{kw_('一种亲属关系')}。"
+            younger, older = p["people"]
+            return (f"{phrases[0]}，但根据你设置的家庭关系，{n(older)}也是{n(younger)}的{kw_('长辈')}"
+                    f"（{kw_('父母或祖父母')}）。")
+        be, have = ("would be", "would have") if would else ("are", "has")
+        if p["kind"] == "loop":
+            return (f"{', '.join(n(i) for i in p['people'])} {be} each other’s {kw_('parents or grandparents')} in a circle "
+                    f"({'; '.join(phrases)}). Nobody can be their own {kw_('ancestor')}.")
+        if p["kind"] == "parents":
+            k = p.get("kids", 1)
+            cs, ps = p["people"][:k], p["people"][k:]
+            who = " and ".join(n(c) for c in cs)
+            return (f"{who} {have if k == 1 else ('would have' if would else 'have')} {kw_(f'{len(ps)} parents')} "
+                    f"({', '.join(n(x) for x in ps)}). A child has {kw_('two at most')}.")
+        if p["kind"] == "twice":
+            return " and ".join(phrases) + f". Two people can only be {kw_('one kind of family')}."
+        younger, older = p["people"]
+        return (f"{phrases[0]}, but {n(older)} is also {kw_('above')} {n(younger)} in the family tree "
+                f"({kw_('a parent or grandparent')}, through the family you set).")
 
     @app.post("/api/relations/reject")
     def relation_no():
@@ -5729,10 +5873,19 @@ def create_app(db_path, models_dir=None):
     @app.route("/peoplemap")
     def people_map():
         d = db()
-        view = "family" if request.args.get("view") == "family" else "tree"
+        view = request.args.get("view")
+        view = view if view in ("family", "problems") else "tree"
+        probs = memo("relprob", lambda: rel_problems(d, memo("relall", lambda: all_relations(d))))
         vsw = ('<div class="tabs"><span class="tlbl">Show</span>'
                f'<a href="/peoplemap?view=tree" class="{"on" if view == "tree" else ""}" title="Generations in rows: parents above their children">Family tree</a>'
-               f'<a href="/peoplemap?view=family" class="{"on" if view == "family" else ""}" title="Family as a web: drag people around">Relations</a></div>')
+               f'<a href="/peoplemap?view=family" class="{"on" if view == "family" else ""}" title="Family as a web: drag people around">Relations</a>'
+               + (f'<a href="/peoplemap?view=problems" class="{"on" if view == "problems" else ""}" title="Family that can’t be right: fix it here">'
+                  f'Problems{f" <span class=pbad>{len(probs)}</span>" if probs else ""}</a>' if probs or view == "problems" else "") + '</div>')
+        if view == "problems":
+            return page("Family", f'<h1>Family</h1>{vsw}' + rel_problems_html(d, probs), "peoplemap")
+        if probs:  # on the other views: say so, once, above them
+            vsw += (f'<div class="note rbad"><b>{len(probs)} thing{"s" if len(probs) != 1 else ""} in the family don’t add up.</b> '
+                    f'<a href="/peoplemap?view=problems">See and fix</a></div>')
         nodes, links = family_map_data(d)
         if not nodes:
             body = (f'<h1>Family</h1>{vsw}<p class="muted">No family yet. Open a person, then the <b>Family</b> tab: '
@@ -5802,6 +5955,33 @@ def create_app(db_path, models_dir=None):
                     f'<script>peopleMap({data})</script>')
         return page("Family", body, "peoplemap")
 
+    def rel_problems_html(d, probs):
+        """Family → Problems: each thing that can't be right, in words, with the relations behind it and Remove."""
+        if not probs:
+            return ('<div class="ftask"><h2 class="fh2">Nothing to fix</h2><p class="muted">All the family you set adds up.</p></div>')
+        ids = sorted({x for p in probs for x in (*p["people"], *(y for r in p["rels"] for y in r[:2]))})
+        names = {r[0]: r[1] for r in _in(d, "SELECT id, name FROM persons WHERE id IN (?)", ids)}
+        covers = pick_covers(d, ids)
+        title = {"loop": "Someone is their own ancestor", "parents": "More than two parents",
+                 "twice": "Set as two kinds of family", "gen": "Family across generations"}
+        cards = ""
+        for p in probs:
+            who = "".join(f'<a class="chip" href="/p/{i}?tab=family">'
+                          + (f'<img src="/face/{covers[i]}.jpg" alt="">' if covers.get(i) else "") + f'{escape(names.get(i, ""))}</a>'
+                          for i in p["people"])
+            rows = "".join(
+                f'<div class="frow"><span class="fname notr"><span>{rel_phrase(names, a, b, base, html=True)}</span>'
+                + ("" if mine else ' <span class="rauto" title="Whoto worked this out from other relations">worked out</span>')
+                + f'</span><button class="sm" onclick="{"relDel" if mine else "relNo"}({a},{b},\'{base}\')" '
+                f'title="{"Remove this relation" if mine else "Remove: it won’t be worked out again"}">Remove</button></div>'
+                for a, b, base, mine in p["rels"])
+            cards += (f'<div class="fcard rprob"><div class="ftitle">{title[p["kind"]]}</div>'
+                      f'<p class="rptext notr">{rel_problem_text(d, p, names, html=True)}</p><div class="chips">{who}</div>'
+                      f'<div class="rprels">{rows}</div></div>')
+        return (f'<p class="muted">Family that can’t be right. Remove the relation that’s wrong: the others follow. '
+                f'Whoto doesn’t let new ones like these in; these were set before, or follow from several together. '
+                f'↶ Undo takes back a removal.</p><div class="flist">{cards}</div>')
+
     REL_SECTIONS = (("Parents", ("parent",)), ("Spouse", ("spouse", "exspouse")), ("Siblings", ("sibling", "halfsibling", "stepsibling")),
                     ("Children", ("child",)), ("Grandparents", ("grandparent",)), ("Grandchildren", ("grandchild",)),
                     ("Aunts & uncles", ("auntuncle",)), ("Nieces & nephews", ("niecenephew",)), ("Cousins", ("cousin",)),
@@ -5837,12 +6017,12 @@ def create_app(db_path, models_dir=None):
         add = (f'<div class="reladd radd"><span class="tlbl">Add</span><select class="relrole">{opts}</select>'
                f'<input type="text" class="relwho" data-pid="{pid}" placeholder="Type a name…" autocomplete="off" spellcheck="false">'
                f'<a class="btn" href="/peoplemap?view=tree&focus={pid}">{ic("network", 16)}See in the family tree</a></div>')
-        bad = rel_conflicts(d, pid)
+        bad = [p for p in memo("relprob", lambda: rel_problems(d, rel))
+               if pid in p["people"] or any(pid in r[:2] for r in p["rels"])]
         if bad:
-            bn = {r[0]: r[1] for r in _in(d, "SELECT id, name FROM persons WHERE id IN (?)", [o for o, _ in bad])}
             add += ('<div class="note rbad"><b>Doesn’t add up:</b> ' + " ".join(
-                f'<span>{escape(bn.get(o) or "")} is set as both {" and ".join(ROLE_LABEL[r].lower() for r in rs)}.</span>' for o, rs in bad)
-                + ' Remove the wrong one.</div>')
+                f'<span class="notr">{rel_problem_text(d, p, html=True)}</span>' for p in bad)
+                + ' <a href="/peoplemap?view=problems">See and fix</a></div>')
         return ('<div class="relpage">' + add
                 + (f'<div class="rsecs">{secs}</div>' if secs else '<p class="muted">None yet: pick a relation and type a name, for example their parents.</p>')
                 + '<p class="muted rnote">Set a few relations and Whoto works out the rest: children of one person are siblings, a child’s '
