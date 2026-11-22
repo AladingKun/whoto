@@ -38,6 +38,14 @@ import numpy as np
 import onnxruntime as ort
 from PIL import Image, ImageOps
 
+# Big panoramas and scans (100-400 megapixels) are real photos, not "decompression bombs": Pillow's default
+# refuses images over 179 MP, so their faces were never found. Every photo is shrunk to MAX_SIDE when read
+# (JPEGs are even decoded small), so allow up to 400 MP, and without the warning for each one.
+Image.MAX_IMAGE_PIXELS = 200_000_000  # Pillow refuses twice this
+import warnings  # noqa: E402
+
+warnings.simplefilter("ignore", Image.DecompressionBombWarning)
+
 try:
     import pillow_heif  # iPhone .HEIC support
 
@@ -57,6 +65,9 @@ DEFAULTS = {"threshold": 0.50, "min_faces": 3, "min_score": 0.65, "min_px": 40}
 # Models
 # ----------------------------------------------------------------------------
 
+MODEL_PROGRESS = None  # set during a scan from the web UI: called with the download's percent, shown on the page
+
+
 def ensure_models(model_dir: Path):
     det, rec = model_dir / "det_10g.onnx", model_dir / "w600k_r50.onnx"
     if det.exists() and rec.exists():
@@ -64,10 +75,15 @@ def ensure_models(model_dir: Path):
     model_dir.mkdir(parents=True, exist_ok=True)
     zpath = model_dir / "buffalo_l.zip.part"
     print(f"Downloading face models (~280 MB, one time) to {model_dir} ...")
+    last = [-1]
 
     def hook(n, bs, total):
         if total > 0:
-            print(f"\r  {min(100, n * bs * 100 // total):3d}%", end="", flush=True)
+            pct = min(100, n * bs * 100 // total)
+            print(f"\r  {pct:3d}%", end="", flush=True)
+            if MODEL_PROGRESS and pct != last[0]:
+                last[0] = pct
+                MODEL_PROGRESS(pct)
 
     urllib.request.urlretrieve(MODEL_URL, zpath, hook)
     print()
@@ -1046,7 +1062,13 @@ def scan_folders(db, roots, models_dir, workers=None, det_size=640, provider="au
     nfaces = 0
     if todo:
         progress(f"Loading the face models …", 0, len(todo))
-        det, rec = scan_models(models_dir, finder, provider)
+        global MODEL_PROGRESS  # the first scan downloads them (~280 MB): show how far it got
+        MODEL_PROGRESS = lambda pct: progress(f"Downloading the face models (one time, about 280 MB): {pct}%", pct, 100)
+        try:
+            det, rec = scan_models(models_dir, finder, provider)
+        finally:
+            MODEL_PROGRESS = None
+        progress(f"{what} …", 0, len(todo))
         if det_size != 640 and isinstance(det, Detector):
             import copy
             det = copy.copy(det)
@@ -1378,22 +1400,28 @@ def _process_photo(db, path, mtime, size, result):
 class _Log:
     """Step-by-step progress for long jobs: '[ 12s] message', with in-place counters."""
 
-    def __init__(self, on):
-        self.on, self.t0, self._last = on, time.time(), 0.0
+    def __init__(self, on, report=None):
+        self.on, self.t0, self._last, self.report = on, time.time(), 0.0, report  # report(msg): shown on the page
 
     def step(self, msg):
         if self.on:
             print(f"\r  [{time.time() - self.t0:5.0f}s] {msg}" + " " * 10, flush=True)
+        if self.report:
+            self.report(msg)
 
     def tick(self, msg, every=0.5):
         now = time.time()
-        if self.on and now - self._last >= every:
+        if (self.on or self.report) and now - self._last >= every:
             self._last = now
-            print(f"\r  [{now - self.t0:5.0f}s] {msg}" + " " * 10, end="", flush=True)
+            if self.on:
+                print(f"\r  [{now - self.t0:5.0f}s] {msg}" + " " * 10, end="", flush=True)
+            if self.report:
+                self.report(msg)
 
 
 def _knn_gpu(E, k, log=None, rows=2048, D=None, msg="Finding each face's closest look-alikes"):
-    """knn on an NVIDIA GPU: a tiny MatMul + TopK model run with onnxruntime.
+    """knn on a GPU: a tiny MatMul + TopK model run with onnxruntime, on NVIDIA (CUDA) or any GPU on Windows
+    (DirectML, the Store build).
     With D: the k rows of D most similar to each row of E (instead of E against itself).
     Returns None when there is no usable GPU (or the `onnx` package is missing)."""
     try:
@@ -1401,7 +1429,8 @@ def _knn_gpu(E, k, log=None, rows=2048, D=None, msg="Finding each face's closest
         from onnx import TensorProto, helper
     except ImportError:
         return None
-    if pick_providers("auto")[0] != "CUDAExecutionProvider":
+    prov = pick_providers("auto")[0]
+    if prov not in ("CUDAExecutionProvider", "DmlExecutionProvider"):
         return None
     n = len(E)
     kk = min(k + 1, len(D) if D is not None else n)
@@ -1419,12 +1448,17 @@ def _knn_gpu(E, k, log=None, rows=2048, D=None, msg="Finding each face's closest
     try:
         so = ort.SessionOptions()
         so.log_severity_level = 3
-        # use_tf32=0: full float32 maths, so results match the CPU
-        sess = ort.InferenceSession(model.SerializeToString(), so,
-                                    providers=[("CUDAExecutionProvider", {"use_tf32": 0}), "CPUExecutionProvider"])
-        if sess.get_providers()[0] != "CUDAExecutionProvider":
+        if prov == "DmlExecutionProvider":  # DirectML needs these two
+            so.enable_mem_pattern = False
+            so.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+            providers = ["DmlExecutionProvider", "CPUExecutionProvider"]
+        else:  # use_tf32=0: full float32 maths, so results match the CPU
+            providers = [("CUDAExecutionProvider", {"use_tf32": 0}), "CPUExecutionProvider"]
+        sess = ort.InferenceSession(model.SerializeToString(), so, providers=providers)
+        if sess.get_providers()[0] != prov:
             return None
-        Et = ort.OrtValue.ortvalue_from_numpy(np.ascontiguousarray((E if D is None else D).T), "cuda", 0)  # stays on the GPU
+        Et = ort.OrtValue.ortvalue_from_numpy(np.ascontiguousarray((E if D is None else D).T),
+                                              "dml" if prov == "DmlExecutionProvider" else "cuda", 0)  # stays on the GPU
         idx = np.empty((n, k), np.int64)
         sim = np.empty((n, k), np.float32)
         for s in range(0, n, rows):
@@ -1463,7 +1497,7 @@ def knn(E, k, log=None, min_sim=None):
             return idx, sim
     idx = np.zeros((n, k), np.int64)
     sim = np.full((n, k), -2, np.float32)
-    chunk = max(64, min(2048, 60_000_000 // max(n, 1)))
+    chunk = max(64, min(2048, 20_000_000 // max(n, 1)))  # 4 at once: ~1.3 GB at most, fine on an 8 GB PC
 
     def work(s):
         S = E[s:s + chunk] @ E.T
@@ -1533,14 +1567,15 @@ def _topk(Q, D, k, log=None, msg="Matching faces"):
         return res
     top_i = np.empty((len(Q), k), np.int64)
     top_s = np.empty((len(Q), k), np.float32)
-    for s in range(0, len(Q), 2048):
+    rows = max(64, min(2048, 20_000_000 // max(len(D), 1)))  # ~80 MB of scores at a time (2048 rows: ~1.7 GB in all)
+    for s in range(0, len(Q), rows):
         if log:
             log.tick(f"{msg}: {s / len(Q):.0%}")
-        S = Q[s:s + 2048] @ D.T
+        S = Q[s:s + rows] @ D.T
         part = np.argpartition(-S, k - 1, axis=1)[:, :k] if k < S.shape[1] else np.tile(np.arange(k), (len(S), 1))
         ps = np.take_along_axis(S, part, 1)
         o = np.argsort(-ps, axis=1, kind="stable")
-        top_i[s:s + 2048], top_s[s:s + 2048] = np.take_along_axis(part, o, 1), np.take_along_axis(ps, o, 1)
+        top_i[s:s + rows], top_s[s:s + rows] = np.take_along_axis(part, o, 1), np.take_along_axis(ps, o, 1)
     return top_i, top_s
 
 
@@ -1589,39 +1624,64 @@ def _near_time_match(E, faces, aidx, Lp, years, notp, thr, log=None, chunk=512):
     """For `faces` (indexes): the named person whose trusted faces (aidx, person Lp) from around the same time
     match best. Returns (hit mask, person, score) for the hits."""
     bar = thr - (0.5 - NEAR_BAR)  # NEAR_BAR is for the usual bar of 0.5
-    people = np.unique(Lp)
-    cols = [np.nonzero(Lp == p)[0] for p in people]
-    TA = years[aidx]
     hit = np.zeros(len(faces), bool)
     hp = np.full(len(faces), -1, np.int64)
     hs = np.zeros(len(faces), np.float32)
-    for c0 in range(0, len(faces), chunk):
+    if not len(faces) or not len(aidx):
+        return hit, hp[hit], hs[hit]
+    # Trusted faces sorted by person, then date: a person is one run of columns (so the steps below are whole-
+    # matrix operations, np.*.reduceat, not a loop over the people), and within it their faces from around a
+    # date are one stretch. Faces are done in date order, so a chunk spans a short time and only the trusted
+    # faces within NEAR_YEARS of it need the near-in-time part. A face with no date never matches: skipped.
+    TA0 = years[aidx]
+    o = np.lexsort((TA0, Lp))  # nan dates last within each person
+    aidx, Lp, TA = aidx[o], Lp[o], TA0[o]
+    people, starts = np.unique(Lp, return_index=True)
+    ends = np.append(starts[1:], len(Lp))
+    key = np.searchsorted(people, Lp) * 10000.0 + np.where(np.isnan(TA), 9999.0, TA)  # sorted
+    EA_T = np.ascontiguousarray(E[aidx].T)  # once, not per chunk
+    apos = {int(a): i for i, a in enumerate(aidx.tolist())}  # a face's own column (it never matches itself)
+    ty_all = years[faces]
+    todo = np.nonzero(~np.isnan(ty_all))[0]
+    todo = todo[np.argsort(ty_all[todo], kind="stable")]
+    rank = np.arange(len(people)) * 10000.0
+    for c0 in range(0, len(todo), chunk):
         if log:
-            log.tick(f"Matching faces to the same person's faces from around the same time: {c0:,}/{len(faces):,}")
-        f = faces[c0:c0 + chunk]
-        ty = years[f]
-        S = E[f] @ E[aidx].T
-        S[f[:, None] == aidx[None, :]] = -2
-        close = np.abs(ty[:, None] - TA[None, :]) <= NEAR_YEARS  # nan dates never match
-        best_any = np.full((len(f), len(people)), -2, np.float32)
-        best_near = np.full((len(f), len(people)), -2, np.float32)
-        for j, cj in enumerate(cols):
-            s = S[:, cj]
-            best_any[:, j] = s.max(1)
-            sn = np.where(close[:, cj], s, -2)
-            if sn.shape[1] >= 2:
-                two = -np.partition(-sn, 1, axis=1)[:, :2]
-                best_near[:, j] = np.where(two[:, 1] > -2, two.mean(1), two[:, 0] - 0.05)
-            else:
-                best_near[:, j] = sn[:, 0] - 0.05
+            log.tick(f"Matching faces to the same person's faces from around the same time: {c0:,}/{len(todo):,}")
+        rows = todo[c0:c0 + chunk]
+        f, ty, n = faces[rows], ty_all[rows], len(rows)
+        S = E[f] @ EA_T
+        own = [(r, apos[int(x)]) for r, x in enumerate(f.tolist()) if int(x) in apos]
+        if own:
+            rr, cc = zip(*own)
+            S[list(rr), list(cc)] = -2
+        best_any = np.maximum.reduceat(S, starts, axis=1)
+        # each person's trusted faces dated within NEAR_YEARS of this chunk: one stretch of columns per person
+        lo = np.searchsorted(key, rank + (ty[0] - NEAR_YEARS), "left")
+        hi = np.searchsorted(key, rank + (ty[-1] + NEAR_YEARS), "right")
+        lo, hi = np.clip(lo, starts, ends), np.clip(hi, starts, ends)
+        seg = hi - lo
+        has = np.nonzero(seg)[0]
+        best_near = np.full((n, len(people)), np.float32(-2) - np.float32(0.05), np.float32)  # nothing near
+        if len(has):
+            cols = np.repeat(lo[has] - np.cumsum(np.r_[0, seg[has][:-1]]), seg[has]) + np.arange(seg[has].sum())
+            st = np.r_[0, np.cumsum(seg[has])[:-1]]
+            close = np.abs(ty[:, None] - TA[cols][None, :]) <= NEAR_YEARS
+            sn = np.where(close, S[:, cols], np.float32(-2))
+            # the two best near-in-time scores per person (as np.partition would give them, ties included)
+            top1 = np.maximum.reduceat(sn, st, axis=1)
+            is1 = sn == np.repeat(top1, seg[has], axis=1)
+            n1 = np.add.reduceat(is1, st, axis=1)
+            top2 = np.where(n1 >= 2, top1, np.maximum.reduceat(np.where(is1, np.float32(-2), sn), st, axis=1))
+            best_near[:, has] = np.where(top2 > -2, (top1 + top2) / 2, top1 - np.float32(0.05))
         rej = notp[f][:, None] == people[None, :]  # never a person the user took this face out of
         best_near[rej] = -2
         j = best_near.argmax(1)
-        v = best_near[np.arange(len(f)), j]
+        v = best_near[np.arange(n), j]
         other = best_any.copy()
-        other[np.arange(len(f)), j] = -2
+        other[np.arange(n), j] = -2
         ok = (v >= bar) & (v >= other.max(1) + NEAR_MARGIN)
-        hit[c0:c0 + chunk], hp[c0:c0 + chunk], hs[c0:c0 + chunk] = ok, people[j], v
+        hit[rows], hp[rows], hs[rows] = ok, people[j], v
     return hit, hp[hit], hs[hit]
 
 
@@ -1724,7 +1784,7 @@ def merge_strays(db, srcs, dst):
     return len(stray)
 
 
-def recluster(db, threshold=None, min_faces=None, verbose=False):
+def recluster(db, threshold=None, min_faces=None, verbose=False, progress=None):
     """Re-group every face that the user hasn't confirmed.
 
     1. Named / merged / hidden people (locked) keep their identity, but only faces the user
@@ -1744,7 +1804,7 @@ def recluster(db, threshold=None, min_faces=None, verbose=False):
         st["min_faces"] = min_faces
     db.execute("INSERT OR REPLACE INTO meta VALUES('cluster', ?)", (json.dumps(st),))
     t0 = time.time()
-    log = _Log(verbose)
+    log = _Log(verbose, progress)  # progress(msg): each step, shown on the web page
     if verbose:
         print("Grouping faces ...", flush=True)
 
@@ -2400,7 +2460,8 @@ def make_backup(db_path, why):
         with closing(sqlite3.connect(str(db_path), timeout=60)) as src, closing(sqlite3.connect(str(tmp))) as b:
             src.backup(b)
         tmp.replace(dst)
-        for old in [b for b in list_backups(db_path) if b["why"] != "hand"][backup_conf(db_path)[1]:]:
+        # made by hand, and the library as it was before putting a backup back: never deleted automatically
+        for old in [b for b in list_backups(db_path) if b["why"] not in ("hand", "restore")][backup_conf(db_path)[1]:]:
             old["path"].unlink(missing_ok=True)
         for side in list(bd.glob("*.db-shm")) + list(bd.glob("*.db-wal")):  # left from a backup that's gone
             if not side.with_name(side.name[:-4]).exists():
@@ -2454,15 +2515,43 @@ def restore_backup(args):
               "Everything done since then is replaced (a backup of the library as it is now is saved first).\n"
               "Stop Whoto (serve) first, then run this again with --yes.")
         return
-    if Path(args.db).exists():
+    put_back(args.db, src)
+    print(f"Restored {src.name}. Start Whoto again with: python whoto.py serve")
+
+
+def put_back(db_path, src):
+    """Replace the library with the backup `src` (Whoto must not be using the library). Saves the library as it
+    is now first."""
+    if Path(db_path).exists():
         print("Backing up the library as it is now ...", flush=True)
-        print("  saved", make_backup(args.db, "restore"))
-    with closing(sqlite3.connect(str(src))) as s, closing(sqlite3.connect(str(args.db), timeout=60)) as dst:
+        print("  saved", make_backup(db_path, "restore"), flush=True)
+    with closing(sqlite3.connect(str(src))) as s, closing(sqlite3.connect(str(db_path), timeout=60)) as dst:
         s.backup(dst)
         bump_faces_version(dst, photos=True)  # anything cached about the faces is out of date
         dst.commit()
-    Path(args.db).with_name(Path(args.db).stem + ".faces.npz").unlink(missing_ok=True)
-    print(f"Restored {src.name}. Start Whoto again with: python whoto.py serve")
+    Path(db_path).with_name(Path(db_path).stem + ".faces.npz").unlink(missing_ok=True)
+
+
+def pending_restore_file(db_path):
+    """Set from the web page: the backup to put back the next time Whoto starts (it can't while it runs)."""
+    return Path(db_path).with_name(Path(db_path).stem + ".put-back")
+
+
+def put_back_pending(db_path):
+    """At the start, before the library is opened: put back the backup chosen on the web page, if any."""
+    f = pending_restore_file(db_path)
+    if not f.exists():
+        return
+    name = f.read_text(encoding="utf-8").strip()
+    f.unlink()
+    src = backup_dir(db_path) / Path(name).name
+    if not src.exists():
+        print(f"Couldn't put back the backup {name}: it's gone. Your library wasn't changed.", flush=True)
+        return
+    print(f"Putting back the backup {src.name} ...", flush=True)
+    put_back(db_path, src)
+    paths_here(db_path)
+    print("Done.", flush=True)
 
 
 # ----------------------------------------------------------------------------
@@ -2608,8 +2697,17 @@ EXPORT_MARK = ".whoto-export"  # in every export folder: scans skip folders hold
 EXPORT_MARKS = (EXPORT_MARK, ".facesort-export")  # and exports made when Whoto was called facesort
 
 
+_WIN_RESERVED = {"con", "prn", "aux", "nul", *(f"com{i}" for i in range(10)), *(f"lpt{i}" for i in range(10))}
+
+
 def _safe(name):
-    return "".join(c if c.isalnum() or c in " -_.()" else "_" for c in name).strip() or "unnamed"
+    """A person's name as a folder name that works on every system: no path characters, never "." or ".."
+    (which would put the photos outside the export folder), no trailing dots or spaces (Windows drops them),
+    and not a name Windows reserves (a person called Con or Aux gets "Con_")."""
+    s = "".join(c if c.isalnum() or c in " -_.()" else "_" for c in name).strip().rstrip(". ")
+    if not s.strip("._ "):
+        return "unnamed"
+    return s + "_" if s.split(".")[0].lower() in _WIN_RESERVED else s
 
 
 def inside_roots(db, path):
@@ -2962,6 +3060,39 @@ def cmd_stats(args):
     print(f"Ungrouped faces: {one('SELECT COUNT(*) FROM faces WHERE person_id IS NULL'):,}")
     print(f"Same person?:    {len(find_suggestions(db)):,} questions waiting")
     print(f"Settings:        {get_settings(db)}")
+
+
+_pick_lock = threading.Lock()
+
+
+def can_pick_folder():
+    """Can Whoto show a "Choose a folder" window on this computer? (Not in WSL or on a server without a screen.)"""
+    if sys.platform not in ("win32", "darwin"):
+        return False
+    try:
+        import tkinter  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
+def pick_folder(title="Choose the folder with your photos"):
+    """Show the system's folder picker. Returns the chosen folder, or None when cancelled."""
+    if not _pick_lock.acquire(blocking=False):
+        raise RuntimeError("A folder window is already open. Look for it behind this window.")
+    try:
+        import tkinter
+        from tkinter import filedialog
+        root = tkinter.Tk()
+        root.withdraw()
+        root.attributes("-topmost", True)  # in front of the browser
+        try:
+            p = filedialog.askdirectory(parent=root, title=title, mustexist=True)
+        finally:
+            root.destroy()
+        return os.path.normpath(p) if p else None
+    finally:
+        _pick_lock.release()
 
 
 def reveal_in_folder(path):
@@ -3323,6 +3454,42 @@ I18N_ZH = {
 # ---- Folders, scanning, backups
 "The folders Whoto looks in for photos. Your photos are only read, never changed or moved.": "Whoto 查找照片的文件夹。你的照片只会被读取，从不会被修改或移动。",
 "Add a folder, for example D:\\Photos": "添加文件夹，例如 D:\\Photos", "Add and scan": "添加并扫描", "Scan for new photos": "扫描新照片",
+"Downloading the face models (one time, about {n} MB): {n}%": "正在下载人脸模型（仅一次，约 {n} MB）：{n}%",
+"Loading the face models …": "正在加载人脸模型 …",
+"Put back…": "恢复…", "Go back to the library as it was then": "回到当时的资料库",
+"A backup will be put back the next time Whoto starts": "下次启动 Whoto 时会恢复一份备份",
+"Close Whoto and open it again to finish.": "关闭 Whoto 再重新打开即可完成。",
+"Put back: go back to the library as it was then. It happens the next time Whoto starts, and the library as it is now is saved as a backup first.":
+    "恢复：回到当时的资料库。会在下次启动 Whoto 时进行，并先把现在的资料库保存为一份备份。",
+"Cancelled: no backup will be put back.": "已取消：不会恢复备份。",
+"Close Whoto and open it again to put this backup back.": "关闭 Whoto 再重新打开，即可恢复这份备份。",
+"That backup isn't there any more. Reload the page.": "这份备份已经不在了。请重新加载页面。",
+"That backup can't be read (damaged?). Choose another one.": "这份备份无法读取（可能已损坏）。请选择另一份。",
+"Everything you did after it is replaced by the library as it was then. The library as it is now is saved as a backup first, so you can come back to it.":
+    "之后做的所有改动都会被当时的资料库取代。现在的资料库会先保存为一份备份，所以你还可以回来。",
+"It happens the next time Whoto starts.": "会在下次启动 Whoto 时进行。",
+"Groups updated.": "分组已更新。", "Saving a backup first …": "先保存一份备份 …", "Updating groups": "正在更新分组",
+"Whoto is busy (scanning or updating groups). Try again when it's done.": "Whoto 正忙（扫描或更新分组）。完成后再试。",
+"Choose a folder…": "选择文件夹…","Or type its path, for example D:\\Photos": "或输入路径，例如 D:\\Photos",
+"Choosing a folder doesn't work here. Type the folder's path instead.": "这里无法选择文件夹。请改为输入文件夹的路径。",
+"A folder window is already open. Look for it behind this window.": "选择文件夹的窗口已经打开了。请在这个窗口后面找找。",
+"Welcome": "欢迎", "Welcome to Whoto": "欢迎使用 Whoto",
+"Whoto finds the people in your photos and groups them by person, like the People album on a phone. It all happens on this computer: your photos and faces never leave it.":
+    "Whoto 找出照片里的人，并按人分组，就像手机相册里的“人物”。一切都在这台电脑上完成：你的照片和人脸从不会离开它。",
+"Choose your photo folder": "选择你的照片文件夹",
+"For example your Pictures folder: the folders inside it are included too. Whoto only reads your photos. It never changes, moves or uploads them.":
+    "例如你的“图片”文件夹：里面的文件夹也会包括在内。Whoto 只读取你的照片，从不修改、移动或上传它们。",
+"Whoto finds the faces": "Whoto 找出人脸",
+"The first time, it downloads its face models once (about {n} MB). A big library can take a few hours: you can keep using your computer, and stop and carry on later.":
+    "第一次会下载一次人脸模型（约 {n} MB）。照片很多时可能需要几个小时：你可以继续使用电脑，也可以停下来，以后再继续。",
+"Name the people": "给人物命名",
+"Click a group of faces and give it a name: Whoto then finds that person in your other photos. The To do list walks you through the rest.":
+    "点一组人脸并给它起名：Whoto 会在你的其他照片里找到这个人。“待办”会一步步带你完成其余的事。",
+"You can add more folders later, in Settings → Folders.": "以后可以在 设置 → 文件夹 中添加更多文件夹。",
+"No people found yet": "还没有找到人物",
+"Whoto didn't find faces in your folders yet. Add the folder with your photos, or scan your folders again.":
+    "Whoto 还没有在你的文件夹里找到人脸。添加放照片的文件夹，或再扫描一次你的文件夹。",
+"Folders": "文件夹",
 "Look for new, changed and deleted photos in this folder": "查找这个文件夹中新增、修改和删除的照片",
 "Take out of Whoto…": "从 Whoto 中移除…", "Its photos and faces leave the library. The files on disk aren't touched. Asks first.": "它的照片和人脸会离开资料库。磁盘上的文件不会被改动。会先确认。",
 "Take this folder out of Whoto?": "从 Whoto 中移除这个文件夹？", "{n} folders inside": "里面有 {n} 个文件夹", "{n} folder inside": "里面有 {n} 个文件夹",
@@ -3891,6 +4058,14 @@ input[type=text]:focus,select:focus{outline:none;border-color:var(--acc);box-sha
 .box.drawing{border-color:var(--acc);border-style:dashed;background:#4f6bed22}
 /* Folders */
 .addf{display:flex;gap:8px;margin:16px 0 18px;max-width:760px}.addf input{flex:1;height:38px;font-size:14.5px}
+.welcome{max-width:720px;margin:28px auto 40px}.welcome h1{font-size:30px;margin:10px 0 8px}.welcome .wlead{font-size:16px;line-height:1.55;margin:0 0 22px}
+.wicon{width:60px;height:60px;border-radius:16px;display:grid;place-items:center;background:var(--acc);color:#fff}
+.wsteps{list-style:none;counter-reset:w;padding:0;margin:0 0 20px;display:grid;gap:10px}
+.wsteps li{counter-increment:w;display:grid;grid-template-columns:34px 1fr;gap:2px 12px;padding:14px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.wsteps li::before{content:counter(w);grid-row:1/3;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--line);color:var(--ink)}
+.wsteps li.on{border-color:var(--acc);box-shadow:var(--shadow)}.wsteps li.on::before{background:var(--acc);color:#fff}
+.wsteps b{font-size:15.5px}.wsteps span{color:var(--mute);font-size:14px;line-height:1.5}
+.welcome .addf{margin:6px 0 10px}.welcome .addf button.pri{height:42px;padding:0 18px;font-size:15px}.welcome .wmore{font-size:13px}
 .flist{display:grid;gap:12px;max-width:980px}.fcard{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
 .fhead{display:flex;gap:14px;align-items:center;padding:14px 16px}.ficon{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--acc2);color:var(--acc);flex:none}
 .ftext{flex:1;min-width:0}.ftitle{font-weight:700;font-size:16px;word-break:break-all}.ftext .muted{font-size:13.5px}.fact{display:flex;gap:6px;align-items:center}
@@ -4715,7 +4890,17 @@ async function todoCounts(){let j;try{j=await (await fetch('/api/todo/counts')).
   l.innerHTML=j.people.map(([id,n,c])=>`<a href="/check?person=${id}" title="Check only ${esc(n)}’s">${esc(n)} <span class="muted">${c.toLocaleString()}</span></a>`).join('');
   t.querySelector('.ttext').appendChild(l)}}
 function updateGroups(){if(confirm('Update groups now?\\n\\nEvery face you haven\\'t confirmed is sorted again. Your names and confirmed faces are kept.\\nUndo can\\'t go back past this step. It can take a minute.'))
- api('/api/recluster',{},'/todo')}
+ regroup('/todo')}
+// Update groups: runs in the background (20 s to a minute); a box shows its steps, then go to `go`
+async function regroup(go){const j=await apiq('/api/recluster',{});if(!j)return;
+ const m=document.createElement('div');m.className='pmodal';
+ m.innerHTML='<div class="pbox dbox"><div class="ptitle">Updating groups …</div><p class="muted rgtext" style="min-height:2.6em"></p>'+
+  '<div class="prog" style="width:100%"><i class="rgbar" style="width:6%"></i></div></div>';
+ document.body.appendChild(m);const t=m.querySelector('.rgtext'),bar=m.querySelector('.rgbar');let w=6;
+ for(;;){await new Promise(r=>setTimeout(r,700));let s;try{s=await (await fetch('/api/folders/status')).json()}catch(e){continue}
+  t.textContent=s.text.replace(/^Updating groups · /,'');w=Math.min(95,w+(95-w)*0.04);bar.style.width=w+'%';
+  if(s.state!=='running'){try{sessionStorage.setItem('toast',s.text)}catch(e){}if(s.state==='error'){m.remove();toast(s.text);return}
+   location.href=go;return}}}
 // ⋯ More menu: close it when clicking elsewhere
 document.addEventListener('click',e=>{document.querySelectorAll('details.more[open]').forEach(m=>{if(!m.contains(e.target)||e.target.closest('.menu button'))m.open=false})});
 // a message that goes away by itself (no Undo: for steps the Undo button doesn't cover)
@@ -4755,8 +4940,17 @@ async function scanPoll(){let j;try{j=await (await fetch('/api/folders/status'))
  else if(box.dataset.was==='running'){try{sessionStorage.setItem('toast',j.text)}catch(e){}location.reload()}
  box.dataset.was=j.state}
 async function scanFolders(list){const j=await apiq('/api/folders/scan',list?{folders:list}:{});if(j){document.getElementById('scanjob').dataset.was='running';scanPoll()}}
+async function putBack(b){  // a backup to put back at the next start (null: cancel that)
+ if(b&&!confirm('Put back the backup from '+b.dataset.time+'?\\n\\nEverything you did after it is replaced by the library as it was then. '+
+  'The library as it is now is saved as a backup first, so you can come back to it.\\n\\nIt happens the next time Whoto starts.'))return;
+ const j=await apiq('/api/backup/putback',b?{name:b.dataset.name}:{cancel:1});if(!j)return;
+ try{sessionStorage.setItem('toast',j.msg)}catch(e){}location.reload()}
+async function pickFolder(b){b.disabled=true;let j;try{j=await apiq('/api/folders/pick',{})}finally{b.disabled=false}
+ if(j&&j.path){document.getElementById('newfolder').value=j.path;addFolder()}}
 async function addFolder(){const i=document.getElementById('newfolder');if(!i.value.trim()){i.focus();return}
- const j=await apiq('/api/folders/scan',{path:i.value});if(j){i.value='';document.getElementById('scanjob').dataset.was='running';scanPoll()}}
+ const j=await apiq('/api/folders/scan',{path:i.value});if(!j)return;
+ if(document.querySelector('.welcome')){location.reload();return}  // the first start: show step 2 with the scan's progress
+ i.value='';document.getElementById('scanjob').dataset.was='running';scanPoll()}
 async function stopScan(){await apiq('/api/folders/stop',{});scanPoll()}
 function fullRescan(n,mins,finder){const m=document.createElement('div');m.className='pmodal';
  m.innerHTML=`<div class="pbox dbox"><div class="ptitle">Full rescan: read all ${n.toLocaleString()} photos again?</div>`+
@@ -5010,6 +5204,37 @@ def create_app(db_path, models_dir=None):
 
     models_dir = models_dir or str(APP_DIR / "models")
     app = Flask(__name__)
+
+    # Only this computer's own Whoto pages may talk to Whoto. Whoto listens on 127.0.0.1, but every web page
+    # open in the same browser can still send requests there:
+    #  - Host: a site that points its own name at 127.0.0.1 ("DNS rebinding") could read your photos and
+    #    names as if they were its own. Its name is in the Host header: only 127.0.0.1 / localhost pass.
+    #  - Origin: another site's page could send changes (delete faces, export, take out a folder) without
+    #    ever seeing the answer. Browsers say which page sent a POST: only Whoto's own pages pass.
+    from urllib.parse import urlsplit
+    LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
+
+    def _where(netloc):  # "127.0.0.1:8765" -> ("127.0.0.1", 8765)
+        try:
+            u = urlsplit("//" + (netloc or ""))
+            return (u.hostname or "").lower(), u.port or 80
+        except ValueError:
+            return "", 0
+
+    @app.before_request
+    def only_this_computer():
+        host, port = _where(request.host)
+        if host not in LOCAL_HOSTS:
+            abort(403)
+        if request.method not in ("GET", "HEAD", "OPTIONS"):
+            origin = request.headers.get("Origin")
+            if origin is not None:  # browsers send it with every POST (tools like curl leave it out)
+                ohost, oport = _where(urlsplit(origin).netloc) if origin.startswith("http") else ("", 0)
+                if ohost not in LOCAL_HOSTS or oport != port:
+                    abort(403)
+            elif request.headers.get("Sec-Fetch-Site", "same-origin") not in ("same-origin", "none"):
+                abort(403)
+
     cache = APP_DIR / "cache"
     cache.mkdir(parents=True, exist_ok=True)
     with closing(open_db(db_path)) as d0:
@@ -5346,10 +5571,12 @@ def create_app(db_path, models_dir=None):
                 f'<button class="cb hid" title="{"Unhide: show in People again" if hidden else "Hide: keep out of People (strangers)"}" '
                 f'onclick="cardHide({r["id"]},this,{0 if hidden else 1})">{ic("eye" if hidden else "hidden", 15)}</button></div>')
         cards = "".join(out)
+        if not people and not hidden and (JOB["state"] == "running" or not scan_roots(db())):
+            return page("Welcome", welcome_html(), "people")  # the first start: no folders yet, or the first scan
         if not rows:
-            cards = ('<div class="ftask" style="grid-column:1/-1;max-width:560px"><h2 class="fh2">No photos yet</h2><p class="muted">Tell Whoto where your photos are: it finds '
-                         'the faces in them and groups them by person. Your photos are only read, never changed or moved.</p>'
-                         f'<a class="btn pri" href="/folders">{ic("folder", 16)}Add your photo folder</a></div>') if not hidden else '<p class="muted">No hidden people.</p>'
+            cards = ('<div class="ftask" style="grid-column:1/-1;max-width:560px"><h2 class="fh2">No people found yet</h2><p class="muted">Whoto didn\'t find '
+                         'faces in your folders yet. Add the folder with your photos, or scan your folders again.</p>'
+                         f'<a class="btn pri" href="/folders">{ic("folder", 16)}Folders</a></div>') if not hidden else '<p class="muted">No hidden people.</p>'
         head = "Hidden people" if hidden else "People"
         exp = ("" if hidden or not nnamed else
                f'<button class="hbtn" onclick="exportDlg(null,\'everyone you named\')" title="Copy everyone\'s photos into a folder per person">'
@@ -5369,6 +5596,30 @@ def create_app(db_path, models_dir=None):
             + '<span class="muted gsub">★ on a person makes them a favourite: always first</span></div>')
         body = f'<div class="hrow"><h1>{head}</h1>{exp}</div>{"" if hidden else new_photos_note(db())}{htabs if nhid or hidden else ""}{sortsw if people else ""}<div class="grid">{cards}</div>{pager(pg, total, per, "/?hidden=1" if hidden else "/", "people")}'
         return page(head, body, "hidden" if hidden else "people")
+
+    def welcome_html():
+        """The first start: what Whoto does, in three steps, and the first folder to add (with the scan's progress)."""
+        running = JOB["state"] == "running"
+        steps = (("Choose your photo folder",
+                  "For example your Pictures folder: the folders inside it are included too. "
+                  "Whoto only reads your photos. It never changes, moves or uploads them."),
+                 ("Whoto finds the faces",
+                  "The first time, it downloads its face models once (about 280 MB). A big library can take a few hours: "
+                  "you can keep using your computer, and stop and carry on later."),
+                 ("Name the people",
+                  "Click a group of faces and give it a name: Whoto then finds that person in your other photos. "
+                  "The To do list walks you through the rest."))
+        ol = "".join(f'<li class="{"on" if (i == 1 if running else i == 0) else ""}"><b>{t}</b><span>{s}</span></li>'
+                     for i, (t, s) in enumerate(steps))
+        return (f'<div class="welcome"><div class="wicon">{ic("scan", 34)}</div><h1>Welcome to Whoto</h1>'
+                '<p class="wlead">Whoto finds the people in your photos and groups them by person, like the People album on a phone. '
+                'It all happens on this computer: your photos and faces never leave it.</p>'
+                f'<ol class="wsteps">{ol}</ol>'
+                '<div id="scanjob" class="scanjob" style="display:none"><div class="sjtext"></div><div class="prog"><i></i></div>'
+                '<button class="sjstop" onclick="stopScan()">Stop</button></div>'
+                + ("" if running else addf_html())
+                + '<p class="muted wmore">You can add more folders later, in Settings → Folders.</p></div>'
+                '<script>scanPoll()</script>')
 
     def faces_grid(rows, pid=None):  # pid: the faces are this person's (right-click: use as their picture)
         out = []
@@ -5785,7 +6036,7 @@ def create_app(db_path, models_dir=None):
             return (f'<a class="qside" href="/p/{pid}" target="_blank" title="Open this group in a new tab">'
                     f'<div class="qfaces">{imgs}</div><div class="n">{nm}</div><div class="c">{nphotos:,} photos</div></a>'), name
 
-        regroup = ('<div class="bar"><button onclick="api(\'/api/recluster\',{},\'/suggest\')" '
+        regroup = ('<div class="bar"><button onclick="regroup(\'/suggest\')" '
                    'title="Sort all faces again using everyone you have confirmed, then show the new questions">'
                    'Update groups now</button><span class="muted">After some answers, click this so the other groups '
                    'can join the people you confirmed. (Undo isn\'t possible for earlier answers after that.)</span></div>')
@@ -6855,6 +7106,9 @@ def create_app(db_path, models_dir=None):
         try:
             def prog(text, done, total):
                 JOB.update(text=text, done=done, total=total)
+
+            def grp(msg):  # the steps of updating groups, on the page
+                JOB.update(text=f"Updating groups · {msg}", done=0, total=0)
             if full:
                 prog("Saving a backup first …", 0, 0)
                 make_backup(db_path, "rescan")
@@ -6862,7 +7116,7 @@ def create_app(db_path, models_dir=None):
             if JOB["stop"]:
                 if full and scanned:
                     JOB.update(text="Updating groups …", done=0, total=0)
-                    recluster(con)
+                    recluster(con, progress=grp)
                 JOB.update(state="stopped", text=(f"Stopped after {scanned:,} photos ({nf:,} new faces). A full rescan starts "
                                                   "from the beginning again." if full else
                                                   f"Stopped after {scanned:,} new photos ({nf:,} faces). "
@@ -6870,14 +7124,14 @@ def create_app(db_path, models_dir=None):
                 return
             if full:
                 JOB.update(text=f"Updating groups ({nf:,} new faces) …", done=0, total=0)
-                recluster(con)
+                recluster(con, progress=grp)
                 JOB.update(state="done", text=f"Full rescan done: {scanned:,} photos read again, {nf:,} new faces"
                                               + (f", {removed:,} gone from disk" if removed else "") + ".")
                 places_start()
                 return
             if scanned or removed:
                 JOB.update(text=f"Updating groups ({nf:,} new faces) …", done=0, total=0)
-                recluster(con)
+                recluster(con, progress=grp)
             JOB.update(state="done", text=(f"Done: {found:,} photos, {scanned:,} new or changed, {nf:,} new faces"
                                            + (f", {removed:,} gone from disk" if removed else "") + "."
                                            if scanned or removed else f"Done: {found:,} photos, nothing new."))
@@ -6905,10 +7159,21 @@ def create_app(db_path, models_dir=None):
             return jsonify(error="The library changed since the page loaded. Reload the page.")
         with job_lock:
             if JOB["state"] == "running":
-                return jsonify(error="A scan is already running.")
+                return jsonify(error="Whoto is busy (scanning or updating groups). Try again when it's done.")
             JOB.update(state="running", text="Starting …", done=0, total=0, stop=False, folders=[shown_path(r) for r in roots])
         threading.Thread(target=run_scan, args=(roots, full), daemon=True).start()
         return jsonify(ok=True)
+
+    @app.post("/api/folders/pick")
+    def folders_pick():
+        """Show the system's "Choose a folder" window (on this computer: Whoto only listens to 127.0.0.1)."""
+        if not can_pick_folder():
+            return jsonify(error="Choosing a folder doesn't work here. Type the folder's path instead.")
+        try:
+            p = pick_folder()
+        except Exception as e:
+            return jsonify(error=str(e) if isinstance(e, RuntimeError) else f"Couldn't open the folder window: {e}")
+        return jsonify(path=p) if p else jsonify(cancel=True)
 
     @app.route("/api/folders/status")
     def folders_status():
@@ -6954,6 +7219,16 @@ def create_app(db_path, models_dir=None):
                 f'<div class="bar" style="margin:10px 0 0"><button onclick="fullRescan({n},{mins},\'{FINDERS[cur][0]}\')">{ic("scan", 16)}Full rescan…</button>'
                 f'<span class="muted">Reads all {n:,} photos again with the face finder <b>{FINDERS[cur][0]}</b> '
                 f'(<a href="/settings">Settings</a>; about {mins} minutes). Names are kept. Asks first.</span></div></div>')
+
+    def addf_html():
+        """Adding a photo folder: "Choose a folder…" (the system's folder window), or type its path."""
+        pick = can_pick_folder()
+        return ('<div class="addf">'
+                + (f'<button class="pri" onclick="pickFolder(this)">{ic("folder", 16)}Choose a folder…</button>' if pick else "")
+                + f'<input type="text" id="newfolder" placeholder="'
+                + ("Or type its path, for example D:\\Photos" if pick else "Add a folder, for example D:\\Photos")
+                + f'" autocomplete="off" spellcheck="false" onkeydown="if(event.key===\'Enter\')addFolder()">'
+                f'<button{"" if pick else " class=pri"} onclick="addFolder()">{ic("plus", 16)}Add and scan</button></div>')
 
     @app.route("/folders")
     def folders():
@@ -7006,8 +7281,7 @@ def create_app(db_path, models_dir=None):
                 f'never changed or moved.</p>'
                 f'<div id="scanjob" class="scanjob" style="display:none"><div class="sjtext"></div><div class="prog"><i></i></div>'
                 f'<button class="sjstop" onclick="stopScan()">Stop</button></div>'
-                f'<div class="addf"><input type="text" id="newfolder" placeholder="Add a folder, for example D:\\Photos" '
-                f'autocomplete="off" spellcheck="false" onkeydown="if(event.key===\'Enter\')addFolder()"><button class="pri" onclick="addFolder()">{ic("plus", 16)}Add and scan</button></div>'
+                + addf_html() +
                 f'<div class="flist">{"".join(cards) or "<p class=muted>No folders yet. Add one above.</p>"}</div>'
                 + (f'<div class="bar" style="margin-top:14px"><button onclick="scanFolders(null)">{ic("refresh", 16)}Scan all folders</button>'
                    f'<span class="muted">New photos are found and grouped; names and everything you sorted are kept.</span></div>' if len(roots) > 1 else "")
@@ -7694,11 +7968,17 @@ def create_app(db_path, models_dir=None):
     # ---- Backups (listed on the Folders page)
     def backups_html():
         bs = list_backups(db_path)
+        pend = pending_restore_file(db_path)
+        pname = pend.read_text(encoding="utf-8").strip() if pend.exists() else ""
         rows = "".join(
             f'<div class="frow"><span class="fname">{escape(b["time"])} · {escape(BACKUP_WHY.get(b["why"], b["why"]))}</span>'
-            f'<span class="muted">{b["size"] / 1e6:,.0f} MB</span></div>' for b in bs)
-        name = bs[0]["path"].name if bs else "NAME"
-        return (f'<h2 class="fh2">Backups</h2><div class="fcard"><div class="fhead"><div class="ficon">{ic("shield", 22)}</div>'
+            f'<span class="muted">{b["size"] / 1e6:,.0f} MB</span>'
+            f'<button class="sm" data-name="{escape(b["path"].name)}" data-time="{escape(b["time"])}" '
+            f'onclick="putBack(this)" title="Go back to the library as it was then">Put back…</button></div>' for b in bs)
+        pending = ('<div class="ftask" style="margin:0 0 10px"><b>A backup will be put back the next time Whoto starts</b> '
+                   f'<code class="notr">{escape(pname)}</code> <span class="muted">Close Whoto and open it again to finish.</span> '
+                   '<button class="sm" onclick="putBack(null)">Cancel</button></div>') if pname else ""
+        return (f'<h2 class="fh2">Backups</h2>{pending}<div class="fcard"><div class="fhead"><div class="ficon">{ic("shield", 22)}</div>'
                 f'<div class="ftext"><div class="ftitle">{len(bs):,} backup{"s" if len(bs) != 1 else ""} of your library</div>'
                 f'<div class="muted">Whoto saves a copy of everything you sorted once a day and before big steps '
                 f'(taking a folder out, leaving out copies, deleting faces of groups, updating groups). '
@@ -7706,10 +7986,30 @@ def create_app(db_path, models_dir=None):
                 f'<div class="fact"><button onclick="backupNow(this)">{ic("shield", 16)}Back up now</button>'
                 + (f'<button onclick="apiq(\'/api/backup/reveal\',{{}})" title="Open the backups folder">{ic("folder", 16)}</button>' if bs else "")
                 + '</div></div>'
-                + (f'<details class="fsubs"><summary>Show the backups</summary>{rows}'
-                   f'<p class="muted" style="margin:10px 0 0">To go back to a backup: stop Whoto, then run<br>'
-                   f'<code>python whoto.py backup --restore "{escape(name)}"</code><br>(it saves the library as it is now first).</p></details>'
+                + (f'<details class="fsubs"{" open" if pname else ""}><summary>Show the backups</summary>{rows}'
+                   f'<p class="muted" style="margin:10px 0 0">Put back: go back to the library as it was then. It happens the next '
+                   f'time Whoto starts, and the library as it is now is saved as a backup first.</p></details>'
                    if bs else "") + '</div>')
+
+    @app.post("/api/backup/putback")
+    def backup_putback():
+        """Choose a backup to put back at the next start (or cancel that). Not now: Whoto is using the library."""
+        b = body()
+        f = pending_restore_file(db_path)
+        if b.get("cancel"):
+            f.unlink(missing_ok=True)
+            return jsonify(ok=True, msg="Cancelled: no backup will be put back.")
+        names = {x["path"].name: x for x in list_backups(db_path)}
+        name = b.get("name", "")
+        if name not in names:
+            return jsonify(error="That backup isn't there any more. Reload the page.")
+        try:
+            with closing(sqlite3.connect(f"file:{names[name]['path']}?mode=ro", uri=True)) as s:
+                s.execute("SELECT COUNT(*) FROM photos").fetchone()
+        except sqlite3.Error:
+            return jsonify(error="That backup can't be read (damaged?). Choose another one.")
+        f.write_text(name, encoding="utf-8")
+        return jsonify(ok=True, msg="Close Whoto and open it again to put this backup back.")
 
     @app.post("/api/backup")
     def backup_now():
@@ -8249,17 +8549,35 @@ def create_app(db_path, models_dir=None):
 
     @app.post("/api/recluster")
     def api_recluster():
-        try:  # updating clears Undo, so keep a copy from before (unless there's a recent one)
-            backup_if_old(db_path, "update", 3600)
-        except Exception as e:
-            print(f"Couldn't save a backup before updating groups: {e}", flush=True)
-        recluster(db())
-        return jsonify(ok=True, go="/")
+        """Update groups, in the background like a scan (it takes 20 s to a minute on a big library): the page
+        shows its steps from /api/folders/status. Never two at once, nor during a scan (which updates them too)."""
+        with job_lock:
+            if JOB["state"] == "running":
+                return jsonify(error="Whoto is busy (scanning or updating groups). Try again when it's done.")
+            JOB.update(state="running", text="Updating groups …", done=0, total=0, stop=False, folders=[])
+
+        def run():
+            con = open_db(db_path)
+            try:
+                try:  # updating clears Undo, so keep a copy from before (unless there's a recent one)
+                    JOB.update(text="Saving a backup first …")
+                    backup_if_old(db_path, "update", 3600)
+                except Exception as e:
+                    print(f"Couldn't save a backup before updating groups: {e}", flush=True)
+                recluster(con, progress=lambda m: JOB.update(text=f"Updating groups · {m}"))
+                JOB.update(state="done", text="Groups updated.")
+            except Exception as e:
+                JOB.update(state="error", text=f"Updating groups stopped: {type(e).__name__}: {e}")
+            finally:
+                con.close()
+        threading.Thread(target=run, daemon=True).start()
+        return jsonify(ok=True)
 
     return app
 
 
 def cmd_serve(args):
+    put_back_pending(args.db)  # a backup chosen on the web page, put back now that nothing uses the library
     if not Path(args.db).exists():  # the first start: a new, empty library; folders are added on the Folders page
         Path(args.db).parent.mkdir(parents=True, exist_ok=True)
         open_db(args.db).close()
