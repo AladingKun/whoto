@@ -3845,7 +3845,7 @@ header .sp{flex:1}main{padding:20px 24px 80px;max-width:1500px;margin:0 auto}h1{
 .pcard{text-align:center}.pcard img{width:112px;height:112px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 8px;background:var(--line);transition:transform .15s}
 .pcard:hover img{transform:scale(1.05)}.pcard .n{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pcard .c{font-size:13px;color:var(--mute)}
 .pcard.unnamed .n{color:var(--mute);font-weight:500}
-.cbox{width:min(640px,94vw)}.cpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;max-height:60vh;overflow:auto;min-height:90px}
+.cbox{width:min(640px,94vw)}.cpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;max-height:60vh;overflow:hidden auto;min-height:90px;padding:5px}
 .cpick img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:50%;cursor:pointer;background:var(--line);outline:3px solid transparent;outline-offset:-3px;transition:transform .1s}
 .cpick img:hover{transform:scale(1.06);outline-color:var(--acc)}.cpick img.cur{outline-color:#3fb950}
 .persel{font-size:13px;margin-left:auto;white-space:nowrap}.persel select{font-size:13px;padding:2px 4px}.pager .persel{margin-left:16px}
