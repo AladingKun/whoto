@@ -3529,6 +3529,12 @@ I18N_ZH = {
     "之后做的所有改动都会被当时的资料库取代。现在的资料库会先保存为一份备份，所以你还可以回来。",
 "It happens the next time Whoto starts.": "会在下次启动 Whoto 时进行。",
 "Groups updated.": "分组已更新。",
+"Select very likely": "选择很可能的", "Keys: 1–9 select a group": "按键：1–9 选择一个组",
+"Press {n} to select or unselect": "按 {n} 选择或取消选择",
+"Hide all {n} in this list…": "隐藏这个列表中的全部 {n} 个…",
+"Hide every group in this list, on all {n} pages (asks first; Undo takes it back)": "隐藏这个列表中所有页上的每个组（会先确认；撤销可以收回）",
+"They leave People and go to Hidden, where you can bring any of them back. Their faces aren't deleted. ↶ Undo takes this back.":
+    "它们会离开“人物”，移到“已隐藏”，在那里可以把任何一个找回来。它们的人脸不会被删除。↶ 撤销可以收回。",
 "Problems": "问题", "See and fix": "查看并修正", "Family that can’t be right: fix it here": "不可能成立的家庭关系：在这里修正",
 "{n} things in the family don’t add up.": "家庭关系里有 {n} 处说不通。", "{n} thing in the family don’t add up.": "家庭关系里有 {n} 处说不通。",
 "Someone is their own ancestor": "有人成了自己的祖先", "More than two parents": "超过两位父母",
@@ -3765,6 +3771,10 @@ CSS = """
 .ckph i{position:absolute;border:2px solid #ffbf3c;border-radius:4px;box-shadow:0 0 0 1px #000a}
 .ckrefs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0 0}.ckrefs img{width:62px;height:62px;border-radius:10px;object-fit:cover;border:2px solid #3ddc84}
 .ckbtns{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 6px}.ckbtns button{display:inline-flex;align-items:center;gap:7px}
+kbd.kb{font:600 10.5px/1 ui-monospace,monospace;padding:2px 4px;margin-left:6px;border-radius:4px;border:1px solid var(--line);color:var(--mute);background:var(--card2);vertical-align:1px}
+button.pri kbd.kb,.btn.pri kbd.kb{background:#0003;color:#fff;border-color:#fff4}button:disabled kbd.kb{opacity:.5}
+.gcard{position:relative}.gcard kbd.gnum{position:absolute;top:6px;left:6px;margin:0;z-index:1}.kbhint{margin-left:auto;font-size:12.5px}
+.qlist .qcard:first-child{outline:2px solid var(--acc);outline-offset:2px}
 .ckbtns kbd,.ckkeys kbd{font:600 11px/1 ui-monospace,monospace;padding:3px 5px;border-radius:5px;background:var(--card2);border:1px solid var(--line);color:var(--mute)}
 .ckyes{background:#1b7f4c!important;color:#fff!important;border-color:#1b7f4c!important}.ckno{background:#a33b3b!important;color:#fff!important;border-color:#a33b3b!important}
 .ckyes kbd,.ckno kbd{background:#0003;color:#fff;border-color:#fff4}.cknum{font-size:13px}.ckkeys{font-size:13px;margin-top:12px}
@@ -5051,6 +5061,16 @@ function removeFolder(p,n){const m=document.createElement('div');m.className='pm
 function selGroups(){return [...document.querySelectorAll('.gcard.sel')]}
 function delGroups(){const g=selGroups();if(!g.length)return;const n=g.reduce((a,e)=>a+ +e.dataset.nf,0);
  delConfirm('Delete all '+n.toLocaleString()+' faces of '+g.length+' group'+(g.length>1?'s':'')+'?',n,{persons:g.map(e=>+e.dataset.gid)})}
+// To do screens: one key per button (shown on it). Not while typing, in a dialog, or with the photo viewer open.
+function todoKeys(map){document.addEventListener('keydown',e=>{
+ if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('.pmodal')||
+  (typeof VI!=='undefined'&&VI>=0))return;
+ const k=e.key.toLowerCase(),f=map[k]||(map.num&&/^[1-9]$/.test(k)?()=>map.num(+k):null);if(f){e.preventDefault();f()}})}
+function qkey(sel){const b=document.querySelector('.qlist .qcard '+sel);if(b)b.click()}  // pairs: the first question
+async function hideAll(b){const ids=JSON.parse(b.dataset.ids),nf=+b.dataset.nf;
+ if(!confirm('Hide all '+ids.length.toLocaleString()+' groups in this list ('+nf.toLocaleString()+' faces), on every page?\\n\\n'+
+  'They leave People and go to Hidden, where you can bring any of them back. Their faces aren\\'t deleted. ↶ Undo takes this back.'))return;
+ const j=await apiq('/api/persons/hide',{ids});if(j){try{sessionStorage.setItem('toast',j.label)}catch(e){}location.reload()}}
 async function hideGroups(){const g=selGroups();if(!g.length)return;const j=await apiq('/api/persons/hide',{ids:g.map(e=>+e.dataset.gid)});
  if(j){try{sessionStorage.setItem('toast',j.label)}catch(e){}location.reload()}}
 // ---- the photo page: arrows (and the arrow keys) through the photos of the page you came from
@@ -6246,11 +6266,12 @@ def create_app(db_path, models_dir=None):
                     f'<div class="muted">{escape(tname) if tname else "Unnamed group"} · {nph:,} photos · '
                     f'{len(cands)} group{"s" if len(cands) != 1 else ""} that look alike, likeliest first</div></div></div>')
             cards = []
-            for pid, s in cands:
+            for k, (pid, s) in enumerate(cands, 1):
                 im, n = faces_of(pid)
                 likely = s >= thr
                 cards.append(f'<div class="gcard{" likely" if likely else ""}" data-gid="{pid}" onclick="gtog(this,event)">'
-                             f'<div class="qfaces">{im}</div><div class="c"><span>{n:,} photo{"s" if n != 1 else ""} · '
+                             + (f'<kbd class="kb gnum" title="Press {k} to select or unselect">{k}</kbd>' if k <= 9 else "")
+                             + f'<div class="qfaces">{im}</div><div class="c"><span>{n:,} photo{"s" if n != 1 else ""} · '
                              f'{"very likely" if likely else "maybe"}</span>'
                              f'<a href="/p/{pid}" target="_blank" title="Open this group in a new tab" '
                              f'onclick="event.stopPropagation()">open ↗</a></div></div>')
@@ -6261,13 +6282,17 @@ def create_app(db_path, models_dir=None):
                     f'<b>Yes for selected, No for the rest</b>: the selected groups are merged into {who}, and you '
                     f'won\'t be asked about the others again. Not sure about some? <b>Yes for selected only</b> '
                     f'leaves the others to be asked again later. ↶ Undo (Ctrl+Z) takes back the last answer.</p></details>{head}'
-                    f'<div class="bar"><button onclick="gall(\'.gcard.likely\')">Select very likely</button>'
-                    f'<button onclick="gall(\'.gcard\')">Select all</button><button onclick="gall(null)">Clear</button>'
-                    f'<span id="gselc" class="muted"></span></div>'
+                    f'<div class="bar"><button onclick="gall(\'.gcard.likely\')">Select very likely <kbd class="kb">L</kbd></button>'
+                    f'<button onclick="gall(\'.gcard\')">Select all <kbd class="kb">A</kbd></button>'
+                    f'<button onclick="gall(null)">Clear <kbd class="kb">C</kbd></button>'
+                    f'<span id="gselc" class="muted"></span><span class="muted kbhint">Keys: 1–9 select a group</span></div>'
                     f'<div class="ggrid">{"".join(cards)}</div>'
-                    f'<div class="bar gbar"><button class="pri" onclick="gsend({target},1)">Yes for selected, No for the rest</button>'
-                    f'<button data-needg disabled onclick="gsend({target},0)">Yes for selected only</button>'
-                    f'<a class="btn" href="/suggest?skip={nxt}">Skip {who}</a></div>{regroup}')
+                    f'<div class="bar gbar"><button class="pri" onclick="gsend({target},1)">Yes for selected, No for the rest <kbd class="kb">Y</kbd></button>'
+                    f'<button data-needg disabled onclick="gsend({target},0)">Yes for selected only <kbd class="kb">O</kbd></button>'
+                    f'<a class="btn" href="/suggest?skip={nxt}" id="gskip">Skip {who} <kbd class="kb">S</kbd></a></div>{regroup}'
+                    f'<script>todoKeys({{num:i=>{{const c=document.querySelectorAll(".gcard")[i-1];if(c)gtog(c)}},'
+                    f'l:()=>gall(".gcard.likely"),a:()=>gall(".gcard"),c:()=>gall(null),y:()=>gsend({target},1),'
+                    f'o:()=>{{if(selGroups().length)gsend({target},0)}},s:()=>document.getElementById("gskip").click()}})</script>')
             return page("Same person?", body, "suggest")
 
         cards = []
@@ -6280,9 +6305,9 @@ def create_app(db_path, models_dir=None):
             cards.append(
                 f'<div class="qcard"><div class="qhead"><b>{q}</b><span class="muted">{hint}</span></div>'
                 f'<div class="qpair">{ha}{hb}</div><div class="bar">'
-                f'<button class="pri" onclick="api(\'/api/suggest/answer\',{{a:{a},b:{b},same:1}})">{yes}</button>'
-                f'<button onclick="api(\'/api/suggest/answer\',{{a:{a},b:{b},same:0}})">No, different people</button>'
-                f'<button onclick="this.closest(\'.qcard\').remove()">Skip</button></div></div>')
+                f'<button class="pri qy" onclick="api(\'/api/suggest/answer\',{{a:{a},b:{b},same:1}})">{yes} <kbd class="kb">Y</kbd></button>'
+                f'<button class="qn" onclick="api(\'/api/suggest/answer\',{{a:{a},b:{b},same:0}})">No, different people <kbd class="kb">N</kbd></button>'
+                f'<button class="qs" onclick="this.closest(\'.qcard\').remove()">Skip <kbd class="kb">S</kbd></button></div></div>')
         if cards:
             intro = (f'<p class="muted">{len(sugg):,} pair{"s" if len(sugg) != 1 else ""} of groups look alike. '
                      'Every answer is remembered: <b>Yes</b> merges them, <b>No</b> keeps them apart for good. '
@@ -6293,7 +6318,8 @@ def create_app(db_path, models_dir=None):
                      'can bring up new ones.</p>')
         switch = ('<div class="tabs"><span class="tlbl">Show</span><a href="/suggest">One person at a time</a>'
                   '<a href="/suggest?view=pairs" class="on">Pairs</a></div>')
-        return page("Same person?", f'<h1>Same person?</h1>{switch}{intro}{regroup}<div class="qlist">{"".join(cards)}</div>', "suggest")
+        keys = ('<script>todoKeys({y:()=>qkey(".qy"),n:()=>qkey(".qn"),s:()=>qkey(".qs")})</script>' if cards else "")
+        return page("Same person?", f'<h1>Same person?</h1>{switch}{intro}{regroup}<div class="qlist">{"".join(cards)}</div>{keys}', "suggest")
 
     @app.route("/together")
     def together():
@@ -7617,7 +7643,7 @@ def create_app(db_path, models_dir=None):
         oneday = request.args.get("days") == "1"
         naming = not mx and most  # To do's "Groups to name": the big unnamed groups seen on more than one day
         groups = [r for r in memo("people", lambda: people_summary(d)) if not r["name"] and not r["hidden"]
-                  and (r.get("nd") == 1 if oneday else r.get("nd") != 1 if naming else (not mx or is_stranger(r, mx)))]
+                  and (r.get("nd") == 1 if oneday else not is_stranger(r, 10) if naming else (not mx or is_stranger(r, mx)))]
         groups.sort(key=lambda r: (-r["np"], r["id"]) if most else (r["np"], r["id"]))
         total, tfaces = len(groups), sum(nf.get(r["id"], 0) for r in groups)
         rows = groups[(pg - 1) * per: pg * per]
@@ -7653,12 +7679,19 @@ def create_app(db_path, models_dir=None):
                          f'<a href="/p/{r["id"]}" target="_blank" title="Open this group in a new tab (to name it, for example)" '
                          f'onclick="event.stopPropagation()">open ↗</a></div></div>')
         if rows:
-            listing = (f'<div class="bar sticky"><button onclick="gall(\'.gcard\')">Select page</button><button data-needg disabled onclick="gall(null)">Clear</button>'
+            every = json.dumps([r["id"] for r in groups])  # the whole list, all pages: "Hide all"
+            listing = (f'<div class="bar sticky"><button onclick="gall(\'.gcard\')">Select page <kbd class="kb">A</kbd></button>'
+                       f'<button data-needg disabled onclick="gall(null)">Clear <kbd class="kb">C</kbd></button>'
                        f'<span id="gselc" class="selc"></span><span class="selhint muted">Click groups to select them (shift-click: a range)</span>'
-                       f'<button data-needg disabled class="pri" onclick="hideGroups()" title="Keep them out of People; new photos of them stay hidden too">Hide selected</button>'
-                       f'<button data-needg disabled class="danger" onclick="delGroups()" title="Delete every face of the selected groups from Whoto (asks first)">Delete their faces…</button>'
-                       f'{per_select("groups", per, total)}</div>'
-                       f'<div class="ggrid sgrid">{"".join(cards)}</div>' + pager(pg, total, per, base, "groups"))
+                       f'<button data-needg disabled class="pri" onclick="hideGroups()" title="Keep them out of People; new photos of them stay hidden too">Hide selected <kbd class="kb">H</kbd></button>'
+                       f'<button data-needg disabled class="danger" onclick="delGroups()" title="Delete every face of the selected groups from Whoto (asks first)">Delete their faces… <kbd class="kb">D</kbd></button>'
+                       + ("" if naming or total <= len(rows) else
+                          f'<button onclick="hideAll(this)" data-ids="{escape(every)}" data-nf="{tfaces}" '
+                          f'title="Hide every group in this list, on all {-(-total // per):,} pages (asks first; Undo takes it back)">'
+                          f'Hide all {total:,} in this list…</button>')
+                       + f'{per_select("groups", per, total)}</div>'
+                       f'<div class="ggrid sgrid">{"".join(cards)}</div>' + pager(pg, total, per, base, "groups")
+                       + '<script>todoKeys({a:()=>gall(".gcard"),c:()=>gall(null),h:hideGroups,d:delGroups})</script>')
         else:
             listing = '<p class="muted">No unnamed groups here. 🎉</p>'
         body = (f'<h1>{"Groups to name" if naming else "Clean up strangers"}</h1>'
