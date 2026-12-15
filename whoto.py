@@ -1041,7 +1041,6 @@ def scan_folders(db, roots, models_dir, workers=None, det_size=640, provider="au
     (default: the one chosen for this library).
     progress(text, done, total): called now and then. stop(): True to stop early (progress is kept).
     Returns (photos found, photos scanned, faces found, photos removed)."""
-    import threading
     progress = progress or (lambda *a: None)
     stop = stop or (lambda: False)
     workers = workers or min(32, os.cpu_count() or 4)
@@ -1061,7 +1060,7 @@ def scan_folders(db, roots, models_dir, workers=None, det_size=640, provider="au
     what = "Full rescan" if full else "Scanning photos"
     nfaces = 0
     if todo:
-        progress(f"Loading the face models …", 0, len(todo))
+        progress("Loading the face models …", 0, len(todo))
         global MODEL_PROGRESS  # the first scan downloads them (~280 MB): show how far it got
         MODEL_PROGRESS = lambda pct: progress(f"Downloading the face models (one time, about 280 MB): {pct}%", pct, 100)
         try:
@@ -1425,7 +1424,6 @@ def _knn_gpu(E, k, log=None, rows=2048, D=None, msg="Finding each face's closest
     With D: the k rows of D most similar to each row of E (instead of E against itself).
     Returns None when there is no usable GPU (or the `onnx` package is missing)."""
     try:
-        import onnx
         from onnx import TensorProto, helper
     except ImportError:
         return None
@@ -3221,14 +3219,14 @@ def ic(name, size=18):
 I18N_ZH = {
 # ---- navigation, header, common words
 "People": "人物", "To do": "待办", "Photos together": "合影", "Calendar": "日历", "Places": "地点", "Hidden": "已隐藏",
-"Folders": "文件夹", "Whoto": "Whoto", "Everything stays on this computer": "所有数据都保存在这台电脑上",
+"Whoto": "Whoto", "Everything stays on this computer": "所有数据都保存在这台电脑上",
 "{n} photos": "{n} 张照片", "{n} photo": "{n} 张照片", "{n} faces": "{n} 张人脸", "{n} face": "{n} 张人脸",
 "Find a person, date or place…": "查找人物、日期或地点…",
 "A name, a year ({n}), a month ({m} {n}, {n}-{n}, {n}{x}{n}{x}), a day, or a place": "名字、年份（{1}）、月份（{3}年{2}、{4}-{5}、{6}{7}{8}{9}）、日期或地点",
 "Undo": "撤销", "Undo: {x} (Ctrl+Z)": "撤销：{x}（Ctrl+Z）",
-"English": "English", "中文": "中文", "Language": "语言",
-"Yes": "是", "No": "否", "Maybe": "也许", "maybe": "也许", "Both": "都是", "All": "全部", "Clear": "清除", "More": "更多",
-"Skip": "跳过", "Stop": "停止", "Sort": "排序", "Show": "显示", "Show more": "显示更多", "See all": "查看全部",
+"English": "English", "中文": "中文", 
+"Maybe": "也许", "maybe": "也许", "Both": "都是", "All": "全部", "Clear": "清除", "More": "更多",
+"Stop": "停止", "Sort": "排序", "Show": "显示", "See all": "查看全部",
 "Next →": "下一页 →", "← Prev": "← 上一页", "← Back": "← 返回", "← To do": "← 待办", "Page {n} of {n}": "第 {n} 页，共 {n} 页",
 "per page": "每页", "How many to show on each page": "每页显示多少", "Show N per page": "每页显示数量",
 "Any number": "不限", "optional": "可选", "open": "打开", "open ↗": "打开 ↗", "Open in a new tab": "在新标签页打开",
@@ -3237,11 +3235,11 @@ I18N_ZH = {
 "Name…": "命名…", "Type a name…": "输入名字…", "Type a name": "输入名字", "How this works": "使用说明",
 "Working…": "处理中…", "Loading more…": "正在加载更多…", "↑ Show earlier": "↑ 显示更早的", "Counting…": "正在计数…",
 "Deleting…": "正在删除…", "Starting …": "正在开始 …", "Details": "详细信息", "Close (Esc)": "关闭（Esc）",
-"Previous (←)": "上一张（←）", "Next (→)": "下一张（→）", "Previous photo (←)": "上一张照片（←）", "Next photo (→)": "下一张照片（→）",
+"Previous (←)": "上一张（←）", "Previous photo (←)": "上一张照片（←）", "Next photo (→)": "下一张照片（→）",
 "Photos": "照片", "Faces": "人脸", "Pictures": "图片", "Drawing": "图画", "Size": "尺寸", "File": "文件", "Camera": "相机",
 "Lens": "镜头", "Exposure": "曝光", "Software": "软件", "When": "时间", "Where": "地点", "Who": "人物", "Years": "年份",
 "{n} MB": "{n} MB", "{n} × {n} pixels ({n} MP)": "{n} × {n} 像素（{n} 百万像素）", "{n} mm ({n} mm equiv.)": "{n} mm（等效 {n} mm）",
-"{n} of {n}": "{n} / {n}", "{n} of {n} selected": "已选 {n} 个，共 {n} 个", "{n} selected": "已选 {n} 个",
+"{n} of {n}": "{n} / {n}", "{n} selected": "已选 {n} 个",
 "{n} selected · {n} faces": "已选 {n} 个 · {n} 张人脸",
 "Select all": "全选", "Select page": "选择本页", "Recently seen": "最近出现", "By name": "按名字", "Most photos": "照片最多",
 "Most photos first": "照片多的在前", "Fewest photos first": "照片少的在前", "Newest first": "最新的在前", "Oldest first": "最早的在前",
@@ -3261,7 +3259,7 @@ I18N_ZH = {
 "The day before with photos": "前一个有照片的日子", "The next day with photos": "后一个有照片的日子",
 "← → keys: the day before / after": "← → 键：前一天 / 后一天", "← → keys: the month before / after": "← → 键：上个月 / 下个月",
 "← → keys: the year before / after": "← → 键：上一年 / 下一年",
-"Everyone": "所有人", "All photos": "所有照片", "With people": "有人的", "With people you named": "有已命名的人",
+"All photos": "所有照片", "With people": "有人的", "With people you named": "有已命名的人",
 "{n} photos over {n} years. Click a year to see its days.": "{n} 张照片，跨越 {n} 年。点击一年查看它的日子。",
 "{n} photos over {n} years. Click a year to see its days. {n} photos without a date aren't on the calendar.": "{n} 张照片，跨越 {n} 年。点击一年查看它的日子。{n} 张没有日期的照片不在日历上。",
 "{n} photo over {n} years. Click a year to see its days.": "{n} 张照片，跨越 {n} 年。点击一年查看它的日子。",
@@ -3301,7 +3299,7 @@ I18N_ZH = {
 "{n} photo with {x}, of {n} photos with {x} that day.": "那天共 {3} 张有{4}的照片，其中 {1} 张有{2}。",
 "Only the photos with {x}": "只看有{x}的照片", "Only the photos all of them are in": "只看他们都在的照片",
 "Type a name to see only their photos…": "输入名字，只看他们的照片…", "Add someone else…": "再加一个人…",
-"Up to {n} people": "最多 {n} 人", "Up to {n} people at once": "一次最多 {n} 人", "Take {x} out": "移除{x}", "Take out": "移除",
+"Up to {n} people": "最多 {n} 人", "Take {x} out": "移除{x}", "Take out": "移除",
 "Whose photos": "谁的照片", "Whose photos?": "谁的照片？", "+{n} more": "还有 {n} 个",
 "The days with all of them in photos": "他们都在照片里的日子", "The days with both of them in photos": "两人都在照片里的日子",
 "The days with {x} in photos": "{x}在照片里的日子", "The days {x} is in photos": "{x}在照片里的日子",
@@ -3381,7 +3379,7 @@ I18N_ZH = {
 "New photos": "新照片", "Look every day": "每天查找", "Only when I press Scan": "只在我点扫描时",
 "Whoto can look in your folders for new photos by itself: a minute after it starts, then once a day. Their faces are sorted at the next Update groups.": "Whoto 可以自己在你的文件夹里查找新照片：启动一分钟后，然后每天一次。它们的人脸会在下次更新分组时整理。",
 "See the newest": "看最新的", "update groups": "更新分组", "The new faces are sorted when you": "新的人脸会在你", "Close": "关闭",
-"Looking for new photos (every day) …": "正在查找新照片（每天）…", "Check guesses": "检查猜测", "Is this {x}?": "这是{x}吗？", "Yes": "是", "No": "不是", "Someone else…": "其他人…", "Skip": "跳过",
+"Looking for new photos (every day) …": "正在查找新照片（每天）…", "Check guesses": "检查猜测", "Someone else…": "其他人…", "Skip": "跳过",
 "{n} left": "还剩 {n} 个", "Who is it?": "这是谁？", "All checked ✓": "全部检查完了 ✓", "Back to To do": "返回待办",
 "Whoto’s guesses for the people you named, the least sure first. Each answer teaches Whoto: confirmed faces make the next group update more accurate.": "Whoto 对你命名的人的猜测，最不确定的排在前面。每个回答都在教 Whoto：确认过的人脸会让下次更新分组更准确。",
 "Keys:": "按键：", "yes": "是", "no": "不是", "someone else": "其他人", "skip": "跳过", "undo": "撤销", "everyone’s": "所有人的",
@@ -3476,7 +3474,7 @@ I18N_ZH = {
 "leaves the others to be asked again later. ↶ Undo (Ctrl+Z) takes back the last answer.": "会让其他的以后再问。↶ 撤销（Ctrl+Z）可以收回上一个回答。",
 "Yes for selected only": "只对选中的回答是", "Yes for selected, No for the rest": "选中的是，其余的否", "✓ Yes": "✓ 是",
 "{n} group that look alike, likeliest first": "{n} 个看起来像的组，最像的在前", "{n} groups that look alike, likeliest first": "{n} 个看起来像的组，最像的在前",
-"Very likely": "很可能", "very likely": "很可能", "Select very likely": "选择很可能的", "No more people to ask about.": "没有更多要问的人了。",
+"Very likely": "很可能", "very likely": "很可能", "No more people to ask about.": "没有更多要问的人了。",
 "to see the ones you skipped.": "查看你跳过的。", "Same person: merged into {x}": "同一个人：已合并到{x}", "Different people": "不同的人",
 "Open this group in a new tab": "在新标签页打开这个组", "Open this group in a new tab (to name it, for example)": "在新标签页打开这个组（例如为了命名）",
 # Strangers / groups to name
@@ -3568,7 +3566,7 @@ I18N_ZH = {
 "Take out of Whoto…": "从 Whoto 中移除…", "Its photos and faces leave the library. The files on disk aren't touched. Asks first.": "它的照片和人脸会离开资料库。磁盘上的文件不会被改动。会先确认。",
 "Take this folder out of Whoto?": "从 Whoto 中移除这个文件夹？", "{n} folders inside": "里面有 {n} 个文件夹", "{n} folder inside": "里面有 {n} 个文件夹",
 "last scanned {n}-{n}-{n} {n}": "上次扫描 {n}-{n}-{n} {n}", "never scanned": "从未扫描",
-"Face finder": "人脸检测器", "Standard": "标准", "Accurate": "精确",
+"Face finder": "人脸检测器", 
 "SCRFD-{n}G. The fastest.": "SCRFD-{n}G。最快。",
 "SCRFD-{n}G: finds more faces in turned photos and small ones in the background. About half as fast. Downloads {n} MB once.": "SCRFD-{n}G：能在转过脸的照片里和背景中找到更多小人脸。速度约为一半。需下载一次 {n} MB。",
 "Full rescan…": "全部重新扫描…", "Reads all {n} photos again with the face finder above (about {n} minutes). Names are kept. Asks first.": "用上面的人脸检测器重新读取全部 {n} 张照片（约 {n} 分钟）。名字会保留。会先确认。",
@@ -3637,14 +3635,14 @@ I18N_ZH = {
 "Every day": "每天", "Every week": "每周", "Only before big steps": "只在大的操作之前", "Weekly backup": "每周备份", "Saved": "已保存",
 "Backups you make with Back up now are always kept. Keeping fewer removes the older ones at the next backup.": "用“立即备份”做的备份会一直保留。保留得更少时，较早的备份会在下次备份时删除。",
 "See the backups": "查看备份",
-"People map": "人物关系图", "Father": "父亲", "Mother": "母亲", "Son": "儿子", "Daughter": "女儿", "Husband": "丈夫", "Wife": "妻子", "Brother": "兄弟", "Sister": "姐妹", "Grandfather": "祖父", "Grandmother": "祖母", "Grandson": "孙子", "Granddaughter": "孙女", "Uncle": "叔叔", "Aunt": "阿姨", "Nephew": "侄子", "Niece": "侄女", "Cousin": "堂表亲", "Friend": "朋友", "Classmate": "同学", "Colleague": "同事", "Relative": "亲戚", "Parent": "父母", "Child": "孩子", "Spouse": "配偶", "Sibling": "兄弟姐妹", "Grandparent": "祖父母", "Grandchild": "孙辈", "Aunt or uncle": "长辈", "Nephew or niece": "侄辈", 
-"Father?": "父亲？", "{x} is {x}’s father": "{x}是{x}的父亲", "Mother?": "母亲？", "{x} is {x}’s mother": "{x}是{x}的母亲", "Son?": "儿子？", "{x} is {x}’s son": "{x}是{x}的儿子", "Daughter?": "女儿？", "{x} is {x}’s daughter": "{x}是{x}的女儿", "Husband?": "丈夫？", "{x} is {x}’s husband": "{x}是{x}的丈夫", "Wife?": "妻子？", "{x} is {x}’s wife": "{x}是{x}的妻子", "Brother?": "兄弟？", "{x} is {x}’s brother": "{x}是{x}的兄弟", "Sister?": "姐妹？", "{x} is {x}’s sister": "{x}是{x}的姐妹", "Grandfather?": "祖父？", "{x} is {x}’s grandfather": "{x}是{x}的祖父", "Grandmother?": "祖母？", "{x} is {x}’s grandmother": "{x}是{x}的祖母", "Grandson?": "孙子？", "{x} is {x}’s grandson": "{x}是{x}的孙子", "Granddaughter?": "孙女？", "{x} is {x}’s granddaughter": "{x}是{x}的孙女", "Uncle?": "叔叔？", "{x} is {x}’s uncle": "{x}是{x}的叔叔", "Aunt?": "阿姨？", "{x} is {x}’s aunt": "{x}是{x}的阿姨", "Nephew?": "侄子？", "{x} is {x}’s nephew": "{x}是{x}的侄子", "Niece?": "侄女？", "{x} is {x}’s niece": "{x}是{x}的侄女", "Cousin?": "堂表亲？", "{x} is {x}’s cousin": "{x}是{x}的堂表亲", "Friend?": "朋友？", "{x} is {x}’s friend": "{x}是{x}的朋友", "Classmate?": "同学？", "{x} is {x}’s classmate": "{x}是{x}的同学", "Colleague?": "同事？", "{x} is {x}’s colleague": "{x}是{x}的同事", "Relative?": "亲戚？", "{x} is {x}’s relative": "{x}是{x}的亲戚", "Parent?": "父母？", "{x} is {x}’s parent": "{x}是{x}的父母", "Child?": "孩子？", "{x} is {x}’s child": "{x}是{x}的孩子", "Spouse?": "配偶？", "{x} is {x}’s spouse": "{x}是{x}的配偶", "Sibling?": "兄弟姐妹？", "{x} is {x}’s sibling": "{x}是{x}的兄弟姐妹", "Grandparent?": "祖父母？", "{x} is {x}’s grandparent": "{x}是{x}的祖父母", "Grandchild?": "孙辈？", "{x} is {x}’s grandchild": "{x}是{x}的孙辈", "Aunt or uncle?": "长辈？", "{x} is {x}’s aunt or uncle": "{x}是{x}的长辈", "Nephew or niece?": "侄辈？", "{x} is {x}’s nephew or niece": "{x}是{x}的侄辈", 
+"People map": "人物关系图", "Father": "父亲", "Mother": "母亲", "Son": "儿子", "Daughter": "女儿", "Husband": "丈夫", "Wife": "妻子", "Brother": "兄弟", "Sister": "姐妹", "Grandfather": "祖父", "Grandmother": "祖母", "Grandson": "孙子", "Granddaughter": "孙女", "Uncle": "叔叔", "Aunt": "阿姨", "Nephew": "侄子", "Niece": "侄女", "Nephew or niece": "侄辈", 
+"Father?": "父亲？", "{x} is {x}’s father": "{x}是{x}的父亲", "Mother?": "母亲？", "{x} is {x}’s mother": "{x}是{x}的母亲", "Son?": "儿子？", "{x} is {x}’s son": "{x}是{x}的儿子", "Daughter?": "女儿？", "{x} is {x}’s daughter": "{x}是{x}的女儿", "Husband?": "丈夫？", "{x} is {x}’s husband": "{x}是{x}的丈夫", "Wife?": "妻子？", "{x} is {x}’s wife": "{x}是{x}的妻子", "Brother?": "兄弟？", "{x} is {x}’s brother": "{x}是{x}的兄弟", "Sister?": "姐妹？", "{x} is {x}’s sister": "{x}是{x}的姐妹", "Grandfather?": "祖父？", "{x} is {x}’s grandfather": "{x}是{x}的祖父", "Grandmother?": "祖母？", "{x} is {x}’s grandmother": "{x}是{x}的祖母", "Grandson?": "孙子？", "{x} is {x}’s grandson": "{x}是{x}的孙子", "Granddaughter?": "孙女？", "{x} is {x}’s granddaughter": "{x}是{x}的孙女", "Uncle?": "叔叔？", "{x} is {x}’s uncle": "{x}是{x}的叔叔", "Aunt?": "阿姨？", "{x} is {x}’s aunt": "{x}是{x}的阿姨", "Nephew?": "侄子？", "{x} is {x}’s nephew": "{x}是{x}的侄子", "Niece?": "侄女？", "{x} is {x}’s niece": "{x}是{x}的侄女", "Cousin?": "堂表亲？", "Friend?": "朋友？", "Classmate?": "同学？", "Colleague?": "同事？", "Relative?": "亲戚？", "Parent?": "父母？", "Child?": "孩子？", "Spouse?": "配偶？", "Sibling?": "兄弟姐妹？", "Grandparent?": "祖父母？", "Grandchild?": "孙辈？", "Aunt or uncle?": "长辈？", "Nephew or niece?": "侄辈？", "{x} is {x}’s nephew or niece": "{x}是{x}的侄辈", 
 "To confirm": "待确认", "Relations to confirm": "待确认的关系", "Father, sister, friend …": "父亲、姐妹、朋友……", "Yes": "是", "No": "否", "Not asked again": "不再询问",
 "These follow from the relations you set: say Yes to add one, No and it isn’t asked again.": "这些是根据你设置的关系推断出来的：点“是”添加，点“否”就不再询问。",
 "None yet: say who is their father, sister, friend …": "还没有：说明谁是他们的父亲、姐妹、朋友……", "Pick a relation, then type who it is.": "选择一种关系，然后输入是谁。",
 "See the family tree": "查看家谱", "That changed since the page loaded. Reload the page.": "页面加载后有变化。请刷新页面。",
 "Parent": "父母", "Child": "孩子", "Sibling": "兄弟姐妹", "Half-sibling": "同父异母/同母异父", "Step-sibling": "继兄弟姐妹",
-"Spouse": "配偶", "Ex-spouse": "前配偶", "exes": "前配偶", "Grandparent": "祖父母", "Grandchild": "孙辈", "Aunt or uncle": "叔伯姑舅姨", "Niece or nephew": "侄甥", "Cousin": "堂表亲",
+"Ex-spouse": "前配偶", "exes": "前配偶", "Grandparent": "祖父母", "Grandchild": "孙辈", "Aunt or uncle": "叔伯姑舅姨", "Niece or nephew": "侄甥", "Cousin": "堂表亲",
 "Relative": "亲戚", "Parent-in-law": "配偶的父母", "Child-in-law": "子女的配偶", "Sibling-in-law": "姻亲兄弟姐妹",
 "In-laws": "姻亲", "in-laws": "姻亲", "Doesn’t add up:": "对不上：", "Remove the wrong one.": "请移除错误的那个。",
 "{x} is set as both parent and child.": "{x}同时被设为父母和孩子。", "{x} is set as both parent and sibling.": "{x}同时被设为父母和兄弟姐妹。", "{x} is set as both parent and spouse.": "{x}同时被设为父母和配偶。", "{x} is set as both parent and cousin.": "{x}同时被设为父母和堂表亲。", "{x} is set as both parent and half-sibling.": "{x}同时被设为父母和同父异母/同母异父的兄弟姐妹。", "{x} is set as both parent and grandparent.": "{x}同时被设为父母和祖父母。", "{x} is set as both parent and aunt or uncle.": "{x}同时被设为父母和叔伯姑舅姨。", "{x} is set as both child and parent.": "{x}同时被设为孩子和父母。", "{x} is set as both child and sibling.": "{x}同时被设为孩子和兄弟姐妹。", "{x} is set as both child and spouse.": "{x}同时被设为孩子和配偶。", "{x} is set as both child and cousin.": "{x}同时被设为孩子和堂表亲。", "{x} is set as both child and half-sibling.": "{x}同时被设为孩子和同父异母/同母异父的兄弟姐妹。", "{x} is set as both child and grandparent.": "{x}同时被设为孩子和祖父母。", "{x} is set as both child and aunt or uncle.": "{x}同时被设为孩子和叔伯姑舅姨。", "{x} is set as both sibling and parent.": "{x}同时被设为兄弟姐妹和父母。", "{x} is set as both sibling and child.": "{x}同时被设为兄弟姐妹和孩子。", "{x} is set as both sibling and spouse.": "{x}同时被设为兄弟姐妹和配偶。", "{x} is set as both sibling and cousin.": "{x}同时被设为兄弟姐妹和堂表亲。", "{x} is set as both sibling and half-sibling.": "{x}同时被设为兄弟姐妹和同父异母/同母异父的兄弟姐妹。", "{x} is set as both sibling and grandparent.": "{x}同时被设为兄弟姐妹和祖父母。", "{x} is set as both sibling and aunt or uncle.": "{x}同时被设为兄弟姐妹和叔伯姑舅姨。", "{x} is set as both spouse and parent.": "{x}同时被设为配偶和父母。", "{x} is set as both spouse and child.": "{x}同时被设为配偶和孩子。", "{x} is set as both spouse and sibling.": "{x}同时被设为配偶和兄弟姐妹。", "{x} is set as both spouse and cousin.": "{x}同时被设为配偶和堂表亲。", "{x} is set as both spouse and half-sibling.": "{x}同时被设为配偶和同父异母/同母异父的兄弟姐妹。", "{x} is set as both spouse and grandparent.": "{x}同时被设为配偶和祖父母。", "{x} is set as both spouse and aunt or uncle.": "{x}同时被设为配偶和叔伯姑舅姨。", "{x} is {x}’s parent-in-law": "{x}是{x}的配偶的父母", "Set {x} as {x}’s parent-in-law": "设为：{x}是{x}的配偶的父母", "Removed {x} as {x}’s parent-in-law": "已移除：{x}是{x}的配偶的父母", "{x} is {x}’s child-in-law": "{x}是{x}的子女的配偶", "Set {x} as {x}’s child-in-law": "设为：{x}是{x}的子女的配偶", "Removed {x} as {x}’s child-in-law": "已移除：{x}是{x}的子女的配偶", "{x} is {x}’s sibling-in-law": "{x}是{x}的姻亲兄弟姐妹", "Set {x} as {x}’s sibling-in-law": "设为：{x}是{x}的姻亲兄弟姐妹", "Removed {x} as {x}’s sibling-in-law": "已移除：{x}是{x}的姻亲兄弟姐妹", "Friend": "朋友", "Classmate": "同学", "Colleague": "同事",
@@ -6349,15 +6347,15 @@ def create_app(db_path, models_dir=None):
                                                  {"ids": ",".join(map(str, ids)), "only": "1" if only else "",
                                                   "sort": "old" if request.args.get("sort") == "old" else "", **kw}.items() if v)
         chips = "".join(
-            f'<span class="chip">' + (f'<img src="/face/{covers[i]}.jpg" alt="">' if i in covers else "")
+            '<span class="chip">' + (f'<img src="/face/{covers[i]}.jpg" alt="">' if i in covers else "")
             + f'<a href="/p/{i}">{escape(names[i] or "Unnamed group")}</a>'
             f'<a class="x" href="{q(ids=",".join(str(j) for j in ids if j != i))}" title="Take out">×</a></span>' for i in ids)
         pick = (f'<div class="chips">{chips}<input type="text" id="tadd" data-ids="{",".join(map(str, ids))}" '
                 f'placeholder="{"Add someone else…" if ids else "Type a name…"}" autocomplete="off" spellcheck="false"></div>'
                 if len(ids) < PEOPLE_MAX else f'<div class="chips">{chips}<span class="muted wmax">Up to {PEOPLE_MAX} people</span></div>')
         if not ids:
-            body = (f'<h1>Photos together</h1>'
-                    f'<p class="muted">Pick two or more people to see the photos they\'re all in. '
+            body = ('<h1>Photos together</h1>'
+                    '<p class="muted">Pick two or more people to see the photos they\'re all in. '
                     'Type part of a name, ↑↓ and Enter to add someone; Backspace in the empty box takes out the last one.</p>' + pick)
             return page("Together", body, "together")
         nm = [str(escape(names[i] or "Unnamed group")) for i in ids]
@@ -6613,7 +6611,7 @@ def create_app(db_path, models_dir=None):
         """The people picked, like Photos together: a chip each (× takes them out), then a box to type the next
         name (↑↓ Enter; Backspace in the empty box takes out the last one). Up to PEOPLE_MAX."""
         covers = pick_covers(d, [i for i, _ in ppl])
-        chips = "".join(f'<span class="chip">' + (f'<img src="/face/{covers[i]}.jpg" alt="">' if covers.get(i) else "")
+        chips = "".join('<span class="chip">' + (f'<img src="/face/{covers[i]}.jpg" alt="">' if covers.get(i) else "")
                         + f'<a href="/p/{i}">{escape(n)}</a>'
                         f'<button class="x wx" title="Take {escape(n)} out" data-param="{param}" data-id="{i}" onclick="whoDel(this)">×</button></span>'
                         for i, n in ppl)
@@ -7431,7 +7429,7 @@ def create_app(db_path, models_dir=None):
         pick = can_pick_folder()
         return ('<div class="addf">'
                 + (f'<button class="pri" onclick="pickFolder(this)">{ic("folder", 16)}Choose a folder…</button>' if pick else "")
-                + f'<input type="text" id="newfolder" placeholder="'
+                + '<input type="text" id="newfolder" placeholder="'
                 + ("Or type its path, for example D:\\Photos" if pick else "Add a folder, for example D:\\Photos")
                 + f'" autocomplete="off" spellcheck="false" onkeydown="if(event.key===\'Enter\')addFolder()">'
                 f'<button{"" if pick else " class=pri"} onclick="addFolder()">{ic("plus", 16)}Add and scan</button></div>')
@@ -7483,16 +7481,16 @@ def create_app(db_path, models_dir=None):
                 f'</div></details></div></div>'
                 + (f'<details class="fsubs"><summary>{len(subs):,} folder{"s" if len(subs) != 1 else ""} inside</summary>{sub_rows}</details>' if subs else "")
                 + '</div>')
-        body = (f'<a class="crumb" href="/settings">← Settings</a><h1>Folders</h1><p class="muted">The folders Whoto looks in for photos. Your photos are only read, '
-                f'never changed or moved.</p>'
-                f'<div id="scanjob" class="scanjob" style="display:none"><div class="sjtext"></div><div class="prog"><i></i></div>'
-                f'<button class="sjstop" onclick="stopScan()">Stop</button></div>'
+        body = ('<a class="crumb" href="/settings">← Settings</a><h1>Folders</h1><p class="muted">The folders Whoto looks in for photos. Your photos are only read, '
+                'never changed or moved.</p>'
+                '<div id="scanjob" class="scanjob" style="display:none"><div class="sjtext"></div><div class="prog"><i></i></div>'
+                '<button class="sjstop" onclick="stopScan()">Stop</button></div>'
                 + addf_html() +
                 f'<div class="flist">{"".join(cards) or "<p class=muted>No folders yet. Add one above.</p>"}</div>'
                 + (f'<div class="bar" style="margin-top:14px"><button onclick="scanFolders(null)">{ic("refresh", 16)}Scan all folders</button>'
                    f'<span class="muted">New photos are found and grouped; names and everything you sorted are kept.</span></div>' if len(roots) > 1 else "")
                 + finder_html(d)
-                + f'<p class="muted" style="margin-top:14px">Same photo in several folders? See <a href="/copies">Duplicate photos</a>.</p>'
+                + '<p class="muted" style="margin-top:14px">Same photo in several folders? See <a href="/copies">Duplicate photos</a>.</p>'
                 + backups_html() + '<script>scanPoll()</script>')
         return page("Folders", body, "folders")
 
@@ -7591,7 +7589,7 @@ def create_app(db_path, models_dir=None):
                        '<div class="setl"><span class="tlbl">Keep</span>'
                        + seg("backup_keep", str(keep), [(str(k), f"Newest {k}") for k in BACKUP_KEEPS]) + '</div>'
                        '<p class="muted setnote">Backups you make with Back up now are always kept. Keeping fewer removes '
-                       f'the older ones at the next backup. <a href="/folders">See the backups</a></p>'))
+                       'the older ones at the next backup. <a href="/folders">See the backups</a></p>'))
         return page("Settings", body, "settings")
 
     @app.post("/api/autoscan/seen")
@@ -7663,7 +7661,7 @@ def create_app(db_path, models_dir=None):
         filt = ('<div class="tabs sortsw"><span class="tlbl">Seen in</span>'
                 + "".join(f'<a href="{lim(n)}" class="{"on" if n == mx and not oneday else ""}">{f"≤ {n} photos" if n else "Any number"}</a>'
                           for n in STRANGER_MAX)
-                + f'<a href="/strangers?max=0&days=1' + ("&sort=most" if most else "") + f'" class="{"on" if oneday else ""}" '
+                + '<a href="/strangers?max=0&days=1' + ("&sort=most" if most else "") + f'" class="{"on" if oneday else ""}" '
                 f'title="Groups seen on one day only, however many photos: usually people at one event">One day only</a>'
                 + f'<span class="tlbl" style="margin-left:18px">Sort</span>'
                 f'<a href="/strangers?max={mx}{dq}" class="{"" if most else "on"}">Fewest photos first</a>'
@@ -7680,11 +7678,11 @@ def create_app(db_path, models_dir=None):
                          f'onclick="event.stopPropagation()">open ↗</a></div></div>')
         if rows:
             every = json.dumps([r["id"] for r in groups])  # the whole list, all pages: "Hide all"
-            listing = (f'<div class="bar sticky"><button onclick="gall(\'.gcard\')">Select page <kbd class="kb">A</kbd></button>'
-                       f'<button data-needg disabled onclick="gall(null)">Clear <kbd class="kb">C</kbd></button>'
-                       f'<span id="gselc" class="selc"></span><span class="selhint muted">Click groups to select them (shift-click: a range)</span>'
-                       f'<button data-needg disabled class="pri" onclick="hideGroups()" title="Keep them out of People; new photos of them stay hidden too">Hide selected <kbd class="kb">H</kbd></button>'
-                       f'<button data-needg disabled class="danger" onclick="delGroups()" title="Delete every face of the selected groups from Whoto (asks first)">Delete their faces… <kbd class="kb">D</kbd></button>'
+            listing = ('<div class="bar sticky"><button onclick="gall(\'.gcard\')">Select page <kbd class="kb">A</kbd></button>'
+                       '<button data-needg disabled onclick="gall(null)">Clear <kbd class="kb">C</kbd></button>'
+                       '<span id="gselc" class="selc"></span><span class="selhint muted">Click groups to select them (shift-click: a range)</span>'
+                       '<button data-needg disabled class="pri" onclick="hideGroups()" title="Keep them out of People; new photos of them stay hidden too">Hide selected <kbd class="kb">H</kbd></button>'
+                       '<button data-needg disabled class="danger" onclick="delGroups()" title="Delete every face of the selected groups from Whoto (asks first)">Delete their faces… <kbd class="kb">D</kbd></button>'
                        + ("" if naming or total <= len(rows) else
                           f'<button onclick="hideAll(this)" data-ids="{escape(every)}" data-nf="{tfaces}" '
                           f'title="Hide every group in this list, on all {-(-total // per):,} pages (asks first; Undo takes it back)">'
