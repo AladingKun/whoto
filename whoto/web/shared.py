@@ -1,0 +1,885 @@
+"""What the pages share: the library connection, page layout, photo grids, page counts, background jobs."""
+
+import hashlib
+import json
+import os
+import re
+import sqlite3
+import time
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+
+from ..backups import backup_conf, BACKUP_EVERY, backup_if_old
+from ..common import APP_DIR, SIDE_TURN
+from ..db import connect_db, face_data, face_state, get_settings, open_db
+from ..family import all_relations, REL_GEN, rel_problems, rel_role, relations_of, ROLE_LABEL, role_name, ROLE_ORDER
+from ..grouping import maybe_faces, person_fit, side_faces, UNSURE_MARGIN
+from ..paths import can_pick_folder, scan_roots, shown_path
+from ..places import ensure_map_files, map_offline, read_locations
+from ..scan import scan_folders
+from .icons import ic
+from .zh import I18N_ZH
+
+
+# The pages' look and code, and the Chinese page script, kept as plain files next to this one
+_STATIC = Path(__file__).resolve().parent / "static"
+I18N_JS, CSS, JS = ((_STATIC / f).read_text(encoding="utf-8") for f in ("i18n.js", "whoto.css", "whoto.js"))
+
+
+def build(app, db_path, models_dir):
+    """Make what the pages share, for one app and library. Returns it all as one object (S)."""
+    from flask import abort, g, jsonify, request, Response
+    from markupsafe import escape
+    import queue
+    import threading
+
+    cache = APP_DIR / "cache"
+    cache.mkdir(parents=True, exist_ok=True)
+    for old in cache.glob("*_*.jpg"):  # older versions named thumbnails by photo number: remove those
+        if old.stem.replace("_", "").isdigit():
+            old.unlink(missing_ok=True)
+
+    pool = queue.SimpleQueue()  # connections are reused: opening one each time costs ~10 ms per image
+
+    def db():
+        if "db" not in g:
+            try:
+                g.db = pool.get_nowait()
+            except queue.Empty:
+                g.db = connect_db(db_path)
+        return g.db
+
+    @app.teardown_appcontext
+    def _close(_):
+        d = g.pop("db", None)
+        if d:
+            try:
+                if d.in_transaction:  # an action failed halfway: don't keep its changes (or its lock)
+                    d.rollback()
+                pool.put(d)
+            except sqlite3.Error:
+                d.close()
+
+    # Results that take a while to work out are kept until the library changes. data_version
+    # changes whenever any other connection commits (this app's own actions, a scan, a re-group).
+    watch, wlock, memos = connect_db(db_path), threading.Lock(), {}
+
+    def memo(key, make):
+        with wlock:
+            ver = watch.execute("PRAGMA data_version").fetchone()[0]
+        hit = memos.get(key)
+        if hit and hit[0] == ver:
+            return hit[1]
+        val = make()
+        if len(memos) > 300:
+            memos.clear()
+        memos[key] = (ver, val)
+        return val
+
+    def state(d):
+        """face_state of every face (person, confirmed, not_person, auto), aligned with face_data."""
+        return memo("state", lambda: face_state(d, face_data(d)["ids"], with_auto=True))
+
+    pmeta = {}
+
+    def photo_order(d):
+        """Every photo id (sorted) and its place when sorted newest first (undated last).
+        Counting or sorting photos in the database is slow, and photos only change in a scan."""
+        key = (d.execute("SELECT IFNULL(MAX(id), 0) FROM photos").fetchone()[0],
+               (d.execute("SELECT v FROM meta WHERE k='photos_version'").fetchone() or [0])[0])
+        if pmeta.get("v", {}).get("key") != key:
+            cur = d.cursor()
+            cur.row_factory = None
+            rows = cur.execute("SELECT id, taken, error IS NULL FROM photos ORDER BY id").fetchall()
+            ids = np.array([r[0] for r in rows], np.int64)
+            o = sorted(range(len(rows)), key=lambda i: (rows[i][1] is None, rows[i][1] or "", rows[i][0]))
+            undated = sum(1 for r in rows if r[1] is None)
+            dated = o[:len(o) - undated][::-1] + o[len(o) - undated:][::-1]  # newest first, then undated (newest id first)
+            rank = np.empty(len(ids), np.int64)
+            rank[np.array(dated, np.int64)] = np.arange(len(ids))
+            pmeta["v"] = dict(key=key, ids=ids, rank=rank, taken={r[0]: r[1] for r in rows},
+                              bytime=sorted((r[1], r[0]) for r in rows if r[1] is not None),  # for the Calendar
+                              good=np.array([r[0] for r in rows if r[2]], np.int64))  # photos that could be read
+        return pmeta["v"]
+
+    def page(title, body, nav=""):
+        d = db()
+        nphotos = len(photo_order(d)["ids"])
+        nfaces = memo("nfaces", lambda: d.execute("SELECT COUNT(*) FROM faces").fetchone()[0])
+        tabs = [("people", "/", "People", "people"), ("photos", "/photos", "Photos", "image"), ("together", "/together", "Photos together", "venn"),
+                ("calendar", "/calendar", "Calendar", "calendar"),
+                ("places", "/places", "Places", "map"), ("peoplemap", "/peoplemap", "Family", "network"), ("todo", "/todo", "To do", "todo"),
+                ("settings", "/settings", "Settings", "sliders")]
+        nav = {"hidden": "people", "folders": "settings"}.get(nav, nav)  # where they live now
+        if nav in ("suggest", "unsorted", "strangers", "copies"):  # the To do jobs: show where you came from
+            nav = "todo"
+            body = '<a class="crumb" href="/todo">← To do</a>' + body
+        navh = "".join(f'<a href="{u}" class="{"on" if nav == k else ""}">{ic(i, 20)}<span>{t}</span></a>' for k, u, t, i in tabs)
+        people_js = memo("people_js", lambda: json.dumps(memo("named", lambda: named_people(d)), ensure_ascii=False).replace("</", "<\\/"))
+        last = d.execute("SELECT label FROM undo ORDER BY id DESC LIMIT 1").fetchone()
+        undo_btn = (f'<button id="undo" class="undo" onclick="undo()" title="Undo: {escape(last["label"])} (Ctrl+Z)">'
+                    f'{ic("undo", 16)}<span>Undo</span><span class="ulbl">{escape(last["label"])}</span></button>' if last else
+                    f'<button id="undo" class="undo" onclick="undo()" hidden>{ic("undo", 16)}<span>Undo</span><span class="ulbl"></span></button>')
+        zh, th = lang() == "zh", theme()
+        return (f'<!doctype html><html lang="{"zh-CN" if zh else "en"}"' + (f' data-theme="{th}"' if th != "auto" else "") + '><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+                + (f'<script src="/i18n/zh.js?v={I18N_V}"></script>' if zh else "")
+                + f'<title>{escape(title)} · Whoto</title><style>{CSS_T[th]}</style><script>{JS}</script>'
+                + ('<script>MAPOFF=1</script>' if memo("mapoff", lambda: map_offline(d)) else "")
+                + '</head><body>'
+                f'<aside class="side"><a class="logo" href="/"><span class="lg"></span>Whoto</a><nav>{navh}</nav>'
+                f'<div class="sfoot">{nphotos:,} photos<br>{nfaces:,} faces<br><span>Everything stays on this computer</span></div></aside>'
+                f'<div class="app"><header>'
+                f'<input id="find" type="search" placeholder="Find a person, date or place…" title="A name, a year (2015), a month (March 2015, 2015-03, 2015年3月), a day, or a place" autocomplete="off" spellcheck="false"><kbd class="fk">/</kbd>'
+                f'<div class="sp"></div>{undo_btn}'
+                f'</header>'
+                f'<main>{body}</main></div><div id="toast" class="toast"></div>'
+                f'<script>PEOPLE=Promise.resolve({people_js})</script>'
+                f'</body></html>')
+
+    PER_CHOICES = {"groups": (60, 120, 300, 600), "people": (120, 240, 600, 1200), "photos": (100, 200, 500, 1000),
+                   "faces": (100, 300, 600, 1000, 2000)}
+    PER_DEFAULT = {"groups": 120, "people": 240, "photos": 200, "faces": 300}
+
+    def per_arg(kind):
+        """How many to show per page: picked in the 'Show N per page' menu, kept in a cookie. Photos and People load as you
+        scroll, so they always fetch the same amount at a time."""
+        if kind in ("photos", "people"):
+            return PER_DEFAULT[kind]
+        try:
+            n = int(request.cookies.get("per_" + kind, ""))
+        except ValueError:
+            n = 0
+        return n if n in PER_CHOICES[kind] else PER_DEFAULT[kind]
+
+    def per_select(kind, per, total=None):
+        if total is not None and total <= PER_CHOICES[kind][0]:
+            return ""
+        opts = "".join(f'<option value="{n}"{" selected" if n == per else ""}>{n:,}</option>' for n in PER_CHOICES[kind])
+        return (f'<label class="persel muted">Show <select onchange="setPer(\'{kind}\',this.value)" '
+                f'title="How many to show on each page">{opts}</select> per page</label>')
+
+    def pager(pg, total, per, base, kind=None):
+        pages = max(1, (total + per - 1) // per)
+        ps = per_select(kind, per, total) if kind and kind not in ("photos", "people") else ""  # those load as you scroll
+        if pages == 1:
+            return f'<div class="pager">{ps}</div>' if ps else ""
+        sep = "&" if "?" in base else "?"
+        prev = f'<a class="btn" data-pg="prev" href="{base}{sep}page={pg - 1}">← Prev</a>' if pg > 1 else ""
+        nxt = f'<a class="btn" data-pg="next" href="{base}{sep}page={pg + 1}">Next →</a>' if pg < pages else ""
+        # photos and people load more as you scroll (the links stay for the viewer, and if that fails)
+        inf = (' data-inf="1"' if kind in ("photos", "people") else "") + (f' data-offset="{(pg - 1) * per}"' if kind == "people" else "")
+        return (f'<div class="pager"{inf}>{prev}<span class="muted pgn">Page {pg} of {pages}</span>{nxt}{ps}'
+                + ('<span class="infmsg muted"></span>' if inf else "") + '</div>')
+
+    MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August",
+              "September", "October", "November", "December"]
+
+    def month_of(r):
+        t = r["taken"] or ""
+        return t[:7] if len(t) >= 7 and t[:4].isdigit() and t[5:7].isdigit() and 1 <= int(t[5:7]) <= 12 else ""
+
+    def by_time(phs):
+        """?sort=old: oldest first (photos without a date stay at the end)."""
+        old = request.args.get("sort") == "old"
+        if old:
+            phs = [r for r in phs if month_of(r)][::-1] + [r for r in phs if not month_of(r)]  # no (or a broken) date
+        return phs, old
+
+    def photo_grid(phs, pg, per, base, old):
+        """One page of photos with a heading for each month, a newest/oldest switch and a
+        'jump to a year' menu. base: the page's URL without sort/page."""
+        rows = phs[(pg - 1) * per: pg * per]
+        sep = "&" if "?" in base else "?"
+        months = {}
+        for r in phs:
+            m = month_of(r)
+            months[m] = months.get(m, 0) + 1
+        out, last, ys = [], None, set()
+        for r in rows:
+            m = month_of(r)
+            if m != last:
+                label = f"{MONTHS[int(m[5:7]) - 1]} {m[:4]}" if m else "No date"
+                y_ = m[:4] if m else "nodate"
+                if y_ not in ys:  # where "Jump to" lands (not the heading itself: it sticks to the top)
+                    out.append(f'<div class="yanchor" id="y{y_}"></div>')
+                ys.add(y_)
+                out.append(f'<div class="month">{label} <span class="muted">· {months[m]:,} photo{"s" if months[m] != 1 else ""}</span></div>')
+                last = m
+            out.append(f'<a href="/photo/{r["id"]}" data-view="{r["id"]}" title="{escape(r["taken"] or "No date")}">'
+                       f'<img loading="lazy" src="/thumb/{r["id"]}.jpg"></a>')
+        sbase = base + (f"{sep}sort=old" if old else "")
+        year = lambda r: r["taken"][:4] if month_of(r) else "No date"
+        years = {}  # year -> the page its first photo is on
+        for i, r in enumerate(phs):
+            years.setdefault(year(r), i // per + 1)
+        jump = ""
+        if len(years) > 1:
+            now = year(rows[0]) if rows else None
+            ss = "&" if "?" in sbase else "?"
+            opts = "".join(f'<option value="{sbase}{ss}page={p_}#y{y if y != "No date" else "nodate"}"{" selected" if y == now else ""}>{y}</option>'
+                           for y, p_ in years.items())
+            jump = (f'<select class="jump" data-pg="{pg}" onchange="jumpTo(this)" title="Jump to a year">'
+                    f'<option value="" disabled>Jump to…</option>{opts}</select>')
+        sw = (f'<div class="tabs sortsw"><span class="tlbl">Sort</span><a href="{base}" class="{"" if old else "on"}">Newest first</a>'
+              f'<a href="{base}{sep}sort=old" class="{"on" if old else ""}">Oldest first</a>{jump}</div>')
+        return sw + f'<div class="photos">{"".join(out)}</div>' + pager(pg, len(phs), per, sbase, "photos")
+
+    def pg_arg():
+        try:
+            return max(1, int(request.args.get("page", 1)))
+        except ValueError:
+            return 1
+
+    def people_summary(d):
+        """Every person with faces: {id, name, hidden, np (photos), nd (days, from photo dates), cover (face id)}.
+        Counts and cover faces come from the face cache: reading them from the database means
+        reading every face row, which takes seconds on a big library."""
+        fd = face_data(d)
+        person, conf = state(d)[:2]
+        m = np.nonzero(person >= 0)[0]
+        pp = np.unique(np.stack([person[m], fd["photo"][m]], 1), axis=0)[:, 0] if len(m) else np.zeros(0, np.int64)
+        nphotos = dict(zip(*[a.tolist() for a in np.unique(pp, return_counts=True)]))
+        # on how many different days (photos without a date don't count)
+        day, tk = {}, {}
+        for pid, t in d.execute("SELECT id, substr(taken, 1, 10) FROM photos WHERE taken IS NOT NULL"):
+            day[pid] = day.setdefault(("d", t), len(day))
+            tk[pid] = t
+        last = {}  # the day each person was last in a photo
+        if len(m):
+            pd = np.unique(np.stack([person[m], fd["photo"][m]], 1), axis=0)
+            for pr, ph in pd.tolist():
+                t = tk.get(ph)
+                if t and t[:4].isdigit() and t > last.get(pr, ""):
+                    last[pr] = t
+            dd = np.array([day.get(int(p), -1) for p in pd[:, 1].tolist()], np.int64)
+            pd = np.unique(np.stack([pd[:, 0], dd], 1)[dd >= 0], axis=0)
+            ndays = dict(zip(*[a.tolist() for a in np.unique(pd[:, 0], return_counts=True)]))
+        else:
+            ndays = {}
+        quality = fd["score"][m] * np.minimum(fd["px"][m], 160)
+        side = side_faces(d, fd["ids"][m])
+        o = m[np.lexsort((-quality, -conf[m], side, person[m]))]  # per person: not side-on, confirmed, clearest first
+        first = np.ones(len(o), bool)
+        first[1:] = person[o[1:]] != person[o[:-1]]
+        cover = dict(zip(person[o[first]].tolist(), fd["ids"][o[first]].tolist()))
+        cover.update(chosen_covers(d))
+        return [dict(id=r["id"], name=r["name"], hidden=r["hidden"], np=nphotos[r["id"]], nd=ndays.get(r["id"], 0), cover=cover[r["id"]],
+                     fav=r["fav"] or 0, last=last.get(r["id"], ""))
+                for r in d.execute("SELECT id, name, hidden, fav FROM persons") if r["id"] in nphotos]
+
+    covers = {}  # person id -> face shown next to their name (kept while it is still theirs)
+
+    def chosen_covers(d):
+        """Pictures picked with ↻, while that face is still in the group."""
+        return {r[0]: r[1] for r in d.execute(
+            "SELECT p.id, p.cover FROM persons p JOIN faces f ON f.id=p.cover AND f.person_id=p.id")}
+
+    def named_people(d):
+        """Named people for the name boxes' suggestions, most photos first. Built into every page
+        (so typing never waits behind the page's thumbnails) and served by /api/people.
+        n counts photos (a person can be in a photo twice: a mirror, a collage)."""
+        # counted from the face cache: in the database this reads every named face (2 s on a big library)
+        names = {r[0]: (r[1], r[2]) for r in d.execute("SELECT id, name, hidden FROM persons WHERE name IS NOT NULL")}
+        fd, person = face_data(d), state(d)[0]
+        m = np.isin(person, list(names))
+        pp = np.unique(np.stack([person[m], fd["photo"][m]], 1), axis=0)[:, 0] if m.any() else np.zeros(0, np.int64)
+        up, cnt = np.unique(pp, return_counts=True)
+        rows = sorted(((p, names[p][0], names[p][1], n) for p, n in zip(up.tolist(), cnt.tolist())), key=lambda r: (-r[3], r[0]))
+        have = {r[0]: r[1] for r in _in(d, "SELECT id, person_id FROM faces WHERE id IN (?)",
+                                        [covers[r[0]] for r in rows if r[0] in covers])}
+        for p, f in chosen_covers(d).items():
+            covers[p] = f
+            have[f] = p
+        for r in rows:
+            if have.get(covers.get(r[0])) != r[0]:  # new person, or their cover face moved: pick again
+                covers[r[0]] = d.execute("SELECT id FROM faces WHERE person_id=? ORDER BY IFNULL(turn,9)<?, pinned DESC, "
+                                         "score*MIN(px,160) DESC LIMIT 1", (r[0], SIDE_TURN)).fetchone()[0]
+        return [dict(id=r[0], name=r[1], hidden=r[2], n=r[3], cover=covers[r[0]]) for r in rows]
+
+    def faces_grid(rows, pid=None):  # pid: the faces are this person's (right-click: use as their picture)
+        out = []
+        for r in rows:
+            link = f'<a href="/photo/{r["photo_id"]}" data-view="{r["photo_id"]}" title="View photo (arrow keys for next)">open</a>'
+            keys = r.keys()
+            badge, extra = "", ""
+            if "conf" in keys and r["conf"]:
+                badge, extra = '<span class="tag ok" title="Confirmed by you">✓</span>', ' data-conf="1"'
+            elif "tag" in keys and r["tag"]:
+                cls, txt, tip = r["tag"]
+                badge = f'<span class="tag {cls}" title="{tip}">{txt}</span>'
+            out.append(f'<div class="face" data-id="{r["id"]}"{extra} onclick="tog(this,event)"><img loading="lazy" src="/face/{r["id"]}.jpg">{badge}{link}</div>')
+        return f'<div class="faces"{f" data-pid={pid}" if pid else ""}>{"".join(out)}</div>'
+
+    # names and relation words in these sentences: marked while the sentence is built, then shown in bold / colour
+    # on the page (html=True), or left plain (a message box can't show them)
+    _NM, _KW = ("", ""), ("", "")
+    nm_ = lambda s: f"{_NM[0]}{s}{_NM[1]}"
+    kw_ = lambda s: f"{_KW[0]}{s}{_KW[1]}"
+
+    def rel_markup(text, html):
+        if not html:
+            return re.sub("[-]", "", text)
+        return (str(escape(text)).replace(_NM[0], '<b class="rn">').replace(_NM[1], "</b>")
+                .replace(_KW[0], '<b class="rk">').replace(_KW[1], "</b>"))
+
+    def _rel_phrase(names, a, b, base):
+        role = ROLE_LABEL[role_name(base, "up" if base in REL_GEN else "same")]
+        if lang() == "zh":
+            return f"{nm_(names.get(a, ''))}是{nm_(names.get(b, ''))}的{kw_(I18N_ZH.get(role, role))}"
+        return f"{nm_(names.get(a, ''))} is {nm_(names.get(b, ''))}’s {kw_(role.lower())}"
+
+    def rel_problem_text(d, p, names=None, would=False, html=False):
+        """One rel_problems() problem, in words (would: about adding one, "would have 3 parents"; html: names and
+        relation words highlighted). These hold names and lists, so the Chinese is written here rather than looked
+        up in I18N_ZH like the rest of the page."""
+        if names is None:
+            ids = sorted({*p["people"], *(x for r in p["rels"] for x in r[:2])})
+            names = {r[0]: r[1] for r in _in(d, "SELECT id, name FROM persons WHERE id IN (?)", ids)}
+        n = lambda i: nm_(names.get(i, ""))
+        phrases = [_rel_phrase(names, a, b, base) for a, b, base, _ in p["rels"]]
+        return rel_markup(_rel_problem_words(p, n, phrases, would), html)
+
+    def _rel_problem_words(p, n, phrases, would):
+        if lang() == "zh":
+            if p["kind"] == "loop":
+                return (f"{'、'.join(n(i) for i in p['people'])}{'会' if would else ''}互为{kw_('父母或祖父母')}，形成一个循环"
+                        f"（{'；'.join(phrases)}）。没有人能是自己的{kw_('祖先')}。")
+            if p["kind"] == "parents":
+                k = p.get("kids", 1)
+                cs, ps = p["people"][:k], p["people"][k:]
+                kids = [n(c) for c in cs]
+                kids = "、".join(kids[:-1]) + "和" + kids[-1] if len(kids) > 1 else kids[0]  # 张三、李四和王五
+                return (f"{kids}{'会' if would else ''}有 {kw_(f'{len(ps)} 位父母')}"
+                        f"（{'、'.join(n(x) for x in ps)}）。一个孩子最多有{kw_('两位父母')}。")
+            if p["kind"] == "twice":
+                return "，而且".join(phrases) + f"。两个人只能是{kw_('一种亲属关系')}。"
+            younger, older = p["people"]
+            return (f"{phrases[0]}，但根据你设置的家庭关系，{n(older)}也是{n(younger)}的{kw_('长辈')}"
+                    f"（{kw_('父母或祖父母')}）。")
+        be, have = ("would be", "would have") if would else ("are", "has")
+        if p["kind"] == "loop":
+            return (f"{', '.join(n(i) for i in p['people'])} {be} each other’s {kw_('parents or grandparents')} in a circle "
+                    f"({'; '.join(phrases)}). Nobody can be their own {kw_('ancestor')}.")
+        if p["kind"] == "parents":
+            k = p.get("kids", 1)
+            cs, ps = p["people"][:k], p["people"][k:]
+            who = " and ".join(n(c) for c in cs)
+            return (f"{who} {have if k == 1 else ('would have' if would else 'have')} {kw_(f'{len(ps)} parents')} "
+                    f"({', '.join(n(x) for x in ps)}). A child has {kw_('two at most')}.")
+        if p["kind"] == "twice":
+            return " and ".join(phrases) + f". Two people can only be {kw_('one kind of family')}."
+        younger, older = p["people"]
+        return (f"{phrases[0]}, but {n(older)} is also {kw_('above')} {n(younger)} in the family tree "
+                f"({kw_('a parent or grandparent')}, through the family you set).")
+
+    REL_SECTIONS = (("Parents", ("parent",)), ("Spouse", ("spouse", "exspouse")), ("Siblings", ("sibling", "halfsibling", "stepsibling")),
+                    ("Children", ("child",)), ("Grandparents", ("grandparent",)), ("Grandchildren", ("grandchild",)),
+                    ("Aunts & uncles", ("auntuncle",)), ("Nieces & nephews", ("niecenephew",)), ("Cousins", ("cousin",)),
+                    ("In-laws", ("parentinlaw", "childinlaw", "siblinginlaw")), ("Other relatives", ("relative",)))
+
+    def relrow(d, pid):
+        """The Family & friends tab: adding one at the top, then their relations in sections (parents, siblings …) as
+        cards; worked-out ones are marked (the reason on hover). × removes one."""
+        rel = memo("relall", lambda: all_relations(d))
+        rels = relations_of(rel, pid)
+        ids = list({o for o, *_ in rels} | {x for *_, why in rels if why for p_ in why for x in p_})
+        names = {r[0]: r[1] for r in _in(d, "SELECT id, name FROM persons WHERE id IN (?)", ids)} if ids else {}
+        nm = lambda i: escape(names.get(i) or "")
+        covers = pick_covers(d, ids)
+        secs = ""
+        for title, roles in REL_SECTIONS:
+            items = [r for r in rels if r[1] in roles]
+            if not items:
+                continue
+            cards = ""
+            for o, role, base, a, b, why in items:
+                reason = "" if why is None else " · ".join(f'{names.get(y, "")} is {names.get(x, "")}’s {ROLE_LABEL.get(rel_role(rel, x, y), "relative").lower()}'
+                                                         for x, y in why)
+                tags = ((f'<span class="rtag">{ROLE_LABEL[role]}</span>' if len(roles) > 1 and role != roles[0] else "")
+                        + (f'<span class="rauto" title="{escape(reason)}">worked out</span>' if why else ""))
+                rm = (f'relDel({a},{b},\'{base}\')' if why is None else f'relNo({a},{b},\'{base}\')')
+                cards += (f'<div class="rcard{" rgot" if why else ""}"><a href="/p/{o}?tab=family" class="rcimg">'
+                          + (f'<img src="/face/{covers[o]}.jpg" alt="">' if covers.get(o) else '<span class="rnoimg"></span>')
+                          + f'</a><a class="rname" href="/p/{o}?tab=family">{nm(o)}</a><div class="rtags">{tags}</div>'
+                          f'<button class="x rx" title="{"Remove" if why is None else "Remove: it won’t be worked out again"}" onclick="{rm}">×</button></div>')
+            secs += f'<section class="rsec"><h3>{escape(title)} <span class="muted">{len(items)}</span></h3><div class="rcards">{cards}</div></section>'
+        opts = "".join(f'<option value="{k}">{ROLE_LABEL[k]}</option>' for k in ROLE_ORDER)
+        add = (f'<div class="reladd radd"><span class="tlbl">Add</span><select class="relrole">{opts}</select>'
+               f'<input type="text" class="relwho" data-pid="{pid}" placeholder="Type a name…" autocomplete="off" spellcheck="false">'
+               f'<a class="btn" href="/peoplemap?view=tree&focus={pid}">{ic("network", 16)}See in the family tree</a></div>')
+        bad = [p for p in memo("relprob", lambda: rel_problems(d, rel))
+               if pid in p["people"] or any(pid in r[:2] for r in p["rels"])]
+        if bad:
+            add += ('<div class="note rbad"><b>Doesn’t add up:</b> ' + " ".join(
+                f'<span class="notr">{rel_problem_text(d, p, html=True)}</span>' for p in bad)
+                + ' <a href="/peoplemap?view=problems">See and fix</a></div>')
+        return ('<div class="relpage">' + add
+                + (f'<div class="rsecs">{secs}</div>' if secs else '<p class="muted">None yet: pick a relation and type a name, for example their parents.</p>')
+                + '<p class="muted rnote">Set a few relations and Whoto works out the rest: children of one person are siblings, a child’s '
+                  'sibling is a child too, a parent’s parent a grandparent, a parent’s sibling an aunt or uncle … Worked-out ones are '
+                  'marked (hover for why); × on one and it isn’t worked out again. ↶ Undo takes back a change.</p></div>'
+                + '<script>relInit()</script>')
+
+    @app.route("/p/<int:pid>")
+    def person(pid):
+        d = db()
+        p = d.execute("SELECT * FROM persons WHERE id=?", (pid,)).fetchone()
+        if not p:
+            abort(404)
+        tab = request.args.get("tab", "photos")
+        pg = pg_arg()
+        # this person's photos, newest first (kept until something changes, so paging is quick)
+        def make():
+            po, fd = photo_order(d), face_data(d)
+            m = state(d)[0] == pid
+            u = np.unique(fd["photo"][m])
+            pos = np.clip(np.searchsorted(po["ids"], u), 0, max(len(po["ids"]) - 1, 0))
+            u = u[np.argsort(po["rank"][pos], kind="stable")] if len(po["ids"]) else u
+            return int(m.sum()), [{"id": int(x), "taken": po["taken"].get(int(x))} for x in u]
+        nf, phs = memo(("photos", pid), make)
+        np_ = len(phs)
+        name = escape(p["name"] or "")
+        hide_lbl = "Unhide" if p["hidden"] else "Hide"
+        npl = d.execute("SELECT COUNT(DISTINCT f.photo_id) FROM faces f JOIN photo_gps g ON g.photo_id=f.photo_id "
+                        "WHERE f.person_id=? AND g.lat IS NOT NULL", (pid,)).fetchone()[0]
+        cv = next((r["cover"] for r in memo("people", lambda: people_summary(d)) if r["id"] == pid), None)
+        head = ('<div class="phead">'
+                + (f'<div class="pcw"><img id="pcover" src="/face/{cv}.jpg" alt="" title="Change picture…" onclick="coverPick({pid},this)" '
+                   f'style="cursor:pointer"><button class="shuf" title="Change picture…" onclick="coverPick({pid},this)">✎</button></div>' if cv else "")
+                + f'<div class="pnm"><div class="nmrow"><input class="title-input" id="nm" type="text" value="{name}" placeholder="Add a name" '
+                f'autocomplete="off" spellcheck="false" data-pid="{pid}">'
+                + (f'<button class="favb fstar{" on" if p["fav"] else ""}" onclick="favToggle({pid},this)" '
+                   f'title="{"Favourite: shown first on the People page. Click to remove" if p["fav"] else "Make a favourite: shown first on the People page"}">★</button>'
+                   if p["name"] else "") + '</div>'
+                f'<div class="muted">{np_:,} photos · {nf:,} faces{" · not confirmed yet — give it a name to keep it" if not p["locked"] else ""}</div></div></div>'
+                + f'<div class="bar"><div class="btngroup"><button data-who="{name or "this person"}" onclick="photosWith({pid},this.dataset.who)" '
+                f'title="Photos where this person and someone else are both in">{ic("venn", 16)}Photos with…</button>'
+                + (f'<a class="btn" href="/places?person={pid}" title="Where the {npl:,} photos of {name or "this person"} with a location were taken">'
+                   f'{ic("map", 16)}Places</a>' if npl else "")
+                + f'<a class="btn" href="/calendar?person={pid}" title="The days {name or "this person"} is in photos">{ic("calendar", 16)}Calendar</a></div>'
+                + f'<details class="more"><summary class="btn" title="More: merge, hide, break up, delete">{ic("more", 16)}More</summary><div class="menu">'
+                + (f'<button data-who="{name}" onclick="exportDlg([{pid}],this.dataset.who)"><b>Export their photos…</b>'
+                   f'<span>Copy every photo of {name} into a folder (or just make a list).</span></button><hr>' if p["name"] else "")
+                + f'<button onclick="pickPerson(\'Merge everyone here into…\',{{exclude:{pid}}}).then(p=>p&&api(\'/api/person/{pid}/merge\',{{name:p.name}}))">'
+                f'<b>Merge into…</b><span>Same person as someone else? Move all of these faces there.</span></button>'
+                f'<button onclick="api(\'/api/person/{pid}/hide\',{{hidden:{0 if p["hidden"] else 1}}},\'/\')"><b>{hide_lbl}</b>'
+                f'<span>{"Show them in People again." if p["hidden"] else "Keep them out of People (for strangers). New photos of them stay hidden."}</span></button>'
+                f'<hr><button class="mdanger" onclick="if(confirm(\'Break up this group? Its faces go to Unsorted faces and the name is removed. (Undo can bring it back.)\'))api(\'/api/person/{pid}/dissolve\',{{}},\'/\')">'
+                f'<b>Break up group</b><span>Not one person? Its faces go back to Unsorted faces.</span></button>'
+                f'<button class="mdanger" data-who="{name or "this group"}" onclick="delGroup({pid},this.dataset.who,{nf})">'
+                f'<b>Delete all faces…</b><span>For strangers: removes every face here from Whoto. Asks first.</span></button>'
+                f'</div></details></div>'
+                f'<div class="tabs"><a href="/p/{pid}" class="{"on" if tab == "photos" else ""}">Photos</a>'
+                + (f'<a href="/p/{pid}?tab=family" class="{"on" if tab == "family" else ""}" title="Parents, children, siblings …">Family</a>'
+                   if p["name"] else "")
+                + f'<a href="/p/{pid}?tab=faces" class="{"on" if tab == "faces" else ""}">Review faces</a>'
+                + (f'<a href="/p/{pid}?tab=maybe" class="{"on" if tab == "maybe" else ""}" title="Faces that look like {name or "this person"} but aren\'t in this group (some Whoto gave to someone else): pick the ones that are them">Look-alikes</a>'
+                   if p["locked"] else "") + '</div><br>')
+        who = name or "this person"
+        note = ""
+        lr = d.execute("SELECT v FROM meta WHERE k='last_regroup'").fetchone()
+        if lr and p["locked"]:
+            lr = json.loads(lr[0])
+            n_out, n_in = lr["out"].get(str(pid), 0), lr["in"].get(str(pid), 0)
+            if n_out or n_in:
+                note = (f'<p class="note">Last group update ({lr["time"]}): {n_in:,} faces joined, {n_out:,} left '
+                        f'(they fit someone else better, or were added by Whoto and no longer look close enough). '
+                        'Confirm faces to keep them here for good.</p>')
+        head += note
+        if tab == "faces":
+            per = per_arg("faces")
+            thr = get_settings(d)["threshold"]
+            fd = face_data(d)
+            person_, conf, _, auto = state(d)
+            mi = np.nonzero(person_ == pid)[0]
+            if p["locked"] and len(mi):
+                fit = memo(("fit", pid), lambda: person_fit(fd["E"][mi], person_[mi], conf[mi], auto[mi], thr)[1])
+            else:
+                fit = np.ones(len(mi), np.float32)
+            most = request.args.get("sort") == "most"
+            cview = request.args.get("conf") == "1"  # the Confirmed tab
+            insub = (conf[mi] > 0) == cview
+            fsub = fit[insub]
+            order = mi[insub][np.argsort(-fsub if most else fsub, kind="stable")]
+            cq = "&conf=1" if cview else ""
+            fbase = f"/p/{pid}?tab=faces{cq}" + ("&sort=most" if most else "")
+            sortsw = ('<div class="tabs"><span class="tlbl">Show</span>'
+                      f'<a href="/p/{pid}?tab=faces{cq}" class="{"" if most else "on"}" title="For cleaning up: the faces most likely to be wrong come first">Least sure first</a>'
+                      f'<a href="/p/{pid}?tab=faces{cq}&sort=most" class="{"on" if most else ""}" title="For confirming quickly: the faces most likely to be right come first">Most sure first</a></div>')
+            nconf_ = int((conf[mi] > 0).sum())
+            sortsw = ('<div class="tabs">'
+                      f'<a href="/p/{pid}?tab=faces" class="{"" if cview else "on"}" title="Faces you haven\'t confirmed yet: check them">'
+                      f'Not confirmed <span class="muted">{len(mi) - nconf_:,}</span></a>'
+                      f'<a href="/p/{pid}?tab=faces&conf=1" class="{"on" if cview else ""}" title="The faces you confirmed as {who}">'
+                      f'Confirmed ✓ <span class="muted">{nconf_:,}</span></a></div>' + sortsw)
+            fit_of = dict(zip(mi.tolist(), fit.tolist()))
+            ncf = int(conf[mi].sum())
+            nlow = int(((fit < thr) & (conf[mi] == 0)).sum())
+
+            def tag(i):
+                f = fit_of[i]
+                if f < thr - UNSURE_MARGIN:
+                    return ("low", "check", f"Doesn't look much like the others ({f:.2f}). Confirm it, or remove it if it isn't them")
+                if f < thr:
+                    return ("unsure", "check", f"Not sure it's them ({f:.2f}). Confirm it, or remove it if it isn't them")
+                if auto[i]:
+                    return None  # added by Whoto: checked again at every group update until you confirm it
+                return None
+            rows = [{"id": int(fd["ids"][i]), "photo_id": int(fd["photo"][i]), "conf": int(conf[i]), "tag": tag(i)}
+                    for i in order[(pg - 1) * per: pg * per].tolist()]
+            if p["locked"]:
+                pct = ncf * 100 // max(len(mi), 1)
+                intro = (sortsw + f'<div class="stats"><div class="prog" title="{pct}% confirmed"><i style="width:{pct}%"></i></div>'
+                         f'<span><b>{ncf:,} of {len(mi):,}</b> faces confirmed <span class="tag ok">✓</span></span>'
+                         f'<span class="muted"><span class="tag unsure">check</span> {nlow:,} might not be them</span></div>'
+                         '<details class="help"><summary>How this works</summary><p>'
+                         + ('Most sure first: good for confirming whole pages quickly. ' if most else
+                            'Least sure first: good for finding faces that don\'t belong. ')
+                         + 'Faces you haven\'t confirmed are checked again at '
+                         'every group update and move if they clearly fit someone else better. Select the faces that are <b>not</b> '
+                         f'{who} (shift-click selects a range), then remove or move them. <b>Confirm</b> fixes faces here for good and uses them to '
+                         f'recognise {who}. Right-click a face to use it as their picture.</p></details>')
+            else:
+                intro = ('<p class="muted">Give this group a name (or confirm faces) to keep it. Until then it is '
+                         'formed again at every group update.</p>')
+            body = (intro +
+                    f'<div class="bar sticky"><button onclick="selAll()">Select page</button><button data-needsel disabled onclick="selNone()">Clear</button><span id="selc" class="selc"></span><span class="selhint muted">Click faces to select them (shift-click: a range)</span>'
+                    f'<button data-needsel disabled onclick="selAct(\'/api/faces/remove\',{{ids:[...sel],person:{pid}}})">Not this person</button>'
+                    f'<button data-needsel disabled onclick="pickPerson(\'Move the selected faces to…\',{{exclude:{pid}}}).then(p=>p&&selAct(\'/api/faces/assign\',{{ids:[...sel],name:p.name}}))">Move to…</button>'
+                    f'<button data-needsel disabled onclick="delSel()" title="Not a face, or a face that shouldn\'t be used at all: removes it from Whoto">Delete faces</button>'
+                    + ("" if cview else
+                       f'<button data-needsel disabled class="pri" onclick="api(\'/api/faces/confirm\',{{ids:[...sel],person:{pid}}},true)">Confirm selected</button>'
+                       f'<button title="Confirm every face on this page that isn\'t selected; the next unconfirmed faces then fill the page" onclick="confirmPage({pid},{escape(json.dumps(p["name"] or "this person"))})">Confirm whole page</button>')
+                    + f'{per_select("faces", per, len(order))}</div>'
+                    + (faces_grid(rows, pid) if rows else
+                       '<p class="muted">' + ("No confirmed faces yet: confirm faces on the Not confirmed tab." if cview else
+                                              "Every face here is confirmed. They're on the Confirmed tab.") + '</p>')
+                    + pager(pg, len(order), per, fbase, "faces")
+                    + (f'<div class="bar" style="justify-content:center;margin-top:14px"><button class="pri" title="Confirm every face on this page '
+                       f'that isn\'t selected, then show the next ones" onclick="confirmPage({pid},{escape(json.dumps(p["name"] or "this person"))})">'
+                       f'Confirm whole page and show more</button></div>' if p["locked"] and len(rows) > 24 and not cview else ""))
+        elif tab == "family" and p["name"]:
+            body = relrow(d, pid)
+        elif tab == "maybe":
+            fids = maybe_faces(d, pid)
+            rows = [{"id": f, "photo_id": ph} for f, ph in fids]
+            if rows:
+                body = (f'<p class="muted">Faces that look a bit like {who} but weren\'t close enough to add on their own, closest first. '
+                        f'Select the ones that are {who}.</p>'
+                        f'<div class="bar sticky"><button onclick="selAll()">Select all</button><button data-needsel disabled onclick="selNone()">Clear</button><span id="selc" class="selc"></span><span class="selhint muted">Click faces to select them (shift-click: a range)</span>'
+                        f'<button data-needsel disabled class="pri" onclick="api(\'/api/faces/confirm\',{{ids:[...sel],person:{pid},add:1}})">Yes, {who}</button>'
+                        f'<button data-needsel disabled onclick="api(\'/api/faces/reject\',{{ids:[...sel],person:{pid}}})">Not {who}</button></div>'
+                        + faces_grid(rows))
+            else:
+                body = f'<p class="muted">No more faces that look like {who}. Update groups (on To do), or confirm more faces, to find others.</p>'
+        else:
+            sp, old = by_time(phs)
+            body = photo_grid(sp, pg, per_arg("photos"), f"/p/{pid}", old)
+        return page(p["name"] or "Unnamed person", head + body)
+
+    def unsorted_sets(d):
+        """Each Unsorted tab's faces (indexes into face_data, clearest first, side-on last)."""
+        def make():
+            fd, person = face_data(d), state(d)[0]
+            st = get_settings(d)
+            base = person < 0
+            clear = (fd["score"] >= st["min_score"]) & (fd["px"] >= st["min_px"])
+            named = np.array([r[0] for r in d.execute("SELECT id FROM persons WHERE name IS NOT NULL")], np.int64)
+            withn = np.isin(fd["photo"], np.unique(fd["photo"][np.isin(person, named)]))
+            order = np.lexsort((-(fd["score"] * np.minimum(fd["px"], 160)), side_faces(d, fd["ids"])))
+            want = {"worth": base & clear & withn, "other": base & clear & ~withn, "small": base & ~clear,
+                    "all": base}
+            return {k: order[m[order]] for k, m in want.items()}
+        return memo("unsorted_sets", make)
+
+    LEAFLET = '<link rel="stylesheet" href="/lib/leaflet.css"><script src="/lib/leaflet.js"></script>'
+
+    def pick_covers(d, ids):
+        """{person id: face shown next to their name} for a few people, without building the whole People summary."""
+        if not ids:
+            return {}
+        hit = memos.get("people")  # already built (the People page was opened): use it
+        if hit:
+            return {r["id"]: r["cover"] for r in hit[1] if r["id"] in ids}
+        out = {r["id"]: r["cover"] for r in memo("named", lambda: named_people(d)) if r["id"] in ids}
+        for i in ids:
+            if i not in out:  # an unnamed group
+                r = d.execute("SELECT id FROM faces WHERE person_id=? ORDER BY IFNULL(turn,9)<?, pinned DESC, "
+                              "score*MIN(px,160) DESC LIMIT 1", (i, SIDE_TURN)).fetchone()
+                if r:
+                    out[i] = r[0]
+        return out
+
+    @app.route("/todo")
+    def todo():
+        """Everything left to sort out, in a sensible order, with one button each. The two slow counts
+        (questions and faces to check) are filled in by /api/todo/counts after the page shows."""
+        d = db()
+        people = memo("people", lambda: people_summary(d))
+        small = sum(1 for r in people if not r["name"] and not r["hidden"] and is_stranger(r, 10))
+        big = sum(1 for r in people if not r["name"] and not r["hidden"] and not is_stranger(r, 10))
+        unsorted_n = len(unsorted_sets(d)["worth"])
+        changes = d.execute("SELECT COUNT(*) FROM undo").fetchone()[0]
+        lr = d.execute("SELECT v FROM meta WHERE k='last_regroup'").fetchone()
+        last = json.loads(lr[0])["time"] if lr else None
+
+        TICON = {"copies": "copy", "q": "merge", "check": "scan", "name": "pen", "strangers": "userx", "unsorted": "inbox", "update": "refresh"}
+
+        def task(key, num, title, text, btn, href=None, onclick=None, done_text="Nothing to do here"):
+            n = "…" if num is None else f"{num:,}"
+            act = (f'<a class="btn pri" href="{href}">{btn}</a>' if href else f'<button class="pri" onclick="{onclick}">{btn}</button>')
+            return (f'<div class="task{" done" if num == 0 else ""}" id="t-{key}"><div class="ticon">{ic(TICON[key], 22)}</div><div class="tnum">{n}</div>'
+                    f'<div class="ttext"><div class="ttitle">{title}</div><div class="muted">{text}</div>'
+                    f'<div class="tdone muted">✓ {done_text}</div></div><div class="tact">{act}</div></div>')
+        tasks = [
+            task("q", None, "Same person?", "Groups that look like someone you named. Say yes or no and they're merged "
+                 "(or never asked again).", "Answer", "/suggest", done_text="No questions right now"),
+            task("check", None, "Faces to check", "Faces in your named people that might be someone else, one at a time: "
+                 "yes, no or someone else (keys Y, N, S).", "Start checking", "/check",
+                 done_text="All faces of your named people look right"),
+            task("name", big, "Groups to name", "Unnamed groups seen in more than 10 photos, on more than one day: probably people you know. "
+                 "Open one and type a name.", "Name them", "/strangers?max=0&sort=most", done_text="Every big group has a name"),
+            task("copies", None, "Duplicate photos", "The same photo in more than one folder counts everyone in it twice. "
+                 "Leave out the extra copies (your files aren't touched).", "Check them", "/copies",
+                 done_text="No copies found"),
+            task("strangers", small, "Strangers to clean up", "Small unnamed groups (10 photos or fewer), or seen on one day only: mostly people in the "
+                 "background. Hide them, or delete their faces.", "Clean up", "/strangers", done_text="No small groups left"),
+            task("unsorted", unsorted_n, 'Unsorted faces <span class="tag opt">optional</span>',
+                 "Clear faces not in any group, in photos where people you named are: often relatives and friends. "
+                 "Assign the ones you care about; delete the rest.", "Sort them", "/unsorted",
+                 done_text="Nothing worth a look left"),
+            task("update", changes, "Update groups",
+                 (f"{changes:,} change{'s' if changes != 1 else ''} since the last update"
+                  + (f" ({escape(last)})" if last else "") + ". Sorts every face that isn't confirmed again, using "
+                  "everything you've named and confirmed: faces can join the right people and new questions appear. "
+                  "<b>Undo can't go back past an update.</b>"),
+                 "Update groups", onclick="updateGroups()", done_text="Up to date"),
+        ]
+        body = ('<h1>To do</h1>' + new_photos_note(d) + '<p class="muted">Work from the top down. Every step can be undone with ↶ Undo '
+                '(except updating groups).</p><div class="tasks">' + "".join(tasks) + '</div>'
+                '<script>todoCounts();todoCopies()</script>')
+        return page("To do", body, "todo")
+
+    # ---- Folders: what's scanned, add folders, scan for new photos (in the background, one at a time)
+    JOB = {"state": "idle", "text": "", "done": 0, "total": 0, "stop": False, "folders": []}
+    job_lock = threading.Lock()
+
+    def addf_html():
+        """Adding a photo folder: "Choose a folder…" (the system's folder window), or type its path."""
+        pick = can_pick_folder()
+        return ('<div class="addf">'
+                + (f'<button class="pri" onclick="pickFolder(this)">{ic("folder", 16)}Choose a folder…</button>' if pick else "")
+                + '<input type="text" id="newfolder" placeholder="'
+                + ("Or type its path, for example D:\\Photos" if pick else "Add a folder, for example D:\\Photos")
+                + f'" autocomplete="off" spellcheck="false" onkeydown="if(event.key===\'Enter\')addFolder()">'
+                f'<button{"" if pick else " class=pri"} onclick="addFolder()">{ic("plus", 16)}Add and scan</button></div>')
+
+    # Someone you know turns up on many days; a stranger at one event (a tour guide, wedding guests) only on that
+    # day, however many photos. On this library: 9 of 138 named people were seen on one day only (all with 1-5
+    # photos), but 64% of unnamed groups, and 308 of the 949 unnamed groups with more than 10 photos.
+    def is_stranger(r, mx):
+        return (bool(mx) and r["np"] <= mx) or r.get("nd") == 1
+
+    I18N_SCRIPT = {}
+
+    @app.route("/i18n/zh.js")
+    def i18n_js():
+        if "js" not in I18N_SCRIPT:
+            I18N_SCRIPT["js"] = "const I18N_D=" + json.dumps(I18N_ZH, ensure_ascii=False) + ";\n" + I18N_JS
+        return Response(I18N_SCRIPT["js"], mimetype="application/javascript",
+                        headers={"Cache-Control": "max-age=31536000, immutable"})
+
+    I18N_V = hashlib.md5((json.dumps(I18N_ZH, sort_keys=True) + I18N_JS).encode()).hexdigest()[:10]
+
+    def lang():
+        return "zh" if request.cookies.get("lang") == "zh" else "en"
+
+    def theme():
+        t = request.cookies.get("theme")
+        return t if t in ("light", "dark") else "auto"
+
+    CSS_T = {"auto": CSS + ":root{color-scheme:light dark}",
+             "dark": CSS.replace("@media (prefers-color-scheme:dark)", "@media all") + ":root{color-scheme:dark}",
+             "light": CSS.replace("@media (prefers-color-scheme:dark)", "@media not all") + ":root{color-scheme:light}"}
+
+    # ---- actions
+    def body():
+        return request.get_json(force=True, silent=True) or {}
+
+    # ---- undo: each action saves what it is about to change (the people it touches, their
+    # faces and answers, and any other faces it touches); Undo puts that back.
+    def _in(d, q, vals):
+        vals = list(vals)
+        for s in range(0, len(vals), 400):
+            ch = vals[s:s + 400]
+            yield from d.execute(q.replace("(?)", "(" + ",".join("?" * len(ch)) + ")"), ch)
+
+    def snapshot(d, persons=(), faces=(), with_faces=True):
+        ps = sorted({int(p) for p in persons if p is not None})
+        fr = {}
+        for q, vals in ((("person_id IN (?)", ps), ("not_person IN (?)", ps)) if with_faces else ()) + (("id IN (?)", {int(f) for f in faces}),):
+            for r in _in(d, "SELECT id, person_id, pinned, not_person, auto FROM faces WHERE " + q, vals):
+                fr[r[0]] = list(r)
+        ns = {tuple(r) for r in _in(d, "SELECT a, b FROM not_same WHERE a IN (?)", ps)}
+        ns |= {tuple(r) for r in _in(d, "SELECT a, b FROM not_same WHERE b IN (?)", ps)}
+        return {"touched": ps,
+                "persons": [list(r) for r in _in(d, "SELECT id, name, locked, hidden FROM persons WHERE id IN (?)", ps)],
+                "faces": list(fr.values()), "not_same": sorted(ns),
+                "relations": sorted({tuple(r) for q in ("a", "b") for r in _in(d, f"SELECT a, b, base FROM relations WHERE {q} IN (?)", ps)}),
+                "relation_no": sorted({tuple(r) for q in ("a", "b") for r in _in(d, f"SELECT a, b, base FROM relation_no WHERE {q} IN (?)", ps)}),
+                "max_pid": d.execute("SELECT IFNULL(MAX(id), 0) FROM persons").fetchone()[0]}
+
+    def done(d, snap, label, **resp):
+        """Save the undo step and commit the action."""
+        snap["created"] = [r[0] for r in d.execute("SELECT id FROM persons WHERE id>?", (snap["max_pid"],))]
+        d.execute("INSERT INTO undo(time, label, data) VALUES(?,?,?)",
+                  (time.strftime("%Y-%m-%d %H:%M"), label, json.dumps(snap)))
+        d.execute("DELETE FROM undo WHERE id <= (SELECT MAX(id) FROM undo) - 50")  # keep the last 50
+        d.commit()
+        return jsonify(ok=True, label=label, **resp)
+
+    def pname(d, pid):
+        r = d.execute("SELECT name FROM persons WHERE id=?", (pid,)).fetchone()
+        return (r and r["name"]) or "a group"
+
+    def nfaces(ids):
+        return f"{len(ids)} face{'s' if len(ids) != 1 else ''}"
+
+    def auto_scan():
+        """New photos, found automatically: a little after the start, then once a day (Settings → New photos), the
+        folders are searched for new or changed photos and their faces read. They're grouped at the next Update groups
+        (so Undo keeps working); what was found is noted for People and To do."""
+        time.sleep(60)
+        while True:
+            con = None
+            try:
+                con = open_db(db_path)
+                m = dict(con.execute("SELECT k, v FROM meta WHERE k IN ('autoscan', 'autoscan_last')").fetchall())
+                roots = [p for p in scan_roots(con) if os.path.isdir(p)]
+                due = time.time() - float(m.get("autoscan_last") or 0) > 20 * 3600
+                if m.get("autoscan") != "off" and due and roots:
+                    with job_lock:
+                        busy = JOB["state"] == "running"
+                        if not busy:
+                            JOB.update(state="running", text="Looking for new photos (every day) …", done=0, total=0, stop=False,
+                                       folders=[shown_path(r) for r in roots])
+                    if not busy:
+                        def prog(text, done_, total):
+                            JOB.update(text=text, done=done_, total=total)
+                        found, scanned, nf, removed = scan_folders(con, roots, models_dir, progress=prog, stop=lambda: JOB["stop"])
+                        con.execute("INSERT OR REPLACE INTO meta VALUES('autoscan_last', ?)", (str(time.time()),))
+                        if scanned or removed:
+                            old = con.execute("SELECT v FROM meta WHERE k='autoscan_new'").fetchone()
+                            o = json.loads(old[0]) if old else {"photos": 0, "faces": 0, "removed": 0}
+                            con.execute("INSERT OR REPLACE INTO meta VALUES('autoscan_new', ?)", (json.dumps(
+                                {"time": time.strftime("%Y-%m-%d %H:%M"), "photos": o["photos"] + scanned,
+                                 "faces": o["faces"] + nf, "removed": o.get("removed", 0) + removed}),))
+                        con.commit()
+                        JOB.update(state="done", text=(f"Looked for new photos: {scanned:,} new or changed, {nf:,} new faces"
+                                                       + (f", {removed:,} gone from disk" if removed else "")
+                                                       + ". Update groups (on To do) sorts the new faces." if scanned or removed
+                                                       else f"Looked for new photos: nothing new in {found:,} photos."))
+                        if scanned:
+                            places_start()
+            except Exception as e:
+                print(f"Couldn't look for new photos: {e}", flush=True)
+                if JOB["state"] == "running" and JOB["text"].startswith("Looking for new photos"):
+                    JOB.update(state="error", text=f"Looking for new photos stopped: {type(e).__name__}: {e}")
+            finally:
+                if con:
+                    con.close()
+            time.sleep(3600)
+    app.start_auto_scan = lambda: threading.Thread(target=auto_scan, daemon=True).start()  # by `serve` (not in tests)
+
+    def new_photos_note(d):
+        """What the daily look for new photos found (until you close the note)."""
+        r = d.execute("SELECT v FROM meta WHERE k='autoscan_new'").fetchone()
+        if not r:
+            return ""
+        n = json.loads(r[0])
+        bits = [f"{n['photos']:,} new photo{'s' if n['photos'] != 1 else ''}"] if n["photos"] else []
+        if n["faces"]:
+            bits.append(f"{n['faces']:,} new face{'s' if n['faces'] != 1 else ''}")
+        if n.get("removed"):
+            bits.append(f"{n['removed']:,} gone from disk")
+        return (f'<div class="newnote">{ic("image", 18)}<span><b>Found {", ".join(bits)}</b> <span class="muted">(last looked {escape(n["time"])})</span>. '
+                + ('The new faces are sorted when you <a href="/todo">update groups</a>.' if n["faces"] else "")
+                + '</span><a class="btn" href="/photos">See the newest</a><button class="x" title="Close" onclick="newSeen(this)">×</button></div>')
+
+    def daily_backup():  # at the start, then checked every hour while Whoto runs
+        while True:
+            try:
+                _, age, why = BACKUP_EVERY[backup_conf(db_path)[0]]
+                if age:
+                    backup_if_old(db_path, why, age)
+            except Exception as e:
+                print(f"Couldn't save the automatic backup: {e}", flush=True)
+            time.sleep(3600)
+    threading.Thread(target=daily_backup, daemon=True).start()
+
+    # ---- Duplicate photos: found in the background (the first time reads the candidate photos)
+    COPIES = {"state": "idle", "text": "", "done": 0, "total": 0, "stop": False, "key": None, "pairs": []}
+
+    def copies_key(d):
+        return [(d.execute("SELECT v FROM meta WHERE k=?", (k,)).fetchone() or [0])[0] for k in ("faces_version", "photos_version")]
+
+    # ---- Places: where photos were taken (read in the background; the map itself comes from OpenStreetMap)
+    PLACES = {"state": "idle", "text": "", "done": 0, "total": 0, "stop": False, "key": None}
+    places_dir = APP_DIR / "places"
+
+    def places_key(con):
+        return list(con.execute("SELECT COUNT(*), IFNULL(MAX(id), 0) FROM photos").fetchone())
+
+    def run_places(key):
+        con = connect_db(db_path)
+        try:
+            def prog(text, done, total):
+                PLACES.update(text=text, done=done, total=total)
+            read_locations(con, places_dir, prog, lambda: PLACES["stop"])
+            if PLACES["stop"]:
+                PLACES.update(state="stopped", text="Stopped. Open Places again to carry on.")
+            else:
+                PLACES.update(state="done", key=key, text="")
+        except Exception as e:
+            PLACES.update(state="error", text=f"Couldn't finish reading the places ({type(e).__name__}: {e}). "
+                                              "Open Places again to try again.")
+        finally:
+            con.close()
+
+    def places_start(d=None):
+        """Reads the locations of photos not read yet, in the background. True if it's running."""
+        con = d or connect_db(db_path)
+        try:
+            with job_lock:
+                if PLACES["state"] == "running":
+                    return True
+                key = places_key(con)
+                if PLACES["key"] == key:
+                    return False
+                todo = con.execute("SELECT EXISTS(SELECT 1 FROM photos p LEFT JOIN photo_gps g ON g.photo_id=p.id "
+                                   "WHERE g.photo_id IS NULL) OR EXISTS(SELECT 1 FROM photo_gps WHERE lat IS NOT NULL "
+                                   "AND place IS NULL)").fetchone()[0]
+                if not todo:
+                    PLACES["key"] = key
+                    return False
+                PLACES.update(state="running", text="Starting …", done=0, total=0, stop=False)
+            threading.Thread(target=run_places, args=(key,), daemon=True).start()
+            return True
+        finally:
+            if d is None:
+                con.close()
+
+    def places_at_start():
+        try:
+            ensure_map_files(places_dir)
+        except Exception:
+            pass  # no internet now: tried again when a map is opened
+        try:
+            places_start()
+        except Exception as e:
+            print(f"Couldn't read where photos were taken: {e}", flush=True)
+    threading.Thread(target=places_at_start, daemon=True).start()
+
+    return SimpleNamespace(**locals())

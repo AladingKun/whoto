@@ -481,12 +481,24 @@ whoto/
 ├── export.py       a folder per person
 ├── places.py       where photos were taken
 ├── stats.py        library statistics
-└── web/
-    ├── app.py      every page and action in the browser
+└── web/            the pages in the browser
+    ├── app.py      makes the web app and adds each part below
+    ├── shared.py   what the pages share: library connection, page layout, photo grids, background jobs
+    ├── security.py only this computer's own Whoto pages may talk to Whoto
+    ├── people.py   People, a person's page, Same person?, Review faces
+    ├── actions.py  the buttons: name, merge, hide, confirm, move or delete faces, Undo
+    ├── photos.py   Photos, a photo's page, thumbnails and face pictures
+    ├── browse.py   Photos together, Calendar, Places, search
+    ├── family.py   Family tree and relations
+    ├── todo.py     To do, Strangers, Unsorted, Duplicate photos
+    ├── settings.py Settings, Folders and scanning, Backups, Export
     ├── icons.py    the icons
     ├── zh.py       Simplified Chinese text
     └── static/     whoto.css, whoto.js and i18n.js (the pages' look and code)
 ```
+
+Each part of `web/` has a `register(app, S)` function that adds its pages; `S` holds what `shared.py` made for them
+(for example `S.db()` for the library and `S.page()` to wrap a page in the menu and header).
 
 The steps in [How it works](#how-it-works) map to `models.py` (steps 1–3), `scan.py` (running them on your photos) and
 `grouping.py` (steps 4–5).
