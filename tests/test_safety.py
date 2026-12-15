@@ -98,7 +98,7 @@ def test_safety_copy_from_put_back_is_never_pruned(library):
 # ---- export folder names --------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("name, folder", [
-    ("阿拉丁", "阿拉丁"), ("..", "unnamed"), (".", "unnamed"), ("...", "unnamed"), ("", "unnamed"),
+    ("李四", "李四"), ("..", "unnamed"), (".", "unnamed"), ("...", "unnamed"), ("", "unnamed"),
     ("Con", "Con_"), ("aux", "aux_"), ("Com1", "Com1_"), ("con.txt", "con.txt_"), ("Conan", "Conan"),
     ("Bob.", "Bob"), ("  Amy  ", "Amy"), ("A/B\\C:D", "A_B_C_D"), ("Mary Jane (Mum)", "Mary Jane (Mum)")])
 def test_export_folder_names(name, folder):

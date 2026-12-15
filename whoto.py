@@ -5781,7 +5781,7 @@ def create_app(db_path, models_dir=None):
         return f"{nm_(names.get(a, ''))} is {nm_(names.get(b, ''))}’s {kw_(role.lower())}"
 
     def rel_phrase(names, a, b, base, html=False):
-        """'丁昆 is 阿拉丁’s parent' (a's role to b), or in Chinese '丁昆是阿拉丁的父母' when the pages are in Chinese."""
+        """'张三 is 李四’s parent' (a's role to b), or in Chinese '张三是李四的父母' when the pages are in Chinese."""
         return rel_markup(_rel_phrase(names, a, b, base), html)
 
     def rel_problem_text(d, p, names=None, would=False, html=False):
@@ -5804,7 +5804,7 @@ def create_app(db_path, models_dir=None):
                 k = p.get("kids", 1)
                 cs, ps = p["people"][:k], p["people"][k:]
                 kids = [n(c) for c in cs]
-                kids = "、".join(kids[:-1]) + "和" + kids[-1] if len(kids) > 1 else kids[0]  # 丁昆、丁红和丁刚
+                kids = "、".join(kids[:-1]) + "和" + kids[-1] if len(kids) > 1 else kids[0]  # 张三、李四和王五
                 return (f"{kids}{'会' if would else ''}有 {kw_(f'{len(ps)} 位父母')}"
                         f"（{'、'.join(n(x) for x in ps)}）。一个孩子最多有{kw_('两位父母')}。")
             if p["kind"] == "twice":
@@ -5846,7 +5846,7 @@ def create_app(db_path, models_dir=None):
         return done(d, snap, rel_label("Removed", d, *k))
 
     def rel_label(verb, d, a, b, base):
-        """'Removed 丁昆 as 阿拉丁’s parent' (a's role to b)."""
+        """'Removed 张三 as 李四’s parent' (a's role to b)."""
         return f"{verb} {pname(d, a)} as {pname(d, b)}’s {ROLE_LABEL[role_name(base, 'up' if base in REL_GEN else 'same')].lower()}"
 
     def family_map_data(d):
