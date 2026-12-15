@@ -15,7 +15,7 @@ import json
 from pathlib import Path
 
 _DIR = Path(__file__).resolve().parent / "lang"
-ORDER = ("en", "zh", "es", "fr", "de", "pt", "ja", "ko")
+ORDER = ("en", "zh", "zh-TW", "es", "fr", "de", "pt", "ja", "ko")
 LANGS = {c: json.loads((_DIR / f"{c}.json").read_text(encoding="utf-8")) for c in ORDER if (_DIR / f"{c}.json").exists()}
 NAMES = {"en": "English", **{c: L["name"] for c, L in LANGS.items()}}
 I18N_ZH = LANGS["zh"]["text"]
@@ -33,4 +33,6 @@ SERVER_EN = {
     "twice": "{phrases}. Two people can only be [[one kind of family]].",
     "above": "{first}, but {older} is also [[above]] {younger} in the family tree ([[a parent or grandparent]], through the family you set).",
     "role_case": "lower",
+    "sep": "; ",  # between the relations in "loop"
+    "also": "",  # between the relations in "twice"; empty: the list's " and "
 }

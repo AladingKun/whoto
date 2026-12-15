@@ -1,3 +1,5 @@
+**English** · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt-BR.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
+
 # Whoto
 
 **Who's in your photos, found by private AI.**
@@ -10,7 +12,7 @@ The difference: **everything runs on your own computer.** Your photos and face d
 - **Photos together:** find photos that two or more people are both in.
 - **Family:** set a few relations and Whoto draws the family tree, working out the rest.
 - **Also:** duplicate photo finder, export to folders, automatic backups, and **Undo** for almost everything.
-- In English, 中文 (Simplified Chinese), Español, Français, Deutsch, Português, 日本語 or 한국어; light or dark.
+- In English, 简体中文 (Simplified Chinese), 繁體中文 (Traditional Chinese), Español, Français, Deutsch, Português, 日本語 or 한국어; light or dark.
 
 Your photos are only ever read: never changed, moved or uploaded.
 
@@ -400,7 +402,7 @@ Click a section to open it.
 <details>
 <summary><b>Settings</b></summary>
 
-- **Language:** English, 中文 (Simplified Chinese), Español, Français, Deutsch, Português, 日本語 or 한국어.
+- **Language:** English, 简体中文 (Simplified Chinese), 繁體中文 (Traditional Chinese), Español, Français, Deutsch, Português, 日本語 or 한국어.
 - **Appearance:** Light, Dark, or Same as system.
 - **Face finder:** Standard or Accurate (see Folders and scanning).
 - **Map:** Online (OpenStreetMap pictures) or Offline only (nothing goes over the internet).
@@ -493,7 +495,7 @@ whoto/
     ├── todo.py     To do, Strangers, Unsorted, Duplicate photos
     ├── settings.py Settings, Folders and scanning, Backups, Export
     ├── icons.py    the icons
-    ├── langs.py    the languages; each one's text is a file in lang/ (zh.json, es.json …)
+    ├── langs.py    the languages; each one's text is a file in lang/ (zh.json, zh-TW.json, es.json …)
     └── static/     whoto.css, whoto.js and i18n.js (the pages' look and code)
 ```
 
@@ -501,7 +503,8 @@ Each part of `web/` has a `register(app, S)` function that adds its pages; `S` h
 (for example `S.db()` for the library and `S.page()` to wrap a page in the menu and header).
 
 To add a language, copy `web/lang/es.json`, translate its texts (the notes at the top of `web/langs.py` say how)
-and add its code to `ORDER` in `langs.py`; the tests check that nothing is missing.
+and add its code to `ORDER` in `langs.py`; the tests check that nothing is missing. The README comes in the same languages
+(`README.<code>.md`, linked at the top of each); the sections for developers (this one and Tests) are only in English.
 
 The steps in [How it works](#how-it-works) map to `models.py` (steps 1–3), `scan.py` (running them on your photos) and
 `grouping.py` (steps 4–5).

@@ -1,0 +1,485 @@
+[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Español](README.es.md) · [Français](README.fr.md) · **Deutsch** · [Português](README.pt-BR.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
+
+# Whoto
+
+**Wer auf deinen Fotos ist, gefunden von privater KI.**
+
+Whoto sortiert deine Fotosammlung nach den Personen darauf, wie die Ansicht „Personen“ in iCloud oder Google Fotos.
+Der Unterschied: **Alles läuft auf deinem eigenen Computer.** Deine Fotos und Gesichtsdaten verlassen ihn nie.
+
+- **Personen:** alle, die auf deinen Fotos gefunden wurden, bereit zum Benennen, Zusammenführen, Ausblenden oder Aufräumen. Eine **Zu tun**-Liste führt dich durch.
+- **Fotos, Kalender, Orte:** alle Fotos nach Datum, im Kalender oder auf einer Karte durchsehen.
+- **Fotos zusammen:** Fotos finden, auf denen zwei oder mehr Personen gemeinsam sind.
+- **Familie:** ein paar Beziehungen angeben, und Whoto zeichnet den Stammbaum und leitet den Rest ab.
+- **Außerdem:** Suche nach doppelten Fotos, Export in Ordner, automatische Sicherungen und **Rückgängig** für fast alles.
+- Auf English, 简体中文, 繁體中文, Español, Français, Deutsch, Português, 日本語 oder 한국어; hell oder dunkel.
+
+Deine Fotos werden nur gelesen: nie geändert, verschoben oder hochgeladen.
+
+---
+
+## Inhalt
+
+- [Schnellstart](#quick-start)
+- [So funktioniert es](#how-it-works) (mit Diagrammen)
+- [Deine erste Stunde mit Whoto](#your-first-hour-with-whoto)
+- [Anleitung zu jeder Seite](#guide-to-every-page)
+- [Einstellungen für Fortgeschrittene](#settings-for-advanced-users)
+- [Fehlerbehebung](#troubleshooting)
+- [Wo deine Daten liegen](#where-your-data-lives)
+- [Code und Tests](#code-and-tests)
+- [Danksagungen und Lizenzen](#credits-and-licences)
+
+---
+
+<a id="quick-start"></a>
+## Schnellstart
+
+Du brauchst **Python 3.9 oder neuer**. Diese Schritte gelten für Windows mit [Miniconda](https://docs.conda.io/en/latest/miniconda.html),
+das `Start Whoto.bat` erwartet.
+
+**1. Installieren (einmal).** In einem Terminal:
+
+```bash
+git clone https://github.com/AladingKun/whoto.git
+cd whoto
+conda create -n whoto python=3.12 -y
+conda activate whoto
+pip install -r requirements.txt
+```
+
+**2. Starten.** Doppelklicke auf **`Start Whoto.bat`**. Dein Browser öffnet http://localhost:8765.
+Lass das schwarze Fenster offen, solange du Whoto benutzt; schließe es zum Beenden.
+
+**3. Fotos hinzufügen.** Klicke auf **Deinen Fotoordner hinzufügen**, gib seinen Pfad ein (zum Beispiel `D:\Photos`) und drücke **Enter**.
+Whoto scannt den Ordner und gruppiert die Gesichter. Beim ersten Scan werden einmalig die Gesichtsmodelle geladen (etwa 280 MB).
+
+<details>
+<summary><b>Andere Wege zum Installieren und Starten</b> (einfaches Python, macOS/Linux, Terminal-Befehle)</summary>
+
+Mit einfachem Python statt conda:
+
+```bash
+cd whoto
+python -m venv .venv
+# Windows:      .venv\Scripts\activate
+# macOS/Linux:  source .venv/bin/activate
+pip install -r requirements.txt
+python -m whoto serve
+```
+
+Alles geht auch im Terminal, im Whoto-Ordner:
+
+```bash
+python -m whoto scan "D:\Photos"     # scannen (mehrere Ordner gehen). Jederzeit wiederholbar: nur neue oder geänderte Fotos werden gelesen
+python -m whoto serve                # die Webseite öffnen, um Personen anzusehen, zu benennen und zu korrigieren
+python -m whoto export "D:\People" --mode copy    # ein Ordner pro benannter Person (oder: csv / hardlink / symlink)
+python -m whoto backup               # jetzt eine Sicherung machen (backup --list zeigt sie)
+```
+
+Eine unter WSL genutzte Sammlung funktioniert auch unter Windows: Beim ersten Start werden ihre Fotopfade zu Windows-Pfaden
+(`/mnt/d/Media` wird `D:\Media`, nachdem eine Sicherung gespeichert wurde), und wieder zurück, wenn du sie unter WSL startest.
+
+</details>
+
+<details>
+<summary><b>Schneller mit einer Grafikkarte (GPU)</b></summary>
+
+Tausche das Paket `onnxruntime` gegen eines dieser. Whoto wählt die GPU von selbst; die ersten Zeilen eines Scans sagen, worauf er läuft.
+
+- **NVIDIA (Windows/Linux/WSL):** `pip uninstall onnxruntime && pip install "onnxruntime-gpu[cuda,cudnn]"`
+  (der Teil `[cuda,cudnn]` installiert die nötigen NVIDIA-Bibliotheken; ohne ihn weicht Whoto auf die CPU aus)
+- **Jede GPU unter Windows (AMD/Intel/NVIDIA):** `pip uninstall onnxruntime && pip install onnxruntime-directml`
+
+**Wie schnell ist ein Scan?** Etwa 2–5 Fotos pro Sekunde auf einer Laptop-CPU und über 100 pro Sekunde auf einer modernen NVIDIA-GPU
+(etwa 140 pro Sekunde auf einer RTX 4070). Du kannst einen Scan jederzeit anhalten (Strg+C oder **Stopp**); der nächste macht dort weiter.
+
+</details>
+
+---
+
+<a id="how-it-works"></a>
+## So funktioniert es
+
+Whoto erledigt dieselbe Aufgabe wie die Funktion „Personen“ in Foto-Apps auf dem Handy, in fünf Schritten.
+
+```mermaid
+flowchart TD
+    A["Deine Fotoordner"] --> B["1. Gesichter finden"]
+    B --> C["2. Jedes Gesicht ausrichten"]
+    C --> D["3. Jedes Gesicht in<br/>512 Zahlen umwandeln"]
+    D --> E[("library.db")]
+    E --> F["4. Ähnliche Gesichter<br/>zu Personen gruppieren"]
+    F --> G["Seite Personen"]
+    G -- "du benennst, bestätigst<br/>und korrigierst Gesichter" --> H["5. Gruppen aktualisieren,<br/>von dir lernend"]
+    H --> G
+```
+
+### 1. Gesichter finden
+
+Ein Gesichtsdetektor namens **SCRFD** betrachtet jedes Foto und zeichnet einen Rahmen um jedes Gesicht. Für jedes Gesicht markiert er außerdem
+**5 Punkte** (beide Augen, die Nase und die beiden Mundwinkel) und gibt eine **Bewertung**: wie sicher er ist, dass es ein Gesicht ist.
+
+Jedes Foto wird zweimal angesehen:
+
+- **Der normale Blick** auf das ganze Foto, verkleinert auf 640 Pixel.
+- **Ein naher Blick** für Gesichter, die für den normalen Blick zu groß sind, etwa ein Gesicht, das das Foto füllt oder dessen Kinn abgeschnitten ist.
+  Das Foto wird mit einem Rand verkleinert, so werden sie jedes Mal gefunden. Das macht einen Scan etwa 10–15 % länger.
+
+```mermaid
+flowchart TD
+    P["Ein Foto"] --> R["Öffnen, richtig herum gedreht<br/>(höchstens 2048 Pixel)"]
+    R --> N["Normaler Blick"]
+    R --> X["Naher Blick"]
+    N --> F["Gesichter: je ein Rahmen, 5 Punkte und eine Bewertung"]
+    X --> F
+    F --> S["Gespeichert mit einem kleinen Bild jedes Gesichts"]
+```
+
+Bereits gescannte und seitdem unveränderte Fotos werden übersprungen, ein zweiter Scan liest also nur neue und geänderte Fotos.
+
+### 2. Jedes Gesicht ausrichten
+
+Menschen neigen den Kopf und stehen unterschiedlich weit weg. Anhand der 5 Punkte wird jedes Gesicht gedreht, skaliert und auf ein
+Bild von **112 × 112 Pixeln** zugeschnitten, mit Augen, Nase und Mund immer an derselben Stelle. Whoto berechnet auch, wie weit jedes Gesicht
+**zur Seite gedreht** ist; Gesichter im Profil werden nie als Bild einer Person gewählt.
+
+### 3. Jedes Gesicht in 512 Zahlen umwandeln
+
+Ein Gesichtserkennungsmodell namens **ArcFace** liest jedes ausgerichtete Gesicht und gibt **512 Zahlen** zurück (ein „Embedding“).
+Es wurde so trainiert, dass **Fotos derselben Person ähnliche Zahlen ergeben** und verschiedene Personen verschiedene.
+
+Zwei Gesichter werden danach verglichen, wie ähnlich ihre Zahlen sind, von **−1** (entgegengesetzt) bis **1** (identisch).
+Zwei Fotos derselben Person liegen meist **über 0,5**; zwei verschiedene Personen meist viel niedriger.
+
+```mermaid
+graph LR
+    A1(("Anna<br/>Foto 1")) ---|0.72| A2(("Anna<br/>Foto 2"))
+    A2 ---|0.64| A3(("Anna<br/>Foto 3"))
+    A1 ---|0.58| A3
+    B1(("Ben<br/>Foto 1")) ---|0.70| B2(("Ben<br/>Foto 2"))
+    A3 -. "0.21: zu schwach, ignoriert" .- B1
+```
+
+*Ein Beispiel: Die Linien zeigen, wie ähnlich sich zwei Gesichter sind. Nur Verbindungen ab 0,5 zählen.*
+
+### 4. Ähnliche Gesichter zu Personen gruppieren
+
+Jetzt hat Whoto einen Haufen Gesichter und muss sie auf Personen aufteilen. Das geschieht in zwei Schritten:
+
+1. **Jedes Gesicht mit seinen ähnlichsten verbinden.** Für jedes Gesicht sucht Whoto die 20 ähnlichsten Gesichter und behält die Verbindungen ab **0,5**.
+   Zwei Gesichter im selben Foto werden nur verbunden, wenn sie eindeutig dieselbe Person sind (ein Spiegel oder eine Collage), denn eine Person
+   ist selten zweimal auf einem Foto.
+2. **Das Netz der Verbindungen mit „Chinese whispers“ aufteilen** (dem Spiel „Stille Post“). Jedes Gesicht beginnt als eigene Gruppe. Dann tritt Runde um Runde jedes Gesicht
+   der Gruppe bei, zu der es seine Verbindungen am stärksten zieht (die Gruppe mit der höchsten Summe der Verbindungsstärken). Gruppen breiten sich
+   durch eng verbundene Gesichter aus wie ein Flüstern, das durch einen Raum geht, und halten an schwachen Verbindungen an. Nach ein paar Runden ändert sich nichts mehr,
+   und die Gruppen sind fertig.
+
+```mermaid
+flowchart LR
+    S["Jedes Gesicht ist<br/>eine eigene Gruppe"] --> R["Jedes Gesicht tritt der Gruppe bei,<br/>auf die seine stärksten Verbindungen zeigen"]
+    R --> Q{"Hat ein Gesicht<br/>die Gruppe gewechselt?"}
+    Q -- ja --> R
+    Q -- nein --> D["Fertig: jede Gruppe<br/>ist eine Person"]
+```
+
+Eine Gruppe mit **3 oder mehr Gesichtern** wird eine Person auf der Seite Personen. Kleinere Gruppen und Gesichter, die **klein (unter 40 Pixel)
+oder undeutlich (Bewertung unter 0,65)** sind, kommen zu **Unsortierte Gesichter**, wo du sie von Hand sortieren kannst.
+
+### 5. Gruppen aktualisieren, von dir lernend
+
+Gruppieren ist nie perfekt, daher lernt Whoto aus dem, was du tust. Eine Person benennen, Gesichter bestätigen oder **Dieselbe Person?** beantworten
+fließt alles in das nächste **Gruppen aktualisieren** (unter Zu tun) ein:
+
+```mermaid
+flowchart TD
+    A["Gesichter, die du bestätigt hast"] --> T["Die vertrauenswürdigen Gesichter jeder benannten Person:<br/>bestätigte, plus Gesichter, die mit der<br/>Gruppe kamen und zu ihren Nachbarn passen"]
+    T --> M["Jedes andere Gesicht wird mit allen<br/>vertrauenswürdigen Gesichtern verglichen"]
+    M --> Q1{"Nah an mindestens 2 vertrauenswürdigen<br/>Gesichtern einer Person (0,5+)?"}
+    Q1 -- ja --> J["Kommt zu dieser Person"]
+    Q1 -- nein --> Q2{"Passt zu ihren bestätigten Gesichtern<br/>aus höchstens 2 Jahren Abstand? (0,45+)"}
+    Q2 -- ja --> J
+    Q2 -- nein --> C["Mit den übrigen Resten gruppiert<br/>(Chinese whispers, wie in Schritt 4)"]
+    C --> N["3+ Gesichter: eine neue unbenannte Gruppe<br/>weniger: Unsortierte Gesichter"]
+```
+
+Ein paar Regeln verhindern, dass aus einem Fehler viele werden:
+
+- **Gesichter, die du bestätigst, bewegen sich nie.** Weder beim Aktualisieren noch bei einem Neuscan.
+- **Gesichter, die Whoto selbst hinzugefügt hat** (markiert mit *auto*), gelten nie als vertrauenswürdig und müssen sich ihren Platz bei jeder Aktualisierung neu verdienen.
+  Ein falsches Gesicht kann keine weiteren falschen Gesichter nachziehen.
+- **Jedes Aussehen einer Person stützt sich selbst.** Eine Person kann als Kind und als Erwachsene sehr verschieden aussehen. Ein Gesicht gilt als vertrauenswürdig, wenn es
+  zu seinen nächsten Nachbarn in der Gruppe passt, nicht zu einem „Durchschnittsgesicht“, so wird kein Aussehen verdrängt.
+- **Undeutliche Gesichter bürgen für niemanden.** Ein Hinterkopf oder ein verschwommenes Gesicht sieht für das Modell gleich aus, egal wer es ist. Solche Gesichter können
+  einer Person beitreten, werden aber nicht zum Erkennen anderer genutzt. (In der Sammlung des Autors waren sie 5 % der Gesichter, aber 75 % der Verwechslungen;
+  sie wegzulassen senkte die Verwechslungen in einem Test von 13 auf 0.)
+- **Erwachsenwerden.** Kinder verändern sich, und ein Gesicht passt am besten zu Fotos derselben Person aus nahen Jahren. Ein Gesicht, das die
+  übliche Schwelle knapp verfehlt, kann trotzdem einer Person beitreten, wenn es zu ihren bestätigten Gesichtern aus höchstens 2 Jahren Abstand passt, und eindeutig zu niemand anderem.
+- **Ein Gesicht verlässt eine benannte Person nur für einen besseren Platz:** eine andere benannte Person, zu der es deutlich besser passt, oder eine Gruppe, die überwiegend
+  jemand anderes ist.
+- **Meist eine Person pro Foto.** Whoto fügt einer Person nur dann ein zweites Gesicht in einem Foto hinzu, in dem sie schon ist, wenn es eindeutig wie
+  ihr anderes Gesicht dort aussieht (eine Collage oder ein Spiegel). Gesichter, die du selbst zuordnest, bleiben immer.
+
+Fragen der Art **Dieselbe Person?** entstehen durch den Vergleich ganzer Gruppen: Whoto fragt nach Paaren von Gruppen, die sich ähneln, aber nie im selben
+Foto vorkommen (zwei Personen nebeneinander auf einem Foto sind zwei verschiedene Personen).
+
+---
+
+<a id="your-first-hour-with-whoto"></a>
+## Deine erste Stunde mit Whoto
+
+1. **Scanne deine Fotos** (siehe [Schnellstart](#quick-start)).
+2. **Öffne Zu tun** oben im Menü und arbeite von oben nach unten. Es zeigt, was noch offen ist, mit einer Schaltfläche für jedes:
+   - **Dieselbe Person?** Ist diese Gruppe dieselbe Person wie jene? Ein Klick führt sie zusammen.
+   - **Gruppen benennen:** die größten unbenannten Gruppen. Benenne zuerst Familie und Freunde.
+   - **Gesichter prüfen:** Gesichter deiner benannten Personen, bei denen Whoto unsicher ist.
+   - **Doppelte Fotos**, **Unbekannte aufräumen** und **Unsortierte Gesichter** (optional).
+   - **Gruppen aktualisieren:** nach einer Reihe von Änderungen ausführen. Benannte Personen ziehen die richtigen Gesichter an, so wird es mit der Zeit besser.
+3. **Einen Fehler gemacht?** Drücke **↶ Rückgängig** (oder Strg+Z).
+
+---
+
+<a id="guide-to-every-page"></a>
+## Anleitung zu jeder Seite
+
+Klicke auf einen Abschnitt, um ihn zu öffnen.
+
+<details>
+<summary><b>Personen</b>: Gruppen benennen, zusammenführen und korrigieren</summary>
+
+- **Personen** zeigt jede Gruppe von Gesichtern, die Whoto für eine Person hält. Klicke eine an und gib einen Namen ein.
+  **Sortiere** nach **Die meisten Fotos**, **Name** oder **Zuletzt gesehen** (wer auf deinen neuesten Fotos ist). Deine Wahl wird gespeichert.
+- **Fahre über eine Karte**, um vier kleine Schaltflächen zu sehen, die ohne Neuladen der Seite funktionieren:
+  - **★** (oben links): eine benannte Person zum Favoriten machen. Favoriten stehen immer vorne.
+  - **Bild** (oben rechts): das angezeigte Gesicht wählen.
+  - **✎** (unten rechts): direkt einen Namen eingeben. Der Name einer vorhandenen Person führt beide zusammen (es wird vorher gefragt).
+    **Enter** speichert, **Esc** bricht ab.
+  - **Ausblenden** (unten links): die Karte verschwindet sofort (**Einblenden** unter Personen → Ausgeblendet).
+- **Eine Person zu benennen legt sie fest:** spätere Scans fügen neue Fotos von ihr automatisch hinzu.
+- **Ein Bild wählen:** klicke auf **✎** auf dem Bild oder auf das Bild auf der Seite der Person und wähle eines ihrer deutlichsten Gesichter.
+  Oder klicke mit rechts auf ein beliebiges Gesicht von ihr und wähle **Als Bild von … verwenden**.
+- **Eine Gruppe zu benennen oder zusammenzuführen bürgt nicht für jedes Gesicht darin.** Eine benannte Person hat drei Arten von Gesichtern:
+  - **Bestätigt ✓:** Gesichter, die du selbst bestätigt, verschoben oder zugeordnet hast. Sie bewegen sich nie.
+  - **Kamen mit der Gruppe**, als du sie benannt oder zusammengeführt hast. Die, die zu den anderen der Gruppe passen, gelten als vertrauenswürdig.
+    Beim Zusammenführen kommt ein Gesicht, das keiner der beiden Gruppen ähnelt, stattdessen als *auto* dazu.
+  - **auto:** Gesichter, die Whoto selbst hinzugefügt hat. Nie vertrauenswürdig und bei jeder Aktualisierung neu geprüft.
+- **Bei einer Gruppenaktualisierung** verlässt ein nicht bestätigtes Gesicht eine benannte Person nur für einen besseren Platz. Die Seite einer Person zeigt, was dazukam oder ging.
+- **Gesichter prüfen:** Gesichter, die vielleicht nicht die Person sind, sind mit **prüfen** markiert.
+  - **Unsicherste zuerst** findet Gesichter, die nicht dazugehören; **Sicherste zuerst** lässt dich ganze Seiten schnell bestätigen.
+  - Klicke Gesichter an, um sie auszuwählen (**Umschalt+Klick** wählt einen Bereich), dann **Nicht diese Person** oder **Verschieben nach…**.
+  - **Auswahl bestätigen**, oder **Ganze Seite bestätigen**, um alle nicht ausgewählten Gesichter zu bestätigen.
+  - Reiter: **Nicht bestätigt** und **Bestätigt ✓**.
+- **Dieselbe Person?** zeigt jeweils eine Person mit allen Gruppen, die sie sein könnten, die wahrscheinlichsten zuerst.
+  Klicke die Gruppen an, die sie sind (**Sehr wahrscheinliche auswählen** wählt die wahrscheinlichsten), dann **Ja für die Auswahl, Nein für den Rest**.
+  **Paare** zeigt stattdessen eine Frage nach der anderen.
+- **Ähnliche** (ein Reiter auf der Seite einer Person): Gesichter, die ihr ähneln, aber nicht in ihrer Gruppe sind. Praktisch, um Verwandte auseinanderzuhalten.
+  Wähle die richtigen und klicke **Ja**, oder **Nicht *Name***, damit sie nicht mehr gezeigt werden.
+- **Dieselbe Person in zwei Gruppen?** Gib beiden Gruppen denselben Namen oder nutze **Zusammenführen mit…**.
+- **Unsortierte Gesichter:** Gesichter, die weniger als 3-mal gesehen wurden, oder kleine oder verschwommene. Reiter: **Sehenswert** (deutliche Gesichter auf Fotos mit Personen,
+  die du benannt hast, oft Verwandte und Freunde), **Andere deutliche Gesichter**, **Klein oder undeutlich** und **Alle**.
+  **Nach Foto zeigen** gibt eine Zeile pro Foto, mit einer Schaltfläche **Löschen** für alle seine unsortierten Gesichter.
+- **Unbekannte aufräumen** (unter Zu tun): unbenannte Gruppen, die mit den wenigsten Fotos zuerst, meist Leute im Hintergrund.
+  **Gruppen, die nur an einem Tag vorkommen**, zählen auch als Unbekannte (ein Reiseführer, Hochzeitsgäste); sie tragen das Etikett **ein Tag**.
+  Filtere nach Größe, wähle die Gruppen, die du nicht kennst, dann **Auswahl ausblenden** oder **Ihre Gesichter löschen…**.
+  **Alle N in dieser Liste ausblenden** blendet alle Gruppen, die der Filter zeigt, in einem Schritt aus.
+- **⋯ Mehr** (auf der Seite einer Person): **Zusammenführen mit…**, **Ausblenden**, **Gruppe auflösen** (Gesichter behalten, Gruppe entfernen) und
+  **Alle Gesichter löschen…** (für eine Gruppe von Unbekannten; fragt vorher).
+- **Ausblenden** hält Unbekannte aus der Liste heraus, auch wenn neue Fotos dazukommen.
+- **Eine Person kann mehrmals auf einem Foto sein** (eine Collage, ein Spiegel, ein Foto von einem Foto). Gesichter, die du selbst zuordnest, bleiben immer.
+  Wenn Whoto selbst sortiert, fügt es nur ein zweites Gesicht hinzu, das eindeutig wie ihr anderes Gesicht auf dem Foto aussieht.
+- **Personen finden:** Wo immer du einen Namen eingibst, erscheinen beim Tippen Vorschläge (ein Teil des Namens reicht).
+  **↑↓** und **Enter** wählen einen, oder wähle **＋ Neue Person**. Drücke **/**, um zum Suchfeld für Personen zu springen.
+- **Auswählen:** Bei Gesichter prüfen, Unsortiert, Unbekannte und Ähnliche zeigt die Leiste oben, was du tun kannst, sobald etwas ausgewählt ist.
+  **N pro Seite zeigen** zeigt mehr auf einmal (zum Beispiel 1.000 Gesichter).
+- **Rückgängig** (**↶ Rückgängig** oder Strg+Z) nimmt deine letzte Änderung zurück, bis zu 50 Schritte. **Gruppen aktualisieren** löscht den Verlauf, weil sich Gesichter verschieben.
+- **Tastenkürzel** stehen auf den Schaltflächen (zum Beispiel Unbekannte **A/C/H/D**, Dieselbe Person? **1–9, Y, O, S**).
+
+</details>
+
+<details>
+<summary><b>Fotos, die Bildansicht und die Seite eines Fotos</b></summary>
+
+- **Fotos:** alle Fotos in einer langen Liste, die neuesten zuerst (oder **Älteste zuerst**), nach Monaten gruppiert, mit **Springen zu…** einem Jahr.
+  Beim Scrollen werden weitere Fotos geladen.
+- **Die Bildansicht:** klicke auf ein Foto, um es im Vollbild zu sehen.
+  - **← →** (oder Wischen) für das vorige oder nächste Foto, **F** zeigt oder verbirgt Namen auf Gesichtern, **Esc** schließt.
+  - **Im Ordner zeigen** (oder **O**) öffnet den Ordner im Datei-Explorer mit dem Foto ausgewählt.
+  - **Zoom:** Mausrad oder Zwei-Finger-Geste zoomt dort, wo der Zeiger ist, Ziehen verschiebt, Doppelklick zoomt hinein und noch einmal (oder **0**) passt an.
+- **Die Seite eines Fotos** (**Details** in der Bildansicht) zeigt das Foto und daneben eine Leiste:
+  - **Personen:** jedes Gesicht mit seinem Namen, **Name…** für Gesichter ohne Namen, **✓ Ja** für Namen, die Whoto geraten hat, **Nicht diese Person?** zum Korrigieren.
+  - **Wann**, **Wo** (Ort und kleine Karte), **Kamera** (Kamera, Objektiv, Belichtung, Größe) und **Datei** (Ordner, Kopien dieses Fotos).
+  - Unter dem Foto: Fotos **Am selben Tag** und **In der Nähe** (im Umkreis von 1 km).
+- **Rechtsklick auf einen Gesichtsrahmen**, um nur dieses Gesicht zu korrigieren: **Diesem Gesicht einen Namen geben…**, **✓ Ja, das ist …**, **Aus … entfernen** oder **Dieses Gesicht löschen**
+  (für Dinge, die keine Gesichter sind; es kommt beim Neuscan nicht zurück).
+- **Gesichter auf einem Foto auswählen:** klicke Gesichtsrahmen an (sie werden blau), dann **Die N ausgewählten Gesichter löschen**, oder Rechtsklick für
+  **Auswahl behalten, die anderen N löschen** (praktisch für deine Familie in einer Menschenmenge).
+- **Alle Gesichter löschen** (die Taste **Entf** in der Bildansicht): für Fotos von Leuten, die du nicht kennst. **Rückgängig** holt sie zurück.
+- **Mehr Gesichter finden:** sieht ein Foto noch einmal genauer an (kleine, weit entfernte und sehr nahe Gesichter). Namen bleiben erhalten.
+- **Ein Gesicht hinzufügen** (**A** in der Bildansicht): ziehe einen Rahmen um ein Gesicht, das Whoto übersehen hat, und gib ein, wer es ist.
+- **Fotos ohne Personen** (Link unter Orte): alle Fotos ohne gefundene Gesichter, um nach übersehenen zu suchen.
+
+</details>
+
+<details>
+<summary><b>Kalender, Orte, Fotos zusammen und Suche</b></summary>
+
+- **Kalender:** deine Fotos nach Datum, in vier Ebenen (**Kalender › 2018 › September › 2. September**).
+  - **Kalender:** **An diesem Tag** (das heutige Datum in früheren Jahren), dann eine Karte für jedes Jahr.
+  - **Ein Jahr:** zwölf kleine Monate, jeder Tag schattiert nach der Zahl der Fotos (dunkler ist mehr).
+  - **Ein Monat:** ein großer Kalender mit einem Foto von jedem Tag.
+  - **Ein Tag:** alle seine Fotos, und **Wer** darauf ist.
+  - **‹ ›** oder **← →** gehen zum vorigen und nächsten Jahr, Monat oder Tag.
+  - Gib oben einen Namen ein, um den Kalender nur dieser Person zu sehen; füge bis zu 5 Personen hinzu, um nur die Tage zu sehen, an denen **alle** dabei sind.
+  - Fotos ohne Datum sind nicht im Kalender; die Seite sagt, wie viele es sind.
+- **Orte:** eine Karte, wo deine Fotos aufgenommen wurden, nach dem Standort, den Handys in jedem Foto speichern.
+  - Fotos werden zu Blasen gruppiert; klicke eine an, um hineinzuzoomen. Die sichtbaren Fotos stehen unter der Karte.
+  - Gib oben einen Namen ein, um nur ihre Fotos zu sehen; füge bis zu 5 Personen hinzu, um zu sehen, wo sie zusammen waren.
+  - Ortsnamen werden auf deinem Computer aus einer Liste der Orte der Welt ermittelt (GeoNames, einmal geladen, 3,5 MB).
+  - Die Kartenbilder kommen von OpenStreetMap: Es sieht, welchen Teil der Karte du ansiehst, nicht deine Fotos oder ihre Standorte.
+    **Ohne Internet** zeichnet Whoto selbst eine einfachere Karte. **Einstellungen → Karte: Nur offline** nutzt sie immer.
+- **Fotos zusammen** (auch das Feld „Wer“ unter Fotos): Fotos, auf denen mehrere Personen (bis zu 5) gemeinsam sind.
+  **Nur sie** zeigt nur Fotos, auf denen sonst niemand ist.
+- **Das Suchfeld oben** findet Personen, Daten und Orte: ein Jahr (`2015`), einen Monat (`March 2015`, `2015-03`, `2015年3月`),
+  einen Tag (`2015-03-09`) oder einen Teil eines Ortsnamens (`beij`).
+- **Zeigen: Alle Fotos · Mit Personen · Mit Personen, die du benannt hast** (unter Orte und auf Tagesseiten) lässt Fotos ohne Personen weg.
+
+</details>
+
+<details>
+<summary><b>Familie</b>: Beziehungen und der Stammbaum</summary>
+
+- **Familie** (ein Reiter auf der Seite einer benannten Person): wähle eine Beziehung (Elternteil, Kind, Geschwister, Halbgeschwister, Stiefgeschwister, Ehepartner, Ex-Partner,
+  Großelternteil, Enkelkind, Tante oder Onkel, Nichte oder Neffe, Cousin oder Cousine, Verwandte) und gib einen Namen ein.
+  Sie gilt in beide Richtungen: „Elternteil: Anna“ auf Bens Seite zeigt „Kind: Ben“ auf Annas.
+- **Automatisch abgeleitet** (markiert, mit Begründung): Die Eltern eines Elternteils sind Großeltern, die Geschwister eines Elternteils Tanten und Onkel, deren
+  Kinder Cousins, Kinder einer Person sind Geschwister und so weiter. Wenn Ben Annas Kind ist und Cara Bens Geschwister, ist Cara Annas Kind.
+  Die beiden Eltern eines Kindes gelten als Paar, außer du gibst sie als **Ex-Partner** an.
+  Halb- und Stiefgeschwister, Ex-Partner und andere Verwandte geben nichts weiter. **×** an einer abgeleiteten Beziehung verhindert, dass sie wiederkommt.
+- **Unmögliche Beziehungen werden abgelehnt**, mit Begründung: Niemand kann sein eigener Vorfahr sein, ein Kind hat höchstens zwei Eltern,
+  und Geschwister, Ehepartner oder Cousins können nicht zugleich Vorfahren sein. Eine Heirat mit Cousin, Stiefgeschwister oder Schwager ist erlaubt.
+  **Familie → Probleme** listet ältere Fehler auf, jeweils mit **Entfernen**.
+- **Familie → Stammbaum:** die Familie einer Person. Pfeile gehen **eine Ebene hinunter** oder **hinauf**: **Engste Familie**, **+ Großeltern**,
+  **+ Tanten, Onkel & Cousins**, **+ Angeheiratete**. Klicke jemanden an und wähle, seine Familie zu zeigen, um den Stammbaum auf ihn zu verschieben.
+- **Familie → Beziehungen:** die ganze Familie als Netz, das du herumziehen kannst, jede Beziehung nach Art gefärbt.
+- Beim Zusammenführen von Gruppen bleiben ihre Beziehungen erhalten, und **Rückgängig** nimmt das Hinzufügen oder Entfernen einer Beziehung zurück.
+
+</details>
+
+<details>
+<summary><b>Ordner und Scannen</b></summary>
+
+- **Einstellungen → Ordner und Scannen** listet die Ordner, in denen Whoto sucht, mit der Zahl der Fotos und Gesichter in jedem.
+  - Füge einen Ordner hinzu, und er wird sofort gescannt. **Nach neuen Fotos suchen** findet neue, geänderte und gelöschte Fotos.
+  - Scans laufen im Hintergrund mit einem Fortschrittsbalken; **Stopp** behält, was fertig ist. Danach werden die Gruppen aktualisiert.
+  - **⋯ → Aus Whoto herausnehmen…** entfernt die Fotos und Gesichter eines Ordners aus der Sammlung (fragt vorher und speichert eine Sicherung; Dateien bleiben unberührt).
+- **Gesichtssuche** (unter Einstellungen):
+  - **Standard** (SCRFD-10G): die schnellste.
+  - **Genau** (SCRFD-34G): etwa halb so schnell, findet etwa 6 % mehr Gesichter (seitlich und kopfüber, kleine im Hintergrund).
+    Lädt einmalig 39 MB.
+- **Vollständiger Neuscan…** (unter Ordner): liest jedes Foto mit der gewählten Gesichtssuche neu (etwa 35 Minuten für 80.000 Fotos mit Genau).
+  Gesichter benannter Personen und von dir bestätigte Gesichter bleiben genau so, wie sie sind.
+- Scans dekodieren große JPEGs in halber Größe (mindestens 1.400 Pixel), etwa 15 % schneller bei denselben gefundenen Gesichtern.
+
+</details>
+
+<details>
+<summary><b>Doppelte Fotos, Export und Sicherungen</b></summary>
+
+- **Doppelte Fotos** (unter Zu tun): Dasselbe Foto in mehr als einem Ordner zählt jeden darauf doppelt.
+  Whoto findet Kopien, indem es die Gesichter und dann das ganze Foto vergleicht, so werden Aufnahmen im Abstand einer Sekunde nicht mit Kopien verwechselt.
+  - **Kopien** zeigt jeden Satz, das beste Foto mit **Behalten** markiert (das größte; klicke ein anderes an, um stattdessen dieses zu behalten).
+  - **Die anderen weglassen** überträgt Namen und Bestätigungen auf das behaltene Foto. **Deine Dateien bleiben unberührt**, und Rückgängig holt sie zurück.
+  - **Fast dieselbe Aufnahme** listet Fotos, die verschiedene Aufnahmen sein könnten: sieh hin, bevor du etwas weglässt.
+  - **Keine Kopien** verhindert, dass ein Satz wieder erscheint; **Weggelassen** listet jede Kopie, mit **Zurückholen**.
+- **Export** (**Exportieren…** unter Personen oder **⋯ Mehr → Ihre Fotos exportieren…** auf der Seite einer Person): gib einen Ordner ein, dann
+  **Die Fotos kopieren** (ein Ordner pro Person), **Die Fotos verknüpfen** (braucht keinen Platz, nur auf demselben Laufwerk) oder **Nur eine Liste** (`people.csv`).
+  Erneutes Exportieren fügt nur Neues hinzu.
+- **Sicherungen:** Eine Kopie der Sammlung (alles, was du sortiert hast, nicht deine Fotos) wird einmal am Tag in `backups/` gespeichert, und vor großen Schritten
+  wie dem Herausnehmen eines Ordners oder dem Aktualisieren der Gruppen. Die neuesten 2 bleiben erhalten (änderbar unter **Einstellungen**), plus alle, die du mit **Jetzt sichern** machst.
+  Um zu einer zurückzukehren, beende Whoto und führe `python -m whoto backup --restore "NAME"` aus (`backup --list` zeigt sie).
+- **Neu anfangen:** `python -m whoto reset --yes` entfernt alle Gruppen, Namen und Antworten (Fotos und Gesichter bleiben) und gruppiert ganz
+  von vorn. Vorher wird eine Sicherung gespeichert.
+
+</details>
+
+<details>
+<summary><b>Einstellungen</b></summary>
+
+- **Sprache:** English, 简体中文, 繁體中文, Español, Français, Deutsch, Português, 日本語 oder 한국어.
+- **Darstellung:** Hell, Dunkel oder Wie das System.
+- **Gesichtssuche:** Standard oder Genau (siehe Ordner und Scannen).
+- **Karte:** Online (Bilder von OpenStreetMap) oder Nur offline (nichts geht über das Internet).
+- **Sicherungen:** wie oft (jeden Tag, jede Woche oder nur vor großen Schritten) und wie viele behalten werden (1, 2, 3, 5 oder 10).
+
+</details>
+
+---
+
+<a id="settings-for-advanced-users"></a>
+## Einstellungen für Fortgeschrittene
+
+Die Einstellungen fürs Gruppieren, im Terminal:
+
+| Einstellung | Standard | Was sie bewirkt |
+|---|---|---|
+| `--threshold` | 0.50 | Wie ähnlich sich zwei Gesichter sein müssen, um als eine Person zu gelten. Höher: weniger Verwechslungen, mehr geteilte Gruppen. |
+| `--min-faces` | 3 | Wie viele Gesichter eine Gruppe braucht, um unter Personen zu erscheinen. |
+| `--det-size` (scan) | 640 | Die Größe, auf die Fotos zum Finden von Gesichtern verkleinert werden. Größer findet kleinere Gesichter auf Gruppenfotos, ist aber langsamer. |
+
+```bash
+python -m whoto cluster --threshold 0.55        # strenger
+python -m whoto cluster --min-faces 2           # auch Gruppen für Personen bilden, die zweimal vorkommen
+python -m whoto scan "D:\Photos" --det-size 960
+python -m whoto stats
+```
+
+Fang mit den Standardwerten an. Benenne zuerst deine wichtigsten Personen und aktualisiere dann die Gruppen.
+
+---
+
+<a id="troubleshooting"></a>
+## Fehlerbehebung
+
+- **Die Seite öffnet sich nicht:** Whoto läuft nicht, oder ein anderes Programm nutzt Port 8765. Starte es neu, oder führe
+  `python -m whoto serve --port 8766` aus und öffne stattdessen diesen Port.
+- **Nach einer Änderung sieht etwas falsch aus:** **↶ Rückgängig** (Strg+Z) nimmt die letzten Schritte zurück. Bei größeren Problemen stelle eine Sicherung wieder her.
+- **„Couldn't open the folder: Exec format error“** (Im Ordner zeigen, unter WSL): WSL kann keine Windows-Programme starten, wenn systemd an ist.
+  Behebe es einmal in einem WSL-Terminal: `echo ':WSLInterop:M::MZ::/init:PF' | sudo tee /usr/lib/binfmt.d/WSLInterop.conf`,
+  führe dann in Windows PowerShell `wsl --shutdown` aus und starte Whoto neu.
+
+---
+
+<a id="where-your-data-lives"></a>
+## Wo deine Daten liegen
+
+Alles liegt im Whoto-Ordner (dem mit `Start Whoto.bat`), wer den Ordner verschiebt oder sichert, nimmt also seine Daten mit:
+
+| Datei oder Ordner | Inhalt |
+|---|---|
+| `library.db` | Alle Gesichter, Namen und Antworten, in einer SQLite-Datei |
+| `library.faces.npz` | Eine Kopie der Gesichtszahlen, für mehr Tempo (wird neu erstellt, wenn gelöscht) |
+| `backups/` | Automatische Sicherungen (etwa 1 GB pro Stück bei 80.000 Fotos) |
+| `models/` | Die Gesichtsmodelle |
+| `places/` | Die Liste der Orte, für Ortsnamen, und die Offline-Karte |
+| `cache/` | Vorschaubilder |
+
+Mit `--db path\to\other.db` kannst du getrennte Sammlungen führen. Deine Fotos werden nie geändert, verschoben oder hochgeladen.
+Aus dem Internet holt Whoto nur die Gesichtsmodelle und die Liste der Orte (je einmal) sowie die Kartenbilder unter Orte.
+
+---
+
+<a id="code-and-tests"></a>
+## Code und Tests
+
+Wie der Code aufgebaut ist, wie man eine Sprache hinzufügt und wie man die Tests ausführt: siehe die [englische README](README.md#how-the-code-is-organised).
+
+---
+
+<a id="credits-and-licences"></a>
+## Danksagungen und Lizenzen
+
+- **Gesichtsmodelle:** [InsightFace](https://github.com/deepinsight/insightface) `buffalo_l` (SCRFD und ArcFace), bei der ersten Nutzung von InsightFace
+  geladen. Ihre Lizenz erlaubt **nur nicht-kommerzielle Nutzung**, daher ist Whoto ein kostenloses, persönliches Werkzeug. Die genaue Gesichtssuche ist ein Build von
+  SCRFD-34G, bereitgestellt vom Projekt [Immich](https://immich.app).
+- **Ortsnamen:** [GeoNames](https://www.geonames.org) (CC BY 4.0).
+- **Karten:** © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende, gezeichnet mit [Leaflet](https://leafletjs.com).

@@ -122,3 +122,12 @@ def test_sentences_in_another_language(family_library):
     c.set_cookie("lang", "es", domain="127.0.0.1")
     r = add(c, p["C"], p["D"], "parent")
     assert r["error"].startswith("No se puede añadir: ") and "3 padres" in r["error"] and "Person D" in r["error"]
+
+
+def test_sentences_in_traditional_chinese(family_library):
+    db_path, p = family_library
+    c = client_for(db_path)
+    assert add(c, p["B"], p["A"], "parent").get("ok")
+    c.set_cookie("lang", "zh-TW", domain="127.0.0.1")
+    r = add(c, p["B"], p["A"], "sibling")
+    assert r["error"].startswith("無法新增：") and "，而且" in r["error"] and "一種親屬關係" in r["error"], r["error"]

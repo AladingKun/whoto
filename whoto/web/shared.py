@@ -364,14 +364,14 @@ def build(app, db_path, models_dir):
         T, (comma, and_) = server_words(), list_words()
         T = {k: re.sub(r"\[\[(.+?)\]\]", lambda m: kw_(m.group(1)), v) for k, v in T.items()}
         if p["kind"] == "loop":
-            return T["loop_would" if would else "loop"].format(people=comma.join(n(i) for i in p["people"]), phrases="; ".join(phrases))
+            return T["loop_would" if would else "loop"].format(people=comma.join(n(i) for i in p["people"]), phrases=T["sep"].join(phrases))
         if p["kind"] == "parents":
             k = p.get("kids", 1)
             cs, ps = p["people"][:k], p["people"][k:]
             return T["parents_would" if would else "parents" if k == 1 else "parents_many"].format(
                 kids=and_.join(n(c) for c in cs), count=len(ps), parents=comma.join(n(x) for x in ps))
         if p["kind"] == "twice":
-            return T["twice"].format(phrases=and_.join(phrases))
+            return T["twice"].format(phrases=(T["also"] or and_).join(phrases))
         younger, older = p["people"]
         return T["above"].format(first=phrases[0], older=n(older), younger=n(younger))
 

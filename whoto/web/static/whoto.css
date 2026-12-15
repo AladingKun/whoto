@@ -315,6 +315,7 @@ img[loading=lazy]{animation:fadein .25s ease}@keyframes fadein{from{opacity:0}to
  --acc:#7c93ff;--acc2:#7c93ff1f;--sel:#7c93ff38;--ok:#34c26b;--warn:#f0a43a;--bad:#f0544b;--shadow:0 1px 2px #0008;--shadow2:0 16px 40px #000a}}
 body{font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
  font-size:15px;display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+html:lang(zh-TW) body{font-family:"Segoe UI Variable Text","Segoe UI","Microsoft JhengHei UI","Microsoft JhengHei",system-ui,-apple-system,"PingFang TC",sans-serif}
 html:lang(ja) body{font-family:"Segoe UI Variable Text","Segoe UI","Yu Gothic UI",Meiryo,system-ui,-apple-system,"Hiragino Sans",sans-serif}
 html:lang(ko) body{font-family:"Segoe UI Variable Text","Segoe UI","Malgun Gothic",system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif}
 .ic{flex:none;display:block}
