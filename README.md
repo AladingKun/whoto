@@ -10,7 +10,7 @@ The difference: **everything runs on your own computer.** Your photos and face d
 - **Photos together:** find photos that two or more people are both in.
 - **Family:** set a few relations and Whoto draws the family tree, working out the rest.
 - **Also:** duplicate photo finder, export to folders, automatic backups, and **Undo** for almost everything.
-- English or Simplified Chinese (中文), light or dark.
+- In English, 中文 (Simplified Chinese), Español, Français, Deutsch, Português, 日本語 or 한국어; light or dark.
 
 Your photos are only ever read: never changed, moved or uploaded.
 
@@ -400,7 +400,7 @@ Click a section to open it.
 <details>
 <summary><b>Settings</b></summary>
 
-- **Language:** English or Simplified Chinese (中文).
+- **Language:** English, 中文 (Simplified Chinese), Español, Français, Deutsch, Português, 日本語 or 한국어.
 - **Appearance:** Light, Dark, or Same as system.
 - **Face finder:** Standard or Accurate (see Folders and scanning).
 - **Map:** Online (OpenStreetMap pictures) or Offline only (nothing goes over the internet).
@@ -493,12 +493,15 @@ whoto/
     ├── todo.py     To do, Strangers, Unsorted, Duplicate photos
     ├── settings.py Settings, Folders and scanning, Backups, Export
     ├── icons.py    the icons
-    ├── zh.py       Simplified Chinese text
+    ├── langs.py    the languages; each one's text is a file in lang/ (zh.json, es.json …)
     └── static/     whoto.css, whoto.js and i18n.js (the pages' look and code)
 ```
 
 Each part of `web/` has a `register(app, S)` function that adds its pages; `S` holds what `shared.py` made for them
 (for example `S.db()` for the library and `S.page()` to wrap a page in the menu and header).
+
+To add a language, copy `web/lang/es.json`, translate its texts (the notes at the top of `web/langs.py` say how)
+and add its code to `ORDER` in `langs.py`; the tests check that nothing is missing.
 
 The steps in [How it works](#how-it-works) map to `models.py` (steps 1–3), `scan.py` (running them on your photos) and
 `grouping.py` (steps 4–5).
@@ -515,7 +518,7 @@ python -m pytest
 ```
 
 They build small made-up libraries in a temporary folder, so your own library is never touched. They check grouping, the family rules,
-security checks, backups, export, and that every page loads in English and Chinese. With [Node.js](https://nodejs.org) installed they
+security checks, backups, export, and that every page loads in every language. With [Node.js](https://nodejs.org) installed they
 also check the JavaScript on every page.
 
 ---

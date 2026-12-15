@@ -16,6 +16,7 @@ from ..paths import can_pick_folder, local_path, pick_folder, reveal_in_folder, 
 from ..places import map_offline
 from ..scan import scan_folders
 from .icons import ic
+from .langs import NAMES
 
 
 def register(app, S):
@@ -217,7 +218,7 @@ def register(app, S):
     def settings_page():
         every, keep = backup_conf(db_path)
         seg = lambda name, cur, opts: (f'<div class="seg" data-set="{name}">' + "".join(
-            f'<button class="{"on" if k == cur else ""}{" notr" if t in ("English", "中文") else ""}" data-v="{k}">{t}</button>'
+            f'<button class="{"on" if k == cur else ""}{" notr" if name == "lang" else ""}" data-v="{k}">{t}</button>'
             for k, t in opts) + '</div>')
         card = lambda icon, title, text, ctl: (f'<div class="fcard"><div class="fhead"><div class="ficon">{ic(icon, 22)}</div>'
                                                f'<div class="ftext"><div class="ftitle">{title}</div><div class="muted">{text}</div></div></div>'
@@ -231,7 +232,7 @@ def register(app, S):
                                                    if nfo else "No folders yet."),
                        f'<a class="btn pri" href="/folders">{ic("folder", 16)}Folders and scanning</a>')
                 + card("people", "Language", "The language of Whoto’s pages. Place names, file names and camera details stay as they are.",
-                       seg("lang", lang(), (("en", "English"), ("zh", "中文"))))
+                       seg("lang", lang(), NAMES.items()))
                 + card("eye", "Appearance", "Light or dark pages. Same as system follows your computer’s setting.",
                        seg("theme", theme(), (("light", "Light"), ("dark", "Dark"), ("auto", "Same as system"))))
                 + card("scan", "Face finder", "Finds the faces in your photos (who they are is worked out the same way with either). "

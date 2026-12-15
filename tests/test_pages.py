@@ -1,4 +1,4 @@
-"""Every page loads, in English and Chinese, and the JavaScript in it is valid (checked with Node.js when it's
+"""Every page loads, in every language, and the JavaScript in it is valid (checked with Node.js when it's
 installed: a syntax error there breaks every button on the page)."""
 import re
 import shutil
@@ -8,6 +8,7 @@ import subprocess
 import pytest
 
 from conftest import client_for, get
+from whoto.web.langs import LANGS, ORDER
 
 PAGES = ["/", "/?hidden=1", "/?sort=az", "/photos", "/together", "/calendar", "/places", "/peoplemap",
          "/peoplemap?view=family", "/peoplemap?view=problems", "/todo", "/settings", "/folders", "/suggest",
@@ -33,7 +34,7 @@ def pages(library):
                     "/api/people", "/api/todo/counts", "/api/folders/status", "/api/search?q=20"]
 
 
-@pytest.mark.parametrize("lang", ["en", "zh"])
+@pytest.mark.parametrize("lang", ORDER)
 def test_every_page_loads(library, pages, lang):
     c = client_for(library[0])
     c.set_cookie("lang", lang, domain="127.0.0.1")
@@ -63,7 +64,28 @@ def test_page_scripts_are_valid_javascript(library, tmp_path):
     assert len(seen) >= 3
 
 
-def test_chinese_translations_load(library):
+@pytest.mark.parametrize("lang", [c for c in ORDER if c != "en"])
+def test_translations_load(library, lang):
     c = client_for(library[0])
-    r = get(c, "/i18n/zh.js")
+    c.set_cookie("lang", lang, domain="127.0.0.1")
+    assert f'/i18n/{lang}.js?v=' in get(c, "/").get_data(as_text=True)
+    r = get(c, f"/i18n/{lang}.js")
     assert r.status_code == 200 and "Welcome to Whoto" in r.get_data(as_text=True)
+    assert get(c, "/i18n/xx.js").status_code == 404
+
+
+@pytest.mark.parametrize("lang", [c for c in ORDER if c not in ("en", "zh")])
+def test_every_language_has_every_text(lang):
+    """Each language translates the same English texts as Chinese, keeping their numbers, names, months and
+    weekdays ({n} {x} {m} {w}; or {1}, {2} … for all of them, in another order)."""
+    L, want = LANGS[lang], LANGS["zh"]["text"]
+    assert set(L["text"]) == set(want)
+    assert len(L["months"]) == len(L["months_short"]) == 12 and len(L["weekdays"]) == 7 and len(L["wrap"]) == 5
+    for k, v in L["text"].items():
+        slots = re.findall(r"\{([nxmw])\}", k)
+        pos = re.findall(r"\{(\d)\}", v)
+        if pos:
+            assert sorted(set(pos)) == [str(i) for i in range(1, len(slots) + 1)], (k, v)
+            assert not re.search(r"\{[nxmw]\}", v), (k, v)
+        else:
+            assert sorted(re.findall(r"\{([nxmw])\}", v)) == sorted(slots), (k, v)

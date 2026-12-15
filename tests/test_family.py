@@ -1,5 +1,5 @@
 """Family: impossible relations are refused when added, older ones are listed under Problems, real-life
-exceptions are allowed, and the sentences come in Chinese in Chinese mode."""
+exceptions are allowed, and the sentences come in the page's language."""
 import whoto
 from conftest import client_for, get, post
 
@@ -112,3 +112,13 @@ def test_sentences_in_chinese(family_library):
     c.set_cookie("lang", "zh", domain="127.0.0.1")  # Chinese, as Settings sets it
     r = add(c, p["A"], p["B"], "parent")
     assert r["error"].startswith("无法添加：") and "祖先" in r["error"]
+
+
+def test_sentences_in_another_language(family_library):
+    db_path, p = family_library
+    c = client_for(db_path)
+    assert add(c, p["C"], p["A"], "parent").get("ok")
+    assert add(c, p["C"], p["B"], "parent").get("ok")
+    c.set_cookie("lang", "es", domain="127.0.0.1")
+    r = add(c, p["C"], p["D"], "parent")
+    assert r["error"].startswith("No se puede añadir: ") and "3 padres" in r["error"] and "Person D" in r["error"]

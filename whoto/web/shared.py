@@ -20,10 +20,10 @@ from ..paths import can_pick_folder, scan_roots, shown_path
 from ..places import ensure_map_files, map_offline, read_locations
 from ..scan import scan_folders
 from .icons import ic
-from .zh import I18N_ZH
+from .langs import I18N_ZH, LANGS, SERVER_EN
 
 
-# The pages' look and code, and the Chinese page script, kept as plain files next to this one
+# The pages' look and code, and the script that translates them, kept as plain files next to this one
 _STATIC = Path(__file__).resolve().parent / "static"
 I18N_JS, CSS, JS = ((_STATIC / f).read_text(encoding="utf-8") for f in ("i18n.js", "whoto.css", "whoto.js"))
 
@@ -122,9 +122,9 @@ def build(app, db_path, models_dir):
         undo_btn = (f'<button id="undo" class="undo" onclick="undo()" title="Undo: {escape(last["label"])} (Ctrl+Z)">'
                     f'{ic("undo", 16)}<span>Undo</span><span class="ulbl">{escape(last["label"])}</span></button>' if last else
                     f'<button id="undo" class="undo" onclick="undo()" hidden>{ic("undo", 16)}<span>Undo</span><span class="ulbl"></span></button>')
-        zh, th = lang() == "zh", theme()
-        return (f'<!doctype html><html lang="{"zh-CN" if zh else "en"}"' + (f' data-theme="{th}"' if th != "auto" else "") + '><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-                + (f'<script src="/i18n/zh.js?v={I18N_V}"></script>' if zh else "")
+        la, th = lang(), theme()
+        return (f'<!doctype html><html lang="{LANGS[la]["html"] if la in LANGS else "en"}"' + (f' data-theme="{th}"' if th != "auto" else "") + '><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+                + (f'<script src="/i18n/{la}.js?v={I18N_V[la]}"></script>' if la in LANGS else "")
                 + f'<title>{escape(title)} · Whoto</title><style>{CSS_T[th]}</style><script>{JS}</script>'
                 + ('<script>MAPOFF=1</script>' if memo("mapoff", lambda: map_offline(d)) else "")
                 + '</head><body>'
@@ -328,12 +328,15 @@ def build(app, db_path, models_dir):
         role = ROLE_LABEL[role_name(base, "up" if base in REL_GEN else "same")]
         if lang() == "zh":
             return f"{nm_(names.get(a, ''))}是{nm_(names.get(b, ''))}的{kw_(I18N_ZH.get(role, role))}"
-        return f"{nm_(names.get(a, ''))} is {nm_(names.get(b, ''))}’s {kw_(role.lower())}"
+        T, la = server_words(), lang()
+        role = LANGS[la]["text"].get(role, role) if la in LANGS else role
+        return T["rel"].format(a=nm_(names.get(a, "")), b=nm_(names.get(b, "")), role=kw_(role.lower() if T["role_case"] == "lower" else role))
 
     def rel_problem_text(d, p, names=None, would=False, html=False):
         """One rel_problems() problem, in words (would: about adding one, "would have 3 parents"; html: names and
-        relation words highlighted). These hold names and lists, so the Chinese is written here rather than looked
-        up in I18N_ZH like the rest of the page."""
+        relation words highlighted). These hold names and lists, so they're made here rather than translated in the
+        browser like the rest of the page: the Chinese is written out, the other languages fill in templates
+        (langs.SERVER_EN and each language's "server")."""
         if names is None:
             ids = sorted({*p["people"], *(x for r in p["rels"] for x in r[:2])})
             names = {r[0]: r[1] for r in _in(d, "SELECT id, name FROM persons WHERE id IN (?)", ids)}
@@ -358,21 +361,26 @@ def build(app, db_path, models_dir):
             younger, older = p["people"]
             return (f"{phrases[0]}，但根据你设置的家庭关系，{n(older)}也是{n(younger)}的{kw_('长辈')}"
                     f"（{kw_('父母或祖父母')}）。")
-        be, have = ("would be", "would have") if would else ("are", "has")
+        T, (comma, and_) = server_words(), list_words()
+        T = {k: re.sub(r"\[\[(.+?)\]\]", lambda m: kw_(m.group(1)), v) for k, v in T.items()}
         if p["kind"] == "loop":
-            return (f"{', '.join(n(i) for i in p['people'])} {be} each other’s {kw_('parents or grandparents')} in a circle "
-                    f"({'; '.join(phrases)}). Nobody can be their own {kw_('ancestor')}.")
+            return T["loop_would" if would else "loop"].format(people=comma.join(n(i) for i in p["people"]), phrases="; ".join(phrases))
         if p["kind"] == "parents":
             k = p.get("kids", 1)
             cs, ps = p["people"][:k], p["people"][k:]
-            who = " and ".join(n(c) for c in cs)
-            return (f"{who} {have if k == 1 else ('would have' if would else 'have')} {kw_(f'{len(ps)} parents')} "
-                    f"({', '.join(n(x) for x in ps)}). A child has {kw_('two at most')}.")
+            return T["parents_would" if would else "parents" if k == 1 else "parents_many"].format(
+                kids=and_.join(n(c) for c in cs), count=len(ps), parents=comma.join(n(x) for x in ps))
         if p["kind"] == "twice":
-            return " and ".join(phrases) + f". Two people can only be {kw_('one kind of family')}."
+            return T["twice"].format(phrases=and_.join(phrases))
         younger, older = p["people"]
-        return (f"{phrases[0]}, but {n(older)} is also {kw_('above')} {n(younger)} in the family tree "
-                f"({kw_('a parent or grandparent')}, through the family you set).")
+        return T["above"].format(first=phrases[0], older=n(older), younger=n(younger))
+
+    def server_words():
+        """The sentences the server writes itself, in the page's language (English where one is missing)."""
+        return {**SERVER_EN, **LANGS.get(lang(), {}).get("server", {})}
+
+    def list_words():
+        return LANGS[lang()]["list"] if lang() in LANGS else [", ", " and "]
 
     REL_SECTIONS = (("Parents", ("parent",)), ("Spouse", ("spouse", "exspouse")), ("Siblings", ("sibling", "halfsibling", "stepsibling")),
                     ("Children", ("child",)), ("Grandparents", ("grandparent",)), ("Grandchildren", ("grandchild",)),
@@ -684,17 +692,24 @@ def build(app, db_path, models_dir):
 
     I18N_SCRIPT = {}
 
-    @app.route("/i18n/zh.js")
-    def i18n_js():
-        if "js" not in I18N_SCRIPT:
-            I18N_SCRIPT["js"] = "const I18N_D=" + json.dumps(I18N_ZH, ensure_ascii=False) + ";\n" + I18N_JS
-        return Response(I18N_SCRIPT["js"], mimetype="application/javascript",
+    @app.route("/i18n/<code>.js")
+    def i18n_js(code):
+        """The script that translates the pages, with one language's text (lang/<code>.json)."""
+        if code not in LANGS:
+            abort(404)
+        if code not in I18N_SCRIPT:
+            L = LANGS[code]
+            how = {k: L[k] for k in ("html", "locale", "months", "months_short", "weekdays", "list", "wrap")}
+            I18N_SCRIPT[code] = ("const I18N_D=" + json.dumps(L["text"], ensure_ascii=False) + ";\nconst I18N_L="
+                                 + json.dumps({"code": code, **how}, ensure_ascii=False) + ";\n" + I18N_JS)
+        return Response(I18N_SCRIPT[code], mimetype="application/javascript",
                         headers={"Cache-Control": "max-age=31536000, immutable"})
 
-    I18N_V = hashlib.md5((json.dumps(I18N_ZH, sort_keys=True) + I18N_JS).encode()).hexdigest()[:10]
+    I18N_V = {c: hashlib.md5((json.dumps(L, sort_keys=True) + I18N_JS).encode()).hexdigest()[:10] for c, L in LANGS.items()}
 
     def lang():
-        return "zh" if request.cookies.get("lang") == "zh" else "en"
+        la = request.cookies.get("lang")
+        return la if la in LANGS else "en"
 
     def theme():
         t = request.cookies.get("theme")

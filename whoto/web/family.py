@@ -12,7 +12,8 @@ def register(app, S):
     """Add these pages to the app. S: what the pages share (shared.build)."""
     from flask import jsonify, request
     from markupsafe import escape
-    _in, _rel_phrase, body, db, done, lang, memo = S._in, S._rel_phrase, S.body, S.db, S.done, S.lang, S.memo
+    _in, _rel_phrase, body, db, done, memo = S._in, S._rel_phrase, S.body, S.db, S.done, S.memo
+    server_words = S.server_words
     page, pick_covers, pname, rel_markup, rel_problem_text = S.page, S.pick_covers, S.pname, S.rel_markup, S.rel_problem_text
     snapshot, state = S.snapshot, S.state
 
@@ -50,7 +51,7 @@ def register(app, S):
         if new:  # say the most direct one: other problems often only follow from it
             d.rollback()
             new.sort(key=lambda p: ("twice", "loop", "gen", "parents").index(p["kind"]))
-            return jsonify(error=("无法添加：" if lang() == "zh" else "Can’t add this: ") + rel_problem_text(d, new[0], would=True))
+            return jsonify(error=server_words()["cant_add"] + rel_problem_text(d, new[0], would=True))
         return done(d, snap, f"Set {names[other]} as {names[pid]}’s {ROLE_LABEL[role].lower()}")
 
     def rel_phrase(names, a, b, base, html=False):
