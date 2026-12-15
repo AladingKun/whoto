@@ -1,7 +1,7 @@
 """Shared test setup. Run all tests with:  python -m pytest
 
 Every test uses made-up libraries in a temporary folder. WHOTO_HOME points there before whoto is imported,
-so the real library, thumbnails, models and backups next to whoto.py are never touched.
+so the real library, thumbnails, models and backups next to the whoto package are never touched.
 """
 import io
 import os

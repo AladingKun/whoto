@@ -25,6 +25,7 @@ Your photos are only ever read: never changed, moved or uploaded.
 - [Settings for advanced users](#settings-for-advanced-users)
 - [Troubleshooting](#troubleshooting)
 - [Where your data lives](#where-your-data-lives)
+- [How the code is organised](#how-the-code-is-organised)
 - [Tests](#tests)
 - [Credits and licences](#credits-and-licences)
 
@@ -62,16 +63,16 @@ python -m venv .venv
 # Windows:      .venv\Scripts\activate
 # macOS/Linux:  source .venv/bin/activate
 pip install -r requirements.txt
-python whoto.py serve
+python -m whoto serve
 ```
 
-Everything can also be done from a terminal:
+Everything can also be done from a terminal, in the Whoto folder:
 
 ```bash
-python whoto.py scan "D:\Photos"     # scan (several folders are fine). Run it again any time: only new or changed photos are read
-python whoto.py serve                # open the web page to browse, name and fix people
-python whoto.py export "D:\People" --mode copy    # a folder per named person (or: csv / hardlink / symlink)
-python whoto.py backup               # make a backup now (backup --list shows them)
+python -m whoto scan "D:\Photos"     # scan (several folders are fine). Run it again any time: only new or changed photos are read
+python -m whoto serve                # open the web page to browse, name and fix people
+python -m whoto export "D:\People" --mode copy    # a folder per named person (or: csv / hardlink / symlink)
+python -m whoto backup               # make a backup now (backup --list shows them)
 ```
 
 A library used in WSL works on Windows too: at the first start its photo paths are changed to Windows paths
@@ -390,8 +391,8 @@ Click a section to open it.
   Exporting again only adds what's new.
 - **Backups:** a copy of the library (everything you sorted, not your photos) is saved in `backups/` once a day, and before big steps
   such as taking a folder out or updating groups. The newest 2 are kept (change it in **Settings**), plus any you make with **Back up now**.
-  To go back to one, stop Whoto and run `python whoto.py backup --restore "NAME"` (`backup --list` shows them).
-- **Start over:** `python whoto.py reset --yes` removes every group, name and answer (photos and faces stay) and groups again from
+  To go back to one, stop Whoto and run `python -m whoto backup --restore "NAME"` (`backup --list` shows them).
+- **Start over:** `python -m whoto reset --yes` removes every group, name and answer (photos and faces stay) and groups again from
   scratch. It saves a backup first.
 
 </details>
@@ -420,10 +421,10 @@ The grouping settings, from the terminal:
 | `--det-size` (scan) | 640 | The size photos are shrunk to for finding faces. Bigger finds smaller faces in group shots, but is slower. |
 
 ```bash
-python whoto.py cluster --threshold 0.55        # stricter
-python whoto.py cluster --min-faces 2           # also make groups for people seen twice
-python whoto.py scan "D:\Photos" --det-size 960
-python whoto.py stats
+python -m whoto cluster --threshold 0.55        # stricter
+python -m whoto cluster --min-faces 2           # also make groups for people seen twice
+python -m whoto scan "D:\Photos" --det-size 960
+python -m whoto stats
 ```
 
 Start with the defaults. Name your main people first, then update groups.
@@ -433,7 +434,7 @@ Start with the defaults. Name your main people first, then update groups.
 ## Troubleshooting
 
 - **The page doesn't open:** Whoto isn't running, or something else uses port 8765. Start it again, or run
-  `python whoto.py serve --port 8766` and open that port instead.
+  `python -m whoto serve --port 8766` and open that port instead.
 - **Something looks wrong after a change:** **↶ Undo** (Ctrl+Z) takes back the last steps. For bigger problems, restore a backup.
 - **"Couldn't open the folder: Exec format error"** (Show in folder, in WSL): WSL can't start Windows programs when systemd is on.
   Fix it once in a WSL terminal: `echo ':WSLInterop:M::MZ::/init:PF' | sudo tee /usr/lib/binfmt.d/WSLInterop.conf`,
@@ -443,7 +444,7 @@ Start with the defaults. Name your main people first, then update groups.
 
 ## Where your data lives
 
-Everything is kept in the same folder as `whoto.py`, so moving or backing up the folder takes your data with it:
+Everything is kept in the Whoto folder (the one holding `Start Whoto.bat`), so moving or backing up the folder takes your data with it:
 
 | File or folder | What's in it |
 |---|---|
@@ -459,9 +460,42 @@ The only things Whoto fetches from the internet are the face models and the list
 
 ---
 
+## How the code is organised
+
+Whoto is a Python package, `whoto/`, started with `python -m whoto`. Each file is one part of the job:
+
+```
+whoto/
+├── __main__.py     python -m whoto (runs cli.py)
+├── cli.py          the commands: scan, serve, export, backup, cluster, reset, stats
+├── common.py       settings and paths every part shares
+├── models.py       the face models: finder (SCRFD) and reader (ArcFace)
+├── images.py       opening photos, small face pictures
+├── db.py           the library database (library.db)
+├── paths.py        photo folders, Windows / WSL paths, choosing a folder
+├── scan.py         scanning folders for new and changed photos
+├── grouping.py     grouping faces into people (Chinese whispers, Update groups)
+├── family.py       relations between people
+├── copies.py       copies of the same photo
+├── backups.py      backups of the library
+├── export.py       a folder per person
+├── places.py       where photos were taken
+├── stats.py        library statistics
+└── web/
+    ├── app.py      every page and action in the browser
+    ├── icons.py    the icons
+    ├── zh.py       Simplified Chinese text
+    └── static/     whoto.css, whoto.js and i18n.js (the pages' look and code)
+```
+
+The steps in [How it works](#how-it-works) map to `models.py` (steps 1–3), `scan.py` (running them on your photos) and
+`grouping.py` (steps 4–5).
+
+---
+
 ## Tests
 
-Before changing `whoto.py`, and again after, run the tests (about 20 seconds):
+Before changing the code, and again after, run the tests (about 20 seconds):
 
 ```bash
 pip install -r requirements-dev.txt   # once

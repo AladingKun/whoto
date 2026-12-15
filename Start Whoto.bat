@@ -14,7 +14,7 @@ cd /d "%~dp0"
 echo Starting Whoto ... your browser opens in a moment.
 echo Keep this window open while you use Whoto; close it to stop.
 echo.
-"%WHOTO_PY%" whoto.py serve
+"%WHOTO_PY%" -m whoto serve
 echo.
 echo Whoto has stopped.
 pause
