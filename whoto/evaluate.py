@@ -7,7 +7,7 @@ person. Everything happens in a temporary copy without names, file paths or pict
             apart may keep their names
   day       every face of the person from some of the days they were photographed
   year      every face of the person from one whole year: do people stay recognised as they change?
-  unknown   some people are forgotten altogether: do their faces stay out of the other named people?
+  unknown   people are forgotten altogether, a third at a time: do their faces stay out of the other named people?
   fresh     no names at all: how well does clustering alone separate people?
 """
 
@@ -33,7 +33,7 @@ from .grouping import LOW_QUALITY, recluster
 
 TESTS = ("random", "day", "year", "unknown", "fresh")
 HIDE = 0.15          # random, day: this share of each person's confirmed faces or days is hidden
-FORGET = 0.10        # unknown: this share of the people is forgotten
+FOLDS = 3            # unknown: a run forgets one in this many people (3 runs: everyone once)
 KEEP_AT_LEAST = 5    # a person always keeps this many confirmed faces (day, year)
 
 
@@ -90,7 +90,8 @@ class _Labels:
         unclear, small, side = score < LOW_QUALITY, px < 40, turn < SIDE_TURN
         self.kinds = {"clear, facing the camera": ~(unclear | small | side), "unclear": unclear, "small": small, "side-on": side}
         ps, n = np.unique(self.person[self.conf], return_counts=True)
-        self.people = ps[n >= min_confirmed].tolist()
+        ok = n >= min_confirmed
+        self.people = ps[ok][np.argsort(-n[ok], kind="stable")].tolist()  # the most confirmed first
 
     def hidden(self, test, rng):
         """(faces to take the name from, which of them are scored), as masks."""
@@ -154,7 +155,10 @@ def evaluate(db_path, tests=TESTS, trials=3, seed=0, threshold=None, min_confirm
                     db.execute("DELETE FROM persons")
                     scored = lab.conf
                 elif test == "unknown":
-                    gone = rng.choice(lab.people, max(1, round(len(lab.people) * FORGET)), replace=False)
+                    # everyone gets a turn, the most confirmed first: a few picked at random easily miss the relatives
+                    # who look alike, and those are the ones that matter
+                    folds = min(max(FOLDS, trials), len(lab.people))
+                    gone = np.array(lab.people)[(seed + k) % folds::folds]
                     ps = [(int(p),) for p in gone]
                     db.executemany("UPDATE faces SET person_id=NULL, pinned=0, auto=0 WHERE person_id=?", ps)
                     db.executemany("UPDATE faces SET not_person=NULL WHERE not_person=?", ps)
@@ -208,6 +212,7 @@ def _score(test, lab, runs):
            "kinds": {k: part(np.concatenate([v[s] for s, _, _ in runs])) for k, v in lab.kinds.items()}}
     # each person counting the same, however many photos they're in
     res["right_per_person"] = float(np.mean([right[truth == p].mean() for p in np.unique(truth)]))
+    res["wrong_per_person"] = float(np.mean([wrong[truth == p].mean() for p in np.unique(truth)]))
     pairs, cnt = np.unique(np.stack([truth[wrong], got[wrong]], 1), axis=0, return_counts=True)
     res["mixups"] = [[int(a), int(b), int(c)] for (a, b), c in sorted(zip(pairs.tolist(), cnt.tolist()), key=lambda x: -x[1])[:10]]
     return res
@@ -233,7 +238,8 @@ def report(res, names=None):
         out.append("")
     if "unknown" in T:
         r = T["unknown"]
-        out += [f"Forgotten people ({r['runs']} runs, {r['faces']:,} faces): {pct(r['wrong'], r['faces'])} wrongly joined someone else who has a name.", ""]
+        out += [f"Forgotten people ({r['runs']} runs, {r['faces']:,} faces): {pct(r['wrong'], r['faces'])} wrongly joined someone else who has a name "
+                f"({100 * r['wrong_per_person']:.2f}% on average per person).", ""]
     if "fresh" in T:
         r = T["fresh"]
         out += [f"Clustering alone ({r['faces']:,} confirmed faces, no names): BCubed precision {100 * r['precision']:.2f}%, "

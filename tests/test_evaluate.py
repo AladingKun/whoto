@@ -34,7 +34,7 @@ def test_people_who_look_different_are_told_apart(confirmed):
         x = r["tests"][t]
         assert x["faces"] == 2 * 4 and x["right"] == x["faces"], (t, x)  # 1 of 12 faces, 4 people, 2 runs
         assert x["right_per_person"] == 1
-    assert r["tests"]["unknown"]["wrong"] == 0 and r["tests"]["unknown"]["faces"] == 2 * 12
+    assert r["tests"]["unknown"]["wrong"] == 0
     fresh = r["tests"]["fresh"]
     assert fresh["f1"] == 1 and fresh["biggest_group_share"] == 1 and fresh["groups_per_person"] == {"median": 1, "most": 1}
 
@@ -49,8 +49,9 @@ def test_mixups_are_counted(confirmed):
     whoto.bump_faces_version(db)
     db.commit()
     db.close()
-    r = whoto.evaluate(confirmed, tests=["unknown"], trials=12)["tests"]["unknown"]
-    assert 0 < r["wrong"] < r["faces"]
+    r = whoto.evaluate(confirmed, tests=["unknown"], trials=4)["tests"]["unknown"]
+    assert r["faces"] == 4 * 12, "everyone is forgotten once"
+    assert r["wrong"] == 2 * 12, "Ben is taken for Anna, and Anna for Ben"
     assert r["mixups"]
 
 

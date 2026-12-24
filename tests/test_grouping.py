@@ -160,3 +160,34 @@ def test_groups_seen_together_in_photos_stay_apart():
 def test_groups_too_small_to_be_a_person_are_not_joined():
     E, lab = _two_groups(0.8, n=2)
     assert whoto.join_groups(E, lab, np.arange(4), np.ones(4), 0.5).tolist() == lab.tolist()
+
+
+# ---- unclear, side-on and small faces ------------------------------------------------------------------------
+
+@pytest.mark.parametrize("score, px, turn, relative, joins", [
+    (0.70, 120, 9, False, True), (0.90, 120, 0.1, False, True), (0.90, 30, 9, False, True),  # unclear, side-on, small
+    (0.90, 120, 9, False, False),  # a clear face has to reach the usual bar
+    (0.70, 120, 9, True, False)])  # someone else named is nearly as close: not sure enough
+def test_hard_faces_join_at_a_lower_bar_if_nobody_else_is_close(tmp_path, score, px, turn, relative, joins):
+    db_path, faces = make_library(tmp_path)
+    db = whoto.open_db(db_path)
+    Q = np.linalg.qr(np.random.default_rng(5).normal(size=(512, 3)))[0].T
+    put = lambda f, v: db.execute("UPDATE face_blobs SET emb=? WHERE id=?", ((v / np.linalg.norm(v)).astype(np.float16).tobytes(), f))
+    who = {p: person_of(db_path, faces[p][0]) for p in (0, 1)}
+    for p in (0, 1):
+        db.execute("UPDATE persons SET name=?, locked=1 WHERE id=?", (f"Person {p}", who[p]))
+        db.execute("UPDATE faces SET pinned=1 WHERE person_id=?", (who[p],))
+        for f in faces[p]:
+            put(f, Q[p])
+    f = faces[2][0]
+    b = 0.40 if relative else 0.0
+    put(f, 0.46 * Q[0] + b * Q[1] + np.sqrt(1 - 0.46 ** 2 - b ** 2) * Q[2])  # 0.46 like person 0: under the usual 0.5
+    db.execute("UPDATE faces SET score=?, px=?, turn=?, person_id=NULL WHERE id=?", (score, px, turn, f))
+    db.execute("UPDATE photos SET taken='1980-01-01 12:00:00' WHERE id=(SELECT photo_id FROM faces WHERE id=?)", (f,))  # no help from the date
+    db.commit()
+    whoto.drop_face_cache(db)  # faces were changed in place
+    whoto.recluster(db)
+    r = db.execute("SELECT person_id, auto FROM faces WHERE id=?", (f,)).fetchone()
+    db.close()
+    assert (r[0] == who[0]) == joins
+    assert not joins or r[1] == 1, "added by Whoto: not trusted"

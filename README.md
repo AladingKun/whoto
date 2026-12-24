@@ -557,6 +557,8 @@ Constraints on top of this rule:
   assigned itself get no such protection: they are matched from scratch at every update.
 - **Ageing:** similarity falls as the years between two photos grow. A clear face that misses the rule can still join *p* if its mean
   similarity to their 2 closest confirmed faces from within 2 years is at least 0.45, and 0.1 above its best match with anyone else.
+- **Hard faces:** an unclear, side-on or small face can join from 0.42 (the mean similarity to their 2 closest confirmed faces), if that is
+  0.15 above its best match with anyone else.
 
 ### Step 2: clustering the rest
 
@@ -613,20 +615,23 @@ updates the groups, and counts how many come back. It works on a temporary copy 
 | `random` | 15% of each person's confirmed faces. The easiest: photos taken seconds apart may keep theirs |
 | `day` | Every face of a person from 15% of the days they were photographed |
 | `year` | Every face of a person from one whole year |
-| `unknown` | 10% of the people, altogether: do their faces stay out of the other named people? |
+| `unknown` | Whole people, a third of them at a time: do their faces stay out of the other named people? |
 | `fresh` | Everyone: clustering alone, scored with BCubed precision and recall |
 
 Results on the author's library, for the 33 people with 10 or more confirmed faces (`fresh` scores all 35,399 confirmed faces):
 
 | Test | Seeds | Faces | Right person | Wrong person | Unplaced | Right, average per person |
 |---|---|---|---|---|---|---|
-| `random` | 0 | 5,261 | 99.11% | 0.11% | 0.78% | 90% |
-| `day` | 0, 1 | 10,452 | 98.44% | 0.07% | 1.49% | 83% |
-| `year` | 0, 1 | 4,677 | 95.17% | 0.04% | 4.79% | 80% |
-| `unknown` | 0, 1 | 1,060 | - | 0.09% | 99.91% | - |
+| `random` | 0 | 5,261 | 99.20% | 0.04% | 0.76% | 89% |
+| `day` | 0, 1 | 10,689 | 98.40% | 0.06% | 1.54% | 82% |
+| `year` | 0, 1 | 4,197 | 95.00% | 0.12% | 4.88% | 79% |
+| `unknown` | 0, 1, 2 | 35,176 | - | **26.87%** | 73.13% | - |
 
-- **Mistakes are rare; faces left out are the usual failure.** In `year`, 17% of unclear faces and 14% of side-on faces weren't placed,
-  against 2% of clear ones facing the camera.
+- **Once everyone has a name, mistakes are rare.** Faces left out are the usual failure: in `year`, 20% of unclear faces and 13% of
+  side-on faces weren't placed, against 3% of clear ones facing the camera.
+- **A person without a name can be taken for a relative who has one.** This is the biggest weakness. Two of the people with the most photos look
+  so alike that a typical face of one scores 0.55 against the other, above the bar. With only one of them named, many of the
+  other's faces join them. The average per person is 5%. So name relatives who look alike early on.
 - **People with few confirmed faces do worse.** Three people have 80% of the confirmed faces, so the average per person is well below the total.
 - **Joining clusters matters most when nobody has a name yet.** It nearly quadruples the recall of `fresh`, and precision stays the same:
 

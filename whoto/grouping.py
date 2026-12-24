@@ -299,6 +299,14 @@ LOW_QUALITY = 0.75
 NEAR_YEARS, NEAR_BAR, NEAR_MARGIN = 2.0, 0.45, 0.1
 
 
+# Unclear, side-on and small faces match their own person less well, so more of them miss the usual bar. One of them
+# may join at HARD_BAR (its 2 closest confirmed faces of the person) if that is clearly more than anyone else reaches:
+# the margin keeps out relatives. (On confirmed faces with their whole year hidden, on days not used to choose the
+# numbers: right 84 -> 86% of unclear, 94 -> 96% of side-on and 96 -> 97% of small faces; wrong 2.0 -> 2.2% of
+# unclear ones, the others as before. In `evaluate --tests year` the gain is about 1% of each kind. A margin of 0.1 placed 1% more, but took in far more faces of people without a name.)
+HARD_BAR, HARD_MARGIN = 0.42, 0.15
+
+
 def _face_years(db, photo):
     """When each face's photo was taken, in years (nan if not known)."""
     t = {}
@@ -310,10 +318,11 @@ def _face_years(db, photo):
     return np.array([t.get(p, np.nan) for p in photo.tolist()], np.float64)
 
 
-def _near_time_match(E, faces, aidx, Lp, years, notp, thr, log=None, chunk=512):
+def _near_time_match(E, faces, aidx, Lp, years, notp, thr, log=None, chunk=512, near_bar=NEAR_BAR, margin=NEAR_MARGIN,
+                     msg="Matching faces to the same person's faces from around the same time"):
     """For `faces` (indexes): the named person whose trusted faces (aidx, person Lp) from around the same time
-    match best. Returns (hit mask, person, score) for the hits."""
-    bar = thr - (0.5 - NEAR_BAR)  # NEAR_BAR is for the usual bar of 0.5
+    match best. Returns (hit mask, person, score) for the hits. (years all the same: from any time.)"""
+    bar = thr - (0.5 - near_bar)  # near_bar is for the usual bar of 0.5
     hit = np.zeros(len(faces), bool)
     hp = np.full(len(faces), -1, np.int64)
     hs = np.zeros(len(faces), np.float32)
@@ -337,7 +346,7 @@ def _near_time_match(E, faces, aidx, Lp, years, notp, thr, log=None, chunk=512):
     rank = np.arange(len(people)) * 10000.0
     for c0 in range(0, len(todo), chunk):
         if log:
-            log.tick(f"Matching faces to the same person's faces from around the same time: {c0:,}/{len(todo):,}")
+            log.tick(f"{msg}: {c0:,}/{len(todo):,}")
         rows = todo[c0:c0 + chunk]
         f, ty, n = faces[rows], ty_all[rows], len(rows)
         S = E[f] @ EA_T
@@ -370,7 +379,7 @@ def _near_time_match(E, faces, aidx, Lp, years, notp, thr, log=None, chunk=512):
         v = best_near[np.arange(n), j]
         other = best_any.copy()
         other[np.arange(n), j] = -2
-        ok = (v >= bar) & (v >= other.max(1) + NEAR_MARGIN)
+        ok = (v >= bar) & (v >= other.max(1) + margin)
         hit[rows], hp[rows], hs[rows] = ok, people[j], v
     return hit, hp[hit], hs[hit]
 
@@ -569,6 +578,15 @@ def recluster(db, threshold=None, min_faces=None, verbose=False, progress=None):
             accept[near[hit]], p0[near[hit]], s0[near[hit]] = True, hp, hs
             if hit.any():
                 log.step(f"{int(hit.sum()):,} more faces matched to the same person's faces from around the same time")
+        # unclear, side-on and small faces: a lower bar, but clearly closer to that person than to anyone else
+        hard = lowq | (fd["px"] < st["min_px"]) | side_faces(db, ids)
+        tough = np.nonzero(~accept & (cur[cand] < 0) & hard[cand] & (top_s[:, 0] >= thr - (0.5 - HARD_BAR)))[0]
+        if len(tough) and len(na):
+            hit, hp, hs = _near_time_match(E, cand[tough], na, pers[na], np.zeros(len(ids)), notp, thr, log, near_bar=HARD_BAR,
+                                           margin=HARD_MARGIN, msg="Matching unclear and side-on faces")
+            accept[tough[hit]], p0[tough[hit]], s0[tough[hit]] = True, hp, hs
+            if hit.any():
+                log.step(f"{int(hit.sum()):,} more unclear, side-on or small faces matched: clearly closer to that person than to anyone else")
         c_cur, c_fit = cur[cand], fit[cand]
         moves = accept & (c_cur >= 0) & (p0 != c_cur) & (s0 >= c_fit + MOVE_MARGIN)
         keep_here = (c_cur >= 0) & ~moves & (c_fit >= thr - UNSURE_MARGIN)
