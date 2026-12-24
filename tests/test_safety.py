@@ -1,5 +1,6 @@
 """Safety: only this computer's own Whoto pages can use Whoto, backups can be put back, export folder names are
 safe, and bulk hiding can be undone."""
+import json
 import sqlite3
 import time
 
@@ -120,6 +121,42 @@ def test_hide_many_then_undo(library):
     con = sqlite3.connect(str(db_path))
     assert con.execute("SELECT COUNT(*) FROM persons WHERE hidden=1").fetchone()[0] == 0
     con.close()
+
+
+@pytest.mark.parametrize("how", ["merge", "dissolve"])
+def test_undo_brings_back_the_star_and_picture(library, how):
+    db_path, faces = library
+    c = client_for(db_path)
+    a, b = list(names(db_path))[:2]
+    post(c, f"/api/person/{a}/rename", {"name": "Anna"})
+    post(c, f"/api/person/{b}/rename", {"name": "Ben"})
+    q = "SELECT name, fav, cover FROM persons WHERE id=?"
+    con = sqlite3.connect(str(db_path))
+    face = con.execute("SELECT MAX(id) FROM faces WHERE person_id=?", (a,)).fetchone()[0]
+    assert post(c, f"/api/person/{a}/fav", {"fav": 1}).get_json().get("ok")
+    assert post(c, f"/api/person/{a}/cover", {"face": face}).get_json().get("ok")
+    assert post(c, f"/api/person/{a}/{how}", {"name": "Ben"}).get_json().get("ok")
+    assert con.execute(q, (a,)).fetchone() is None
+    assert post(c, "/api/undo").get_json().get("ok")
+    assert con.execute(q, (a,)).fetchone() == ("Anna", 1, face)
+    con.close()
+
+
+def test_undo_steps_saved_by_older_versions_still_work(library):
+    """They have no picture or star for a person."""
+    db_path, _ = library
+    c = client_for(db_path)
+    a = next(iter(names(db_path)))
+    post(c, f"/api/person/{a}/dissolve")
+    con = sqlite3.connect(str(db_path))
+    uid, data = con.execute("SELECT id, data FROM undo ORDER BY id DESC LIMIT 1").fetchone()
+    s = json.loads(data)
+    s["persons"] = [p[:4] for p in s["persons"]]
+    con.execute("UPDATE undo SET data=? WHERE id=?", (json.dumps(s), uid))
+    con.commit()
+    con.close()
+    assert post(c, "/api/undo").get_json().get("ok")
+    assert a in names(db_path)
 
 
 def test_regroup_runs_in_the_background_and_never_twice(library):

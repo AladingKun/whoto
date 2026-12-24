@@ -740,7 +740,7 @@ def build(app, db_path, models_dir):
         ns = {tuple(r) for r in _in(d, "SELECT a, b FROM not_same WHERE a IN (?)", ps)}
         ns |= {tuple(r) for r in _in(d, "SELECT a, b FROM not_same WHERE b IN (?)", ps)}
         return {"touched": ps,
-                "persons": [list(r) for r in _in(d, "SELECT id, name, locked, hidden FROM persons WHERE id IN (?)", ps)],
+                "persons": [list(r) for r in _in(d, "SELECT id, name, locked, hidden, cover, fav, sex FROM persons WHERE id IN (?)", ps)],
                 "faces": list(fr.values()), "not_same": sorted(ns),
                 "relations": sorted({tuple(r) for q in ("a", "b") for r in _in(d, f"SELECT a, b, base FROM relations WHERE {q} IN (?)", ps)}),
                 "relation_no": sorted({tuple(r) for q in ("a", "b") for r in _in(d, f"SELECT a, b, base FROM relation_no WHERE {q} IN (?)", ps)}),
