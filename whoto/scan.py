@@ -16,7 +16,7 @@ from .db import _FACE_CACHE, add_faces, bump_faces_version, emb_matrix, open_db
 from .grouping import recluster
 from .images import face_thumb, face_turn, list_images, load_for_scan, load_for_scan_fast
 from .models import (
-    _iou, ARCFACE_DST, Detector, Embedder, ensure_models, get_finder, load_models, pick_providers, scan_models,
+    _iou, ARCFACE_DST, Detector, Embedder, FINDERS, get_finder, load_models, pick_providers, scan_models,
 )
 from .paths import add_roots
 
@@ -81,6 +81,11 @@ def scan_folders(db, roots, models_dir, workers=None, det_size=640, provider="au
             det, rec = scan_models(models_dir, finder, provider)
         finally:
             models.MODEL_PROGRESS = None
+        used = det.sess.get_providers()[0]  # what onnxruntime really loaded, not what was asked for
+        print(f"Running on: {used.replace('ExecutionProvider', '')}, {FINDERS[finder][0]} face finder, {workers} threads", flush=True)
+        if used != (asked := pick_providers(provider)[0]):
+            print(f"  ({asked.replace('ExecutionProvider', '')} could not start, so this scan uses the CPU. "
+                  "See the GPU notes in README.md.)", flush=True)
         progress(f"{what} …", 0, len(todo))
         if det_size != 640 and isinstance(det, Detector):
             import copy
@@ -124,81 +129,31 @@ def scan_folders(db, roots, models_dir, workers=None, det_size=640, provider="au
 
 
 def cmd_scan(args):
+    """The scan command: scan_folders() with its progress in the terminal, then grouping."""
     db = open_db(args.db)
     roots = [os.path.abspath(r) for r in args.folders]
     for r in roots:
         if not os.path.isdir(r):
             sys.exit(f"Not a folder: {r}")
-    add_roots_later = roots
+    finder = get_finder(db)  # the one chosen in Settings
+    if args.det_size != 640 and finder == "accurate":
+        print(f"The Accurate face finder only works at size 640, so this scan uses Standard for --det-size {args.det_size}.")
+        finder = "standard"
+    print("Listing photos ...", flush=True)
+    t0 = started = time.time()
 
-    workers = args.workers or min(32, os.cpu_count() or 4)
-    print(f"Listing photos ({workers} threads) ...", flush=True)
-    t0 = time.time()
-    unread = []
-    files = skip_left_out(db, list_images(roots, workers, unread))
-    known = {r["path"]: (r["mtime"], r["size"], r["id"]) for r in db.execute("SELECT id, path, mtime, size FROM photos")}
+    def progress(text, done, total):
+        nonlocal started
+        if text.endswith("…") and total:  # loading the models, then starting on the photos
+            started = time.time()
+        elif text.startswith("Scanning photos:"):
+            rate = done / max(time.time() - started, 1e-6)
+            print(f"\r  {text}  {rate:.1f} photos/s  ETA {(total - done) / rate / 60:.0f} min   ", end="", flush=True)
 
-    # forget photos that were deleted from disk (only inside the scanned folders)
-    gone = _gone_photos(known, files, roots, unread)
-    if gone:
-        bump_faces_version(db, photos=True)
-        db.executemany("DELETE FROM photos WHERE id=?", [(g,) for g in gone])
-        db.commit()
-        print(f"Removed {len(gone)} photos that no longer exist.")
-
-    todo = []
-    for p, mtime, size in files:
-        k = known.get(p)
-        if k is None or abs(k[0] - mtime) > 1e-3 or k[1] != size:
-            todo.append((p, mtime, size))
-    print(f"{len(files):,} photos found in {time.time() - t0:.0f}s, {len(todo):,} new or changed.")
-
-    if todo:
-        providers = pick_providers(args.provider)
-        det_path, rec_path = ensure_models(Path(args.models))
-        det = Detector(det_path, providers, size=args.det_size)
-        rec = Embedder(rec_path, providers)
-        used = det.sess.get_providers()[0]  # what onnxruntime really loaded, not what we asked for
-        if used == "CPUExecutionProvider":
-            # many photos at once, one core each, beats one photo at a time on all cores
-            det = Detector(det_path, ["CPUExecutionProvider"], size=args.det_size, threads=1)
-            rec = Embedder(rec_path, ["CPUExecutionProvider"], threads=1)
-        print(f"Running on: {used.replace('ExecutionProvider', '')}, {workers} threads")
-        if used != providers[0]:
-            print(f"  ({providers[0].replace('ExecutionProvider', '')} could not start, so this scan uses the CPU. "
-                  "See the GPU notes in README.md.)")
-
-        t0 = time.time()
-        nfaces_total = 0
-        bump_faces_version(db, photos=True)
-        # every thread does a whole photo (read, decode, detect, embed, thumbnails);
-        # this thread only writes results to the database, in order
-        with ThreadPoolExecutor(workers) as pool:
-            queue = deque()
-            it = iter(todo)
-            for item in it:  # prime the queue
-                queue.append((item, pool.submit(analyze_photo, det, rec, item[0])))
-                if len(queue) >= workers * 2:
-                    break
-            done = 0
-            while queue:
-                (path, mtime, size), fut = queue.popleft()
-                nxt = next(it, None)
-                if nxt:
-                    queue.append((nxt, pool.submit(analyze_photo, det, rec, nxt[0])))
-                nfaces_total += _process_photo(db, path, mtime, size, fut.result()) or 0
-                done += 1
-                if done % 25 == 0 or not queue:
-                    db.commit()
-                    el = time.time() - t0
-                    rate = done / el
-                    eta = (len(todo) - done) / rate if rate else 0
-                    print(f"\r  {done:,}/{len(todo):,} photos  {nfaces_total:,} faces  "
-                          f"{rate:.1f} photos/s  ETA {eta / 60:.0f} min   ", end="", flush=True)
-        db.commit()
-        print(f"\nScan done in {(time.time() - t0) / 60:.1f} min.")
-    add_roots(db, add_roots_later)  # shown on the Folders page
-
+    found, scanned, nfaces, removed = scan_folders(db, roots, Path(args.models), workers=args.workers, det_size=args.det_size,
+                                                   provider=args.provider, progress=progress, finder=finder)
+    print(f"\nScan done in {(time.time() - t0) / 60:.1f} min: {found:,} photos, {scanned:,} new or changed, {nfaces:,} faces"
+          + (f", {removed:,} gone from disk" if removed else "") + ".")
     if not args.no_cluster:
         recluster(db, verbose=True)
 

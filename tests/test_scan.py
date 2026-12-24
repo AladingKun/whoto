@@ -13,6 +13,9 @@ from conftest import _jpeg
 class NoFaces:
     """Stands in for the face models: finds nothing (so no models are needed)."""
 
+    class sess:
+        get_providers = staticmethod(lambda: ["CPUExecutionProvider"])
+
     def detect_all(self, img):
         return np.zeros((0, 4)), np.zeros((0, 5, 2)), np.zeros(0)
 
@@ -107,3 +110,20 @@ def test_new_unreadable_photo_is_recorded_once(named):
     (photos / "broken.jpg").write_bytes(b"not a photo")
     assert scan(db_path, photos)[1] == 1
     assert scan(db_path, photos)[1] == 0
+
+
+@pytest.mark.parametrize("extra, used", [([], "accurate"), (["--det-size", "960"], "standard")])
+def test_terminal_scan_uses_the_chosen_finder(named, monkeypatch, capsys, extra, used):
+    """Settings → Face finder counts for `python -m whoto scan` too (Accurate only works at the usual size)."""
+    db_path, photos, _ = named
+    db = whoto.open_db(db_path)
+    db.execute("INSERT OR REPLACE INTO meta VALUES('finder', 'accurate')")
+    db.commit()
+    db.close()
+    asked = []
+    monkeypatch.setattr("whoto.scan.scan_models", lambda d, finder, provider: (asked.append(finder), (NoFaces(), None))[1])
+    (photos / "new.jpg").write_bytes(_jpeg((1, 2, 3)))
+    monkeypatch.setattr("sys.argv", ["whoto", "--db", str(db_path), "scan", str(photos), "--no-cluster", *extra])
+    whoto.main()
+    assert asked == [used]
+    assert "1 new or changed" in capsys.readouterr().out
