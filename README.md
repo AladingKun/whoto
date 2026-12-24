@@ -1,4 +1,12 @@
-**English** · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt-BR.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
+[![English](https://img.shields.io/badge/English-blue)](README.md)
+[![简体中文](https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-lightgrey)](README.zh-CN.md)
+[![繁體中文](https://img.shields.io/badge/%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-lightgrey)](README.zh-TW.md)
+[![Español](https://img.shields.io/badge/Espa%C3%B1ol-lightgrey)](README.es.md)
+[![Français](https://img.shields.io/badge/Fran%C3%A7ais-lightgrey)](README.fr.md)
+[![Deutsch](https://img.shields.io/badge/Deutsch-lightgrey)](README.de.md)
+[![Português](https://img.shields.io/badge/Portugu%C3%AAs-lightgrey)](README.pt-BR.md)
+[![日本語](https://img.shields.io/badge/%E6%97%A5%E6%9C%AC%E8%AA%9E-lightgrey)](README.ja.md)
+[![한국어](https://img.shields.io/badge/%ED%95%9C%EA%B5%AD%EC%96%B4-lightgrey)](README.ko.md)
 
 # Whoto
 
@@ -27,6 +35,7 @@ Your photos are only ever read: never changed, moved or uploaded.
 - [Settings for advanced users](#settings-for-advanced-users)
 - [Troubleshooting](#troubleshooting)
 - [Where your data lives](#where-your-data-lives)
+- [Method](#method) (the technical description, with references)
 - [How the code is organised](#how-the-code-is-organised)
 - [Tests](#tests)
 - [Credits and licences](#credits-and-licences)
@@ -101,6 +110,7 @@ Swap the `onnxruntime` package for one of these. Whoto picks the GPU on its own;
 ## How it works
 
 Whoto does the same job as the "People" feature in phone photo apps, in five steps.
+For the models, formulas and measurements, see [Method](#method).
 
 ```mermaid
 flowchart TD
@@ -368,8 +378,10 @@ Click a section to open it.
 - **Settings → Folders and scanning** lists the folders Whoto looks in, with how many photos and faces each has.
   - **Add a folder** and it's scanned right away. **Scan for new photos** finds new, changed and deleted photos.
   - Scans run in the background with a progress bar; **Stop** keeps what's done. Groups are updated afterwards.
+  - **Something can't be read?** Photos in a folder Whoto can't read stay in the library with their names, and so does a changed
+    photo it can't open (half copied, or locked). The next scan tries again. The black window lists what couldn't be read.
   - **⋯ → Take out of Whoto…** removes a folder's photos and faces from the library (asks first and saves a backup; files aren't touched).
-- **Face finder** (on Settings):
+- **Face finder** (on Settings; scans from the terminal use it too):
   - **Standard** (SCRFD-10G): the fastest.
   - **Accurate** (SCRFD-34G): about half as fast, finds about 6% more faces (sideways and upside-down ones, small ones in the background).
     Downloads 39 MB once.
@@ -420,7 +432,7 @@ The grouping settings, from the terminal:
 |---|---|---|
 | `--threshold` | 0.50 | How similar two faces must be to count as one person. Higher: fewer mix-ups, more split groups. |
 | `--min-faces` | 3 | How many faces a group needs to show on People. |
-| `--det-size` (scan) | 640 | The size photos are shrunk to for finding faces. Bigger finds smaller faces in group shots, but is slower. |
+| `--det-size` (scan) | 640 | The size photos are shrunk to for finding faces. Bigger finds smaller faces in group shots, but is slower. Any size but 640 uses the Standard face finder, also if you chose Accurate. |
 
 ```bash
 python -m whoto cluster --threshold 0.55        # stricter
@@ -437,6 +449,10 @@ Start with the defaults. Name your main people first, then update groups.
 
 - **The page doesn't open:** Whoto isn't running, or something else uses port 8765. Start it again, or run
   `python -m whoto serve --port 8766` and open that port instead.
+- **"Couldn't read … folders or files"** in the black window: a drive dropped out, or Whoto isn't allowed to open them. Their photos
+  stay in the library. Reconnect the drive and scan again.
+- **Photos disappeared after a scan:** Whoto removes photos that are gone from disk. A drive that isn't connected can look like an
+  empty folder, and then its photos count as gone. Connect it, then restore a backup (see **Duplicate photos, Export and Backups**).
 - **Something looks wrong after a change:** **↶ Undo** (Ctrl+Z) takes back the last steps. For bigger problems, restore a backup.
 - **"Couldn't open the folder: Exec format error"** (Show in folder, in WSL): WSL can't start Windows programs when systemd is on.
   Fix it once in a WSL terminal: `echo ':WSLInterop:M::MZ::/init:PF' | sudo tee /usr/lib/binfmt.d/WSLInterop.conf`,
@@ -459,6 +475,143 @@ Everything is kept in the Whoto folder (the one holding `Start Whoto.bat`), so m
 
 Use `--db path\to\other.db` to keep separate libraries. Your photos are never modified, moved or uploaded.
 The only things Whoto fetches from the internet are the face models and the list of towns (once each), and the map pictures on Places.
+
+---
+
+## Method
+
+*For developers and researchers: the technical version of [How it works](#how-it-works).*
+
+### Overview
+
+Whoto treats sorting a photo library by person as **semi-supervised, open-set identity clustering**. The number of people isn't
+known, most faces have no label, and the labels come from the user a few at a time. Two pretrained networks turn photos into face
+embeddings. Everything after that works on the embeddings, without training: matching against the user's labelled faces, then graph
+clustering of the rest.
+
+```mermaid
+flowchart LR
+    I["Photo"] --> D["Detector<br/>SCRFD (frozen)"]
+    D --> A["Alignment<br/>5 points, 112 × 112"]
+    A --> E["Encoder<br/>ArcFace R50 (frozen)"]
+    E --> Z[("512-d unit<br/>embeddings")]
+    Z --> S["1. Match to named people<br/>(supervised, nearest neighbours)"]
+    S -- "not matched" --> C["2. Chinese whispers<br/>(unsupervised)"]
+    S --> P["People"]
+    C --> P
+    P -- "name, confirm, reject" --> L["User labels"]
+    L --> S
+```
+
+| Part | Model or algorithm | Learned? |
+|---|---|---|
+| Face detection | SCRFD-10G [1], or SCRFD-34G (Accurate) | Pretrained, frozen |
+| Alignment | Least-squares similarity transform to the ArcFace template | No |
+| Face encoder | ArcFace [2], ResNet-50 trained on WebFace600K [3] | Pretrained, frozen |
+| Named people | Nearest neighbours among trusted faces | No training: the user's labels are the reference set |
+| Unnamed people | Chinese whispers [4] on a nearest-neighbour graph | No, unsupervised |
+
+**The networks are never fine-tuned.** Confirming a face changes the reference set, not a weight, so its effect can be traced and
+undone, and no photo or label is needed to train anything.
+
+### Detection and alignment
+
+A photo is decoded to at most 2048 pixels and seen twice: at 640 × 640, and at 320 × 320 with a 25% black border. The second look finds
+faces too large for the first. Detections scoring at least 0.5 are kept, with non-maximum suppression at IoU 0.4, and faces under
+20 pixels are dropped. The five landmarks (eyes, nose, corners of the mouth) give the similarity transform to a 112 × 112 crop.
+
+### Embedding
+
+The encoder *f* maps an aligned crop *x* to a unit vector, so the similarity of two faces is the cosine of the angle between them:
+
+```math
+z_i = \frac{f(x_i)}{\lVert f(x_i) \rVert_2} \in \mathbb{R}^{512}, \qquad s_{ij} = z_i^\top z_j
+```
+
+One threshold, τ = 0.5 (`--threshold`), sets the scale for every decision below. Neighbour searches are exact, not approximate.
+
+### Step 1: matching to named people
+
+Each named person *p* has a set of **trusted faces** *T<sub>p</sub>*. It holds the faces the user confirmed, and faces that came with the
+group when it was named and whose mean similarity to their 5 nearest such faces in the group is at least τ. Two kinds of face are kept out:
+
+- **Faces Whoto assigned itself.** They would be pseudo-labels, and trusting them would let one mistake recruit more (confirmation bias).
+- **Faces with a detection score under 0.75**, unless the person has nothing clearer. Blurred faces and the backs of heads resemble each
+  other whoever they are.
+
+Faces the user confirmed never move. Any other face *i* is compared with all trusted faces. With *p* the person of its nearest
+trusted face, and *s*₁ ≥ *s*₂ its two highest similarities, it is accepted when
+
+```math
+s_1 \ge \tau \quad\text{and}\quad \big[\, (s_2 \ge \tau - 0.05 \ \text{and both are faces of } p) \ \ \text{or}\ \ s_1 \ge \tau + 0.1 \ \ \text{or}\ \ |T_p| = 1 \,\big]
+```
+
+Constraints on top of this rule:
+
+- **Cannot-link, from the user:** a face taken out of a person is never matched to them again.
+- **Cannot-link, from the photo (soft):** a second face of the same person in one photo needs a similarity of τ + 0.08 to the first.
+- **Hysteresis:** a face that came with a named group moves to another person only if it fits there at least 0.05 better. Faces Whoto
+  assigned itself get no such protection: they are matched from scratch at every update.
+- **Ageing:** similarity falls as the years between two photos grow. A clear face that misses the rule can still join *p* if its mean
+  similarity to their 2 closest confirmed faces from within 2 years is at least 0.45, and 0.1 above its best match with anyone else.
+
+### Step 2: clustering the rest
+
+The remaining faces with a detection score of at least 0.65 and a size of at least 40 pixels form a graph. Each is linked to its 20
+nearest neighbours where *s<sub>ij</sub>* ≥ τ, and the similarity is the weight of the link. Every face starts with its own label, then takes
+the label with the most weight around it:
+
+```math
+\ell_i \leftarrow \arg\max_{\ell} \sum_{j \in \mathcal{N}(i)} s_{ij}\, \mathbf{1}[\ell_j = \ell]
+```
+
+This repeats until nothing changes, or for 30 rounds. The number of clusters is never set. Chinese whispers normally visits nodes in random
+order; here the order comes from the face ids, so results are repeatable and a few new faces don't reshuffle the other groups.
+Clusters of 3 or more faces become people, and the rest stay unsorted.
+
+### Asking the user
+
+**Same person?** picks the pairs of groups worth a question. Two groups *A* and *B* (up to 60 of the clearest faces each) are compared by
+their median best match, which a few wrong faces in either group hardly affect:
+
+```math
+S(A,B) = \tfrac{1}{2}\Big( \underset{a \in A}{\mathrm{median}} \max_{b \in B} s_{ab} + \underset{b \in B}{\mathrm{median}} \max_{a \in A} s_{ab} \Big)
+```
+
+A pair is asked about from τ − 0.10, or τ − 0.15 if one of them has a name. Groups often seen in the same photo are left out: they are two people.
+Each answer becomes a merge or a cannot-link constraint.
+
+### What was measured
+
+These are the experiments behind the design choices, on the author's own library (about 77,000 photos and 169,000 faces, some 35,000 of
+them confirmed by hand):
+
+| Question | Test | Result |
+|---|---|---|
+| Should unclear faces recognise others? | 36,573 confirmed faces | They were 5% of the faces and 75% of the mix-ups |
+| Does leaving them out help? | Forget 15% of the confirmed faces, group again | Faces put with the wrong person: 13 → 0 |
+| Should side-on faces be left out too? | The same test | No: side-on faces left unplaced rose from 2.6% to 6.5%, with no gain |
+| Does the ageing rule help? | Forget one whole year of each person's confirmed faces | 6 of the 81 faces the usual rule missed were placed, none wrongly |
+| Is the bordered second look needed? | Crops where a face fills 75% of the photo | Found 13% of the time without it, 100% with it |
+| SCRFD-34G or 10G? | 597 photos | 34G found 6% more faces; both found 99.7% of the confirmed ones |
+
+### Limits
+
+- **One private library.** The numbers come from one person's photos, and the design choices were made on the same library. They aren't a
+  benchmark, the data can't be shared, and other libraries may behave differently.
+- **Labels made with the tool.** Faces were confirmed in Whoto, where its own grouping is what the user sees first. That can make results look
+  better than they are.
+- **Inherited bias.** Face recognition models can be less accurate for some groups of people, such as children. This hasn't been
+  measured here.
+- **Fixed encoder.** It can't learn what sets two similar relatives apart. A small layer trained on the confirmed faces is a possible next
+  step. It isn't built, and would have to beat the current method on people and years it wasn't trained on.
+
+### References
+
+1. J. Guo, J. Deng, A. Lattas, S. Zafeiriou. *Sample and Computation Redistribution for Efficient Face Detection.* 2021. [arXiv:2105.04714](https://arxiv.org/abs/2105.04714)
+2. J. Deng, J. Guo, J. Yang, N. Xue, I. Kotsia, S. Zafeiriou. *ArcFace: Additive Angular Margin Loss for Deep Face Recognition.* 2018. [arXiv:1801.07698](https://arxiv.org/abs/1801.07698)
+3. Z. Zhu et al. *WebFace260M: A Benchmark Unveiling the Power of Million-Scale Deep Face Recognition.* 2021. [arXiv:2103.04098](https://arxiv.org/abs/2103.04098)
+4. C. Biemann. *Chinese Whispers: an Efficient Graph Clustering Algorithm and its Application to Natural Language Processing Problems.* TextGraphs, 2006. [ACL Anthology W06-3812](https://aclanthology.org/W06-3812/)
 
 ---
 
@@ -502,9 +655,27 @@ whoto/
 Each part of `web/` has a `register(app, S)` function that adds its pages; `S` holds what `shared.py` made for them
 (for example `S.db()` for the library and `S.page()` to wrap a page in the menu and header).
 
+### How the languages work
+
+Pages are written in English in the code and translated in the browser:
+
+1. Settings keeps your language in a cookie. In English, nothing more happens.
+2. For another language, `page()` in `shared.py` adds `/i18n/<code>.js`: `static/i18n.js` with the texts of `lang/<code>.json`.
+3. The script translates all the text on the page, tooltips and messages included, and whatever is added later.
+
+One translation covers many texts: "1,234 photos" is looked up as `{n} photos`. `{n}` is a number, `{m}` a month, `{w}` a weekday
+and `{x}` a name in Chinese characters.
+
+Only the family problem messages are written by the server, because they hold names and lists: see `rel_problem_text()` in `shared.py`,
+`SERVER_EN` in `langs.py`, and `server` in each language's file.
+
+**To add or change a text,** write it in English in the code and add it to `text` in every file in `lang/`, then restart Whoto.
+The tests compare the languages with `zh.json`, so a text missing there too isn't noticed. To find those, open the page in
+another language and type `I18N.miss` in the browser's console.
+
 To add a language, copy `web/lang/es.json`, translate its texts (the notes at the top of `web/langs.py` say how)
 and add its code to `ORDER` in `langs.py`; the tests check that nothing is missing. The README comes in the same languages
-(`README.<code>.md`, linked at the top of each); the sections for developers (this one and Tests) are only in English.
+(`README.<code>.md`, linked at the top of each); the sections for developers (Method, this one and Tests) are only in English.
 
 The steps in [How it works](#how-it-works) map to `models.py` (steps 1–3), `scan.py` (running them on your photos) and
 `grouping.py` (steps 4–5).
@@ -520,7 +691,7 @@ pip install -r requirements-dev.txt   # once
 python -m pytest
 ```
 
-They build small made-up libraries in a temporary folder, so your own library is never touched. They check grouping, the family rules,
+They build small made-up libraries in a temporary folder, so your own library is never touched. They check scanning, grouping, the family rules,
 security checks, backups, export, and that every page loads in every language. With [Node.js](https://nodejs.org) installed they
 also check the JavaScript on every page.
 

@@ -1,4 +1,12 @@
-[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Español](README.es.md) · **Français** · [Deutsch](README.de.md) · [Português](README.pt-BR.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
+[![English](https://img.shields.io/badge/English-lightgrey)](README.md)
+[![简体中文](https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-lightgrey)](README.zh-CN.md)
+[![繁體中文](https://img.shields.io/badge/%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-lightgrey)](README.zh-TW.md)
+[![Español](https://img.shields.io/badge/Espa%C3%B1ol-lightgrey)](README.es.md)
+[![Français](https://img.shields.io/badge/Fran%C3%A7ais-blue)](README.fr.md)
+[![Deutsch](https://img.shields.io/badge/Deutsch-lightgrey)](README.de.md)
+[![Português](https://img.shields.io/badge/Portugu%C3%AAs-lightgrey)](README.pt-BR.md)
+[![日本語](https://img.shields.io/badge/%E6%97%A5%E6%9C%AC%E8%AA%9E-lightgrey)](README.ja.md)
+[![한국어](https://img.shields.io/badge/%ED%95%9C%EA%B5%AD%EC%96%B4-lightgrey)](README.ko.md)
 
 # Whoto
 
