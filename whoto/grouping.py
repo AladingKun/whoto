@@ -254,6 +254,41 @@ def join_groups(E, labels, photo, quality, thr, min_faces=3, log=None, per=60, n
     return labels
 
 
+def groups_of(E, photo, keys, thr, log=None):
+    """Chinese whispers on faces: links to each face's 20 closest look-alikes, two faces of one photo only if clearly
+    the same person. Returns (labels, idx, sim): what each face was linked to is needed later."""
+    idx, sim = knn(E, 20, log, min_sim=thr)  # weaker links are ignored by the grouping anyway
+    # two faces in one photo: linked only if clearly the same person (a mirror, a collage)
+    sim[(photo[idx] == photo[:, None]) & (sim < thr + SAME_PHOTO_MARGIN)] = -2
+    return chinese_whispers(len(E), idx, sim, thr, log=log, keys=keys), idx, sim
+
+
+def look_alikes(E, photo, keys, quality, person, score, thr, min_faces, log=None):
+    """Faces that match a named person one by one (person: who, -1 for nobody; score: how well), but whose own group
+    says they're someone else: a brother or sister nobody named yet. A few faces of two relatives often pass the usual
+    bar; a whole group of one person's faces passes it by far. So the faces are grouped first, and a group only joins a
+    person as a whole: when its typical face matches them GROUP_MARGIN above the bar, as when two groups are joined.
+    (`evaluate` on a library with two very alike relatives, with only one of them named: 27% -> 1% of the forgotten people's
+    faces joined someone else. The price: groups from years when someone looked different more often wait for your
+    answer, 1.8% more of the faces in the year test. A margin of 0.07 gave some of those back, but let three times as many
+    wrong faces in.)
+    Returns a mask of the faces that shouldn't join (they stay a group, and Same person? asks)."""
+    hold = np.zeros(len(E), bool)
+    if len(E) < 2:
+        return hold
+    labels, _, _ = groups_of(E, photo, keys, thr, log)
+    labels = join_groups(E, labels, photo, quality, thr, min_faces, None)
+    o = np.argsort(labels, kind="stable")
+    for m in np.split(o, np.flatnonzero(np.diff(labels[o])) + 1):
+        if len(m) < max(min_faces, 2):
+            continue
+        for p in np.unique(person[m][person[m] >= 0]).tolist():
+            typical = np.median(np.where(person[m] == p, score[m], 0))
+            if typical < thr + GROUP_MARGIN:
+                hold[m[person[m] == p]] = True
+    return hold
+
+
 def _topk(Q, D, k, log=None, msg="Matching faces"):
     """For each row of Q, the k most similar rows of D, best first (GPU if possible)."""
     k = min(k, len(D))
@@ -587,6 +622,14 @@ def recluster(db, threshold=None, min_faces=None, verbose=False, progress=None):
             accept[tough[hit]], p0[tough[hit]], s0[tough[hit]] = True, hp, hs
             if hit.any():
                 log.step(f"{int(hit.sum()):,} more unclear, side-on or small faces matched: clearly closer to that person than to anyone else")
+        # relatives nobody named yet: held back if their own group says they're someone else
+        g = np.nonzero((cur[cand] < 0) & good[cand])[0]
+        if accept[g].any():
+            quality = fd["score"][cand[g]] * np.minimum(fd["px"][cand[g]], 160) * np.where(lowq[cand[g]], 0.01, 1)
+            hold = look_alikes(E[cand[g]], photo[cand[g]], ids[cand[g]], quality, np.where(accept[g], p0[g], -1), s0[g], thr, st["min_faces"], log)
+            accept[g[hold]] = False
+            if hold.any():
+                log.step(f"{int(hold.sum()):,} faces look like a named person but form a group of their own: left for you to name (Same person? asks)")
         c_cur, c_fit = cur[cand], fit[cand]
         moves = accept & (c_cur >= 0) & (p0 != c_cur) & (s0 >= c_fit + MOVE_MARGIN)
         keep_here = (c_cur >= 0) & ~moves & (c_fit >= thr - UNSURE_MARGIN)
@@ -630,12 +673,8 @@ def recluster(db, threshold=None, min_faces=None, verbose=False, progress=None):
     if len(rest) >= 2:
         log.step(f"Grouping the other {len(rest):,} clear faces "
                  f"({len(cand) - len(assigned) - len(rest):,} small/blurry ones are left ungrouped)")
-        idx, sim = knn(E[rest], 20, log, min_sim=thr)  # weaker links are ignored by the grouping anyway
         pr = photo[rest]
-        # two faces in one photo: linked only if clearly the same person (a mirror, a collage)
-        sim[(pr[idx] == pr[:, None]) & (sim < thr + SAME_PHOTO_MARGIN)] = -2
-        log.step("Found each face's closest look-alikes")
-        labels = chinese_whispers(len(rest), idx, sim, thr, log=log, keys=ids[rest])
+        labels, idx, sim = groups_of(E[rest], pr, ids[rest], thr, log)
         # a group can still collect two faces from one photo through others: a second face stays only
         # if it clearly looks like the group's other face in that photo (a mirror, a photo of a photo)
         strong = (sim >= thr) & (labels[idx] == labels[:, None])

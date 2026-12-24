@@ -555,6 +555,9 @@ Constraints on top of this rule:
 - **Cannot-link, from the photo (soft):** a second face of the same person in one photo needs a similarity of τ + 0.08 to the first.
 - **Hysteresis:** a face that came with a named group moves to another person only if it fits there at least 0.05 better. Faces Whoto
   assigned itself get no such protection: they are matched from scratch at every update.
+- **Group check:** the faces about to join are first clustered as in Step 2. A group joins *p* only if its median best similarity to *p* is at
+  least τ + 0.10. Otherwise it stays a group of its own, and **Same person?** asks. Single faces of two siblings often pass τ; a whole group of
+  one person's faces passes it by far.
 - **Ageing:** similarity falls as the years between two photos grow. A clear face that misses the rule can still join *p* if its mean
   similarity to their 2 closest confirmed faces from within 2 years is at least 0.45, and 0.1 above its best match with anyone else.
 - **Hard faces:** an unclear, side-on or small face can join from 0.42 (the mean similarity to their 2 closest confirmed faces), if that is
@@ -622,16 +625,15 @@ Results on the author's library, for the 33 people with 10 or more confirmed fac
 
 | Test | Seeds | Faces | Right person | Wrong person | Unplaced | Right, average per person |
 |---|---|---|---|---|---|---|
-| `random` | 0 | 5,261 | 99.20% | 0.04% | 0.76% | 89% |
-| `day` | 0, 1 | 10,689 | 98.40% | 0.06% | 1.54% | 82% |
-| `year` | 0, 1 | 4,197 | 95.00% | 0.12% | 4.88% | 79% |
-| `unknown` | 0, 1, 2 | 35,176 | - | **26.87%** | 73.13% | - |
+| `day` | 0 | 5,165 | 98.37% | 0.02% | 1.61% | 80% |
+| `year` | 0, 1 | 4,197 | 92.97% | 0.02% | 7.01% | 75% |
+| `unknown` | 0, 1, 2 | 35,176 | - | 1.19% | 98.81% | - |
 
-- **Once everyone has a name, mistakes are rare.** Faces left out are the usual failure: in `year`, 20% of unclear faces and 13% of
-  side-on faces weren't placed, against 3% of clear ones facing the camera.
-- **A person without a name can be taken for a relative who has one.** This is the biggest weakness. Two of the people with the most photos look
-  so alike that a typical face of one scores 0.55 against the other, above the bar. With only one of them named, many of the
-  other's faces join them. The average per person is 5%. So name relatives who look alike early on.
+- **Once everyone has a name, mistakes are rare.** Faces left out are the usual failure: in `year`, 25% of unclear faces and 14% of
+  side-on faces weren't placed, against 5% of clear ones facing the camera.
+- **Relatives who look alike are kept apart.** Two of the people with the most photos look so alike that a typical face of one scores
+  0.55 against the other, above the bar. Before faces were checked as a group (Step 1), naming only one of them pulled in many
+  of the other's faces, and `unknown` gave 27% wrong. The price is in `year`: 2% more of the faces wait for an answer to **Same person?**.
 - **People with few confirmed faces do worse.** Three people have 80% of the confirmed faces, so the average per person is well below the total.
 - **Joining clusters matters most when nobody has a name yet.** It nearly quadruples the recall of `fresh`, and precision stays the same:
 

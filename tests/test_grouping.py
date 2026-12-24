@@ -191,3 +191,31 @@ def test_hard_faces_join_at_a_lower_bar_if_nobody_else_is_close(tmp_path, score,
     db.close()
     assert (r[0] == who[0]) == joins
     assert not joins or r[1] == 1, "added by Whoto: not trusted"
+
+
+# ---- relatives who look alike --------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("alike, joins", [(0.56, False), (0.75, True)])
+def test_an_unnamed_look_alike_is_not_pulled_into_a_named_person(tmp_path, alike, joins):
+    """Every face of the unnamed group is over the usual bar with the named person (0.56 > 0.5). It only joins if the group
+    as a whole clearly matches."""
+    db_path, faces = make_library(tmp_path, people=2, faces_each=10)
+    db = whoto.open_db(db_path)
+    a, b = np.linalg.qr(np.random.default_rng(5).normal(size=(512, 2)))[0].T
+    rng = np.random.default_rng(6)
+    for p, mid in ((0, a), (1, alike * a + np.sqrt(1 - alike ** 2) * b)):
+        for f in faces[p]:
+            v = mid + rng.normal(scale=0.003, size=512)
+            db.execute("UPDATE face_blobs SET emb=? WHERE id=?", ((v / np.linalg.norm(v)).astype(np.float16).tobytes(), f))
+    named = db.execute("SELECT person_id FROM faces WHERE id=?", (faces[0][0],)).fetchone()[0]
+    db.execute("UPDATE persons SET name='Ann', locked=1 WHERE id=?", (named,))
+    db.execute("UPDATE faces SET pinned=1 WHERE person_id=?", (named,))
+    db.commit()
+    whoto.drop_face_cache(db)
+    whoto.recluster(db)
+    got = {r[0] for r in db.execute(f"SELECT person_id FROM faces WHERE id IN ({','.join(map(str, faces[1]))})")}
+    assert len(got) == 1 and None not in got, "one group either way"
+    assert (got == {named}) == joins
+    if not joins:
+        assert (min(named, *got), max(named, *got)) in {tuple(sorted(x[:2])) for x in whoto.find_suggestions(db)}, "Same person? asks"
+    db.close()
