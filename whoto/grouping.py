@@ -175,6 +175,85 @@ def chinese_whispers(n, idx, sim, threshold, iters=30, seed=7, log=None, keys=No
     return np.array(labels)
 
 
+# Chinese whispers only sees each face's closest look-alikes, so someone in thousands of photos ends up in many
+# groups (their own near-copies are always closest). Whole groups are easier to compare than single faces: two groups
+# are joined when their typical best match (group_similarity) is this much above the usual bar. (`evaluate --tests
+# fresh` on a library of 169,000 faces: recall 22% -> 82%, precision 99.7% as before, also for people with few
+# photos. A margin of 0.05 joined a little more; this is the stricter one, because groups of strangers can't be checked.)
+GROUP_MARGIN = 0.10
+GROUP_SHARED = 0.05  # not joined if they're both in more than this share of the smaller group's photos: two people
+
+
+def join_groups(E, labels, photo, quality, thr, min_faces=3, log=None, per=60, near=15, rounds=20):
+    """Join groups of at least min_faces faces that are the same person. In each round every group is joined with at
+    most one other, the likeliest first, and the joined groups are compared again. quality: which faces speak for a
+    group (the `per` best). Returns the new labels."""
+    labels = np.array(labels)
+    bar = thr + GROUP_MARGIN
+    o = np.lexsort((-quality, labels))
+    if not len(o):
+        return labels
+    mem = {int(labels[c[0]]): c for c in np.split(o, np.flatnonzero(np.diff(labels[o])) + 1) if len(c) >= max(min_faces, 2)}
+    photos = {g: set(photo[c].tolist()) for g, c in mem.items()}
+    ver, known, before = dict.fromkeys(mem, 0), {}, len(mem)  # known: scores of pairs that didn't change since
+    for _ in range(rounds):
+        gs = list(mem)
+        if len(gs) < 2:
+            break
+        C = np.stack([E[mem[g][:per]].mean(0) for g in gs])
+        C /= np.maximum(np.linalg.norm(C, axis=1, keepdims=True), 1e-9)
+        idx, sim = knn(C, near, min_sim=bar - 0.1)  # only look closely at each group's nearest groups
+        pairs = {}
+        for i, j in zip(*(x.tolist() for x in np.nonzero(sim > -1))):
+            a, b = sorted((gs[i], gs[int(idx[i, j])]))
+            key = (a, b, ver[a], ver[b])
+            if key not in known:
+                shared = len(photos[a] & photos[b])
+                known[key] = (-1.0 if shared > GROUP_SHARED * min(len(photos[a]), len(photos[b]))
+                              else group_similarity(E[mem[a][:per]], E[mem[b][:per]]))
+            if known[key] >= bar:
+                pairs[(a, b)] = known[key]
+        used = set()
+        for (a, b), _s in sorted(pairs.items(), key=lambda kv: (-kv[1], kv[0])):
+            if a in used or b in used:
+                continue
+            used.update((a, b))
+            if len(mem[a]) < len(mem[b]):
+                a, b = b, a
+            c = np.concatenate([mem[a], mem.pop(b)])
+            mem[a] = c[np.argsort(-quality[c], kind="stable")]
+            photos[a] |= photos.pop(b)
+            ver[a] += 1
+        if not used:
+            break
+    was = labels.copy()
+    for g, c in mem.items():
+        labels[c] = g
+    # as within a group: a second face from one photo stays only if it clearly looks like the first
+    # (the first: the one from the part that gave the group its name, the biggest)
+    moved = np.nonzero(labels != was)[0]
+    at = {}
+    touched = np.unique(labels[moved])
+    for i in np.nonzero(np.isin(labels, touched))[0].tolist():
+        at.setdefault((int(labels[i]), int(photo[i])), []).append(i)
+    alone = 0
+    for (g, _p), fs in at.items():
+        if len(fs) < 2:
+            continue
+        fs.sort(key=lambda i: (was[i] != g, -quality[i]))
+        kept = [i for i in fs if was[i] == was[fs[0]]]  # these were in one group already
+        for i in fs[len(kept):]:
+            if float((E[kept] @ E[i]).max()) >= thr + SAME_PHOTO_MARGIN:
+                kept.append(i)
+            else:
+                labels[i] = -1 - i
+                alone += 1
+    if log and len(mem) < before:
+        log.step(f"Joined groups that are the same person: {before:,} -> {len(mem):,}"
+                 + (f" ({alone:,} faces left out: that person was already in the photo)" if alone else ""))
+    return labels
+
+
 def _topk(Q, D, k, log=None, msg="Matching faces"):
     """For each row of Q, the k most similar rows of D, best first (GPU if possible)."""
     k = min(k, len(D))
@@ -550,6 +629,9 @@ def recluster(db, threshold=None, min_faces=None, verbose=False, progress=None):
         if dup.any():
             labels = np.where(dup, -1 - np.arange(len(rest)), labels)  # each removed face alone
             log.step(f"{int(dup.sum()):,} look-alikes left out of a group that already had that person in the same photo")
+        # someone in many photos comes out as several groups: join those
+        quality = fd["score"][rest] * np.minimum(fd["px"][rest], 160) * np.where(lowq[rest], 0.01, 1)  # unclear faces last
+        labels = join_groups(E[rest], labels, pr, quality, thr, st["min_faces"], log)
         # an unsure face of a named person moves to the group it landed in only if that group is
         # mostly other people's faces (at least min_faces of them); otherwise it goes back home
         home = np.where(np.isin(rest, unsure_faces), cur[rest], -1)

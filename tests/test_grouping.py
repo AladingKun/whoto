@@ -126,3 +126,37 @@ def test_recluster_reports_progress(tmp_path):
     whoto.recluster(db, progress=steps.append)
     db.close()
     assert steps and any("Loading faces" in s for s in steps)
+
+
+# ---- joining groups ----------------------------------------------------------------------------------------
+
+def _two_groups(cos, n=20):
+    """Two tight groups of n faces whose middles are `cos` alike. -> (embeddings, labels)"""
+    rng = np.random.default_rng(1)
+    a, b = np.linalg.qr(rng.normal(size=(512, 2)))[0].T
+    E = np.concatenate([np.tile(a, (n, 1)), np.tile(cos * a + np.sqrt(1 - cos ** 2) * b, (n, 1))]) + rng.normal(scale=0.01, size=(2 * n, 512))
+    return (E / np.linalg.norm(E, axis=1, keepdims=True)).astype(np.float32), np.repeat([5, 9], n)
+
+
+def test_groups_of_the_same_person_are_joined():
+    E, lab = _two_groups(0.8)
+    out = whoto.join_groups(E, lab, np.arange(40), np.ones(40), 0.5)
+    assert len(set(out.tolist())) == 1
+    assert lab.tolist() == [5] * 20 + [9] * 20, "the labels passed in aren't changed"
+
+
+def test_groups_that_only_look_a_bit_alike_stay_apart():
+    E, lab = _two_groups(0.55)  # above the bar for two faces, not for two groups
+    assert whoto.join_groups(E, lab, np.arange(40), np.ones(40), 0.5).tolist() == lab.tolist()
+
+
+def test_groups_seen_together_in_photos_stay_apart():
+    """Twins: side by side in photos, so two people however alike."""
+    E, lab = _two_groups(0.8)
+    photo = np.r_[np.arange(20), np.arange(20)]
+    assert whoto.join_groups(E, lab, photo, np.ones(40), 0.5).tolist() == lab.tolist()
+
+
+def test_groups_too_small_to_be_a_person_are_not_joined():
+    E, lab = _two_groups(0.8, n=2)
+    assert whoto.join_groups(E, lab, np.arange(4), np.ones(4), 0.5).tolist() == lab.tolist()

@@ -192,6 +192,9 @@ flowchart LR
     Q -- no --> D["Done: each group<br/>is one person"]
 ```
 
+Someone in thousands of photos still comes out as several groups, so Whoto then compares **whole groups** and joins those that are clearly
+the same person. Groups often seen side by side in photos are never joined: they're two people.
+
 A group with **3 or more faces** becomes a person on the People page. Smaller groups, and faces that are **small (under 40 pixels)
 or unclear (score under 0.65)**, go to **Unsorted faces**, where you can sort them by hand.
 
@@ -569,6 +572,11 @@ This repeats until nothing changes, or for 30 rounds. The number of clusters is 
 order; here the order comes from the face ids, so results are repeatable and a few new faces don't reshuffle the other groups.
 Clusters of 3 or more faces become people, and the rest stay unsorted.
 
+**Joining clusters.** Each face only sees its 20 nearest neighbours, and for someone in thousands of photos those are near-copies of the same
+moment. So Chinese whispers alone splits people with many photos into many clusters. A second pass compares whole clusters with *S(A, B)*, the measure
+defined in the next part, and joins two when it is at least τ + 0.10. Each round joins a cluster with at most one other, likeliest first, and
+compares the joined ones again, until nothing changes. Two clusters that share more than 5% of the smaller one's photos are never joined.
+
 ### Asking the user
 
 **Same person?** picks the pairs of groups worth a question. Two groups *A* and *B* (up to 60 of the clearest faces each) are compared by
@@ -620,8 +628,14 @@ Results on the author's library, for the 33 people with 10 or more confirmed fac
 - **Mistakes are rare; faces left out are the usual failure.** In `year`, 17% of unclear faces and 14% of side-on faces weren't placed,
   against 2% of clear ones facing the camera.
 - **People with few confirmed faces do worse.** Three people have 80% of the confirmed faces, so the average per person is well below the total.
-- **Clustering alone splits people up.** `fresh` has a precision of 99.7% but a recall of 22%: a person is split into 4 groups (median), and
-  one into 84. Names and **Same person?** answers are what bring the groups together.
+- **Joining clusters matters most when nobody has a name yet.** It nearly quadruples the recall of `fresh`, and precision stays the same:
+
+  | `fresh` | Precision | Recall | F1 | Groups per person (median, most) |
+  |---|---|---|---|---|
+  | Chinese whispers alone | 99.74% | 22.33% | 36.49% | 4, 84 |
+  | With clusters joined | 99.75% | 82.47% | 90.29% | 2, 23 |
+
+  The margin of 0.10 was chosen on this same library.
 
 To compare two versions of the code, or two thresholds, run both with the same `--seed`: the same faces are hidden.
 
@@ -728,7 +742,7 @@ pip install -r requirements-dev.txt   # once
 python -m pytest
 ```
 
-They build small made-up libraries in a temporary folder, so your own library is never touched. They check scanning, grouping, the family rules,
+They build small made-up libraries in a temporary folder, so your own library is never touched. They check scanning, grouping, `evaluate`, the family rules,
 security checks, backups, export, and that every page loads in every language. With [Node.js](https://nodejs.org) installed they
 also check the JavaScript on every page.
 
