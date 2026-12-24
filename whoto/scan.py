@@ -28,6 +28,27 @@ def drop_face_cache(db):
     dbfile.with_name(dbfile.stem + ".faces.npz").unlink(missing_ok=True)
 
 
+def _gone_photos(known, files, roots, unread):
+    """Ids of the photos in the library (known: {path: (mtime, size, id)}) that were deleted from disk: inside the
+    scanned folders, but not among `files`. One in a folder that couldn't be read (unread) isn't known to be
+    deleted, so it stays, with its names; a later scan that can read the folder decides."""
+    seen = {p for p, _, _ in files}
+    if unread:
+        print(f"Couldn't read {len(unread):,} folders or files (their photos stay in the library): "
+              + ", ".join(unread[:3]) + (" ..." if len(unread) > 3 else ""), flush=True)
+    bad, inside = set(unread), tuple(os.path.join(r, "") for r in roots)
+
+    def unsure(p):  # the photo itself, or any folder it's in, couldn't be read
+        while p not in bad:
+            up = os.path.dirname(p)
+            if up == p:
+                return False
+            p = up
+        return True
+    return [pid for p, (_, _, pid) in known.items()
+            if p not in seen and p.startswith(inside) and not (bad and unsure(p))]
+
+
 def scan_folders(db, roots, models_dir, workers=None, det_size=640, provider="auto", progress=None, stop=None,
                  full=False, finder=None):
     """Find new or changed photos under `roots` and the faces in them (the scan without grouping).
@@ -39,11 +60,10 @@ def scan_folders(db, roots, models_dir, workers=None, det_size=640, provider="au
     stop = stop or (lambda: False)
     workers = workers or min(32, os.cpu_count() or 4)
     progress("Listing photos …", 0, 0)
-    files = skip_left_out(db, list_images(roots, workers))
+    unread = []
+    files = skip_left_out(db, list_images(roots, workers, unread))
     known = {r["path"]: (r["mtime"], r["size"], r["id"]) for r in db.execute("SELECT id, path, mtime, size FROM photos")}
-    seen = {p for p, _, _ in files}
-    gone = [pid for p, (_, _, pid) in known.items()
-            if p not in seen and any(p.startswith(os.path.join(r, "")) for r in roots)]
+    gone = _gone_photos(known, files, roots, unread)
     if gone:  # deleted from disk (only inside the scanned folders)
         bump_faces_version(db, photos=True)
         db.executemany("DELETE FROM photos WHERE id=?", [(g,) for g in gone])
@@ -52,7 +72,7 @@ def scan_folders(db, roots, models_dir, workers=None, det_size=640, provider="au
             if full or (k := known.get(p)) is None or abs(k[0] - m) > 1e-3 or k[1] != s]
     finder = finder or get_finder(db)
     what = "Full rescan" if full else "Scanning photos"
-    nfaces = 0
+    nfaces = kept = 0  # kept: changed photos that can't be read now, left as they were
     if todo:
         progress("Loading the face models …", 0, len(todo))
         # the first scan downloads them (~280 MB): show how far it got
@@ -87,7 +107,9 @@ def scan_folders(db, roots, models_dir, workers=None, det_size=640, provider="au
                 if k:
                     nfaces += _rescan_photo(db, k[2], mtime, size, fut.result(), abs(k[0] - mtime) > 1e-3 or k[1] != size)
                 else:
-                    nfaces += _process_photo(db, path, mtime, size, fut.result())
+                    n = _process_photo(db, path, mtime, size, fut.result())
+                    nfaces += n or 0
+                    kept += n is None
                 done += 1
                 if done % 25 == 0 or not queue:
                     db.commit()
@@ -98,7 +120,7 @@ def scan_folders(db, roots, models_dir, workers=None, det_size=640, provider="au
         todo = todo[:done]
     if not stop():
         add_roots(db, roots)
-    return len(files), len(todo), nfaces, len(gone)
+    return len(files), len(todo) - kept, nfaces, len(gone)
 
 
 def cmd_scan(args):
@@ -112,13 +134,12 @@ def cmd_scan(args):
     workers = args.workers or min(32, os.cpu_count() or 4)
     print(f"Listing photos ({workers} threads) ...", flush=True)
     t0 = time.time()
-    files = skip_left_out(db, list_images(roots, workers))
+    unread = []
+    files = skip_left_out(db, list_images(roots, workers, unread))
     known = {r["path"]: (r["mtime"], r["size"], r["id"]) for r in db.execute("SELECT id, path, mtime, size FROM photos")}
 
     # forget photos that were deleted from disk (only inside the scanned folders)
-    seen = {p for p, _, _ in files}
-    gone = [pid for p, (_, _, pid) in known.items()
-            if p not in seen and any(p.startswith(os.path.join(r, "")) for r in roots)]
+    gone = _gone_photos(known, files, roots, unread)
     if gone:
         bump_faces_version(db, photos=True)
         db.executemany("DELETE FROM photos WHERE id=?", [(g,) for g in gone])
@@ -165,7 +186,7 @@ def cmd_scan(args):
                 nxt = next(it, None)
                 if nxt:
                     queue.append((nxt, pool.submit(analyze_photo, det, rec, nxt[0])))
-                nfaces_total += _process_photo(db, path, mtime, size, fut.result())
+                nfaces_total += _process_photo(db, path, mtime, size, fut.result()) or 0
                 done += 1
                 if done % 25 == 0 or not queue:
                     db.commit()
@@ -331,8 +352,15 @@ def add_face_by_hand(db, phid, box, models_dir, person=None):
 
 
 def _process_photo(db, path, mtime, size, result):
+    """Save what a scan found in a new or changed photo. Returns how many faces, or None if it can't be read now
+    and was left as it was."""
     h, w, taken, err, boxes, scores, embs, thumbs = result
     old = db.execute("SELECT id FROM photos WHERE path=?", (path,)).fetchone()
+    if old and not h and db.execute("SELECT 1 FROM faces WHERE photo_id=?", (old["id"],)).fetchone():
+        # changed, but can't be read now (half copied, locked): keep its faces and names. Its old date and size
+        # stay too, so the next scan tries it again.
+        print(f"\nCouldn't read {path} ({err}): its faces are kept as they were.", flush=True)
+        return None
     if taken is None:
         taken = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(mtime))
 

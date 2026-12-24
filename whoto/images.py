@@ -163,12 +163,13 @@ def face_thumb(img, box, out=128):
 
 
 def _scan_dir(d):
-    subs, found = [], []
+    """(folders in it, photos in it, what couldn't be read)."""
+    subs, found, bad = [], [], []
     try:
         with os.scandir(d) as it:
             ents = list(it)
             if any(e.name in EXPORT_MARKS for e in ents):  # a Whoto export: copies of photos already scanned
-                return [], []
+                return [], [], []
             for e in ents:
                 try:
                     if e.is_dir(follow_symlinks=False):
@@ -177,25 +178,28 @@ def _scan_dir(d):
                     elif os.path.splitext(e.name)[1].lower() in EXTS and not e.name.startswith("._"):
                         found.append(e.path)
                 except OSError:
-                    pass
+                    bad.append(e.path)
     except OSError:
-        pass
-    return subs, found
+        bad.append(d)
+    return subs, found, bad
 
 
 def _stat_many(paths):
-    out = []
+    """([(path, mtime, size)], paths that couldn't be read)."""
+    out, bad = [], []
     for p in paths:
         try:
             st = os.stat(p)
             out.append((p, st.st_mtime, st.st_size))
         except OSError:
-            pass
-    return out
+            bad.append(p)
+    return out, bad
 
 
-def list_images(roots, workers=32):
+def list_images(roots, workers=32, unread=None):
     """All images under `roots` as [(path, mtime, size)], sorted by path.
+    unread: a list that gets the folders and files that couldn't be read (a drive that dropped out, no
+    permission): photos missing from the result because of those aren't known to be deleted.
 
     Folders are read and files checked by many threads at once: on network drives
     and on Windows drives seen from WSL each call is slow, but they run well in parallel."""
@@ -209,13 +213,18 @@ def list_images(roots, workers=32):
                 kind = pending.pop(f)
                 if kind == "dir":
                     ndirs += 1
-                    subs, found = f.result()
+                    subs, found, bad = f.result()
+                    if unread is not None:
+                        unread += bad
                     for s in subs:
                         pending[pool.submit(_scan_dir, s)] = "dir"
                     for i in range(0, len(found), 200):
                         pending[pool.submit(_stat_many, found[i:i + 200])] = "stat"
                 else:
-                    out += f.result()
+                    got, bad = f.result()
+                    out += got
+                    if unread is not None:
+                        unread += bad
             print(f"\r  {ndirs:,} folders, {len(out):,} photos ", end="", flush=True)
     print()
     out.sort()
