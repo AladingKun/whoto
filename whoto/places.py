@@ -203,6 +203,40 @@ def gazetteer(data_dir):
     return _GAZ["v"]
 
 
+# Regions and countries in Chinese (GeoNames' list of towns only has other names for the towns)
+_REGIONS_ZH = {
+    "Xinjiang": "新疆", "Yunnan": "云南 雲南", "Heilongjiang": "黑龙江 黑龍江", "Jilin": "吉林", "Liaoning": "辽宁 遼寧", "Inner Mongolia": "内蒙古 內蒙古",
+    "Hebei": "河北", "Shanxi": "山西", "Shaanxi": "陕西 陝西", "Gansu": "甘肃 甘肅", "Qinghai": "青海", "Ningxia": "宁夏 寧夏", "Tibet": "西藏", "Sichuan": "四川",
+    "Guizhou": "贵州 貴州", "Guangxi": "广西 廣西", "Guangdong": "广东 廣東", "Hainan": "海南", "Hunan": "湖南", "Hubei": "湖北", "Henan": "河南", "Shandong": "山东 山東",
+    "Jiangsu": "江苏 江蘇", "Zhejiang": "浙江", "Anhui": "安徽", "Fujian": "福建", "Jiangxi": "江西", "China": "中国 中國", "Hong Kong": "香港", "Macao": "澳门 澳門",
+    "Taiwan": "台湾 台灣 臺灣", "Japan": "日本", "South Korea": "韩国 韓國", "Thailand": "泰国 泰國", "Singapore": "新加坡", "Malaysia": "马来西亚 馬來西亞",
+    "Vietnam": "越南", "Indonesia": "印度尼西亚 印尼", "India": "印度", "Australia": "澳大利亚 澳洲 澳大利亞", "New Zealand": "新西兰 紐西蘭", "United States": "美国 美國",
+    "Canada": "加拿大", "Mexico": "墨西哥", "Brazil": "巴西", "United Kingdom": "英国 英國", "France": "法国 法國", "Germany": "德国 德國", "Italy": "意大利 義大利",
+    "Spain": "西班牙", "Portugal": "葡萄牙", "Switzerland": "瑞士", "Austria": "奥地利 奧地利", "Netherlands": "荷兰 荷蘭", "Belgium": "比利时 比利時", "Greece": "希腊 希臘",
+    "Turkey": "土耳其", "Russia": "俄罗斯 俄羅斯", "Egypt": "埃及", "United Arab Emirates": "阿联酋 阿聯酋"}
+_ALSO = {"United States": ["usa", "united states of america", "america"], "United Kingdom": ["great britain", "britain", "england"]}
+
+
+def other_place_names(names, data_dir):
+    """{place: how else it's written}, for these place names: "Beijing" is also 北京 and Pékin. From the list of towns
+    (nothing is downloaded: without it there are only the regions above)."""
+    out = {n: _REGIONS_ZH.get(n, "").split() + _ALSO.get(n, []) for n in names}
+    z = Path(data_dir) / "cities15000.zip"
+    if not z.exists():
+        return out
+    best = {}
+    with zipfile.ZipFile(z) as f, f.open("cities15000.txt") as lines:
+        for raw in lines:
+            c = raw.decode("utf-8").split("\t")
+            if len(c) > 14 and c[1] in out:  # towns with the same name: the biggest
+                n = int(c[14] or 0)
+                if n >= best.get(c[1], (-1,))[0]:
+                    best[c[1]] = (n, c[3])
+    for name, (_, others) in best.items():
+        out[name] += others.split(",")
+    return out
+
+
 def place_names(points, data_dir):
     """The closest town to each (lat, lon), worked out on this computer."""
     gz = gazetteer(data_dir)

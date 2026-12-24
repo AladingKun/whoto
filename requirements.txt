@@ -5,3 +5,4 @@ pillow
 pillow-heif        # iPhone .HEIC photos
 flask
 onnx               # lets re-grouping use the GPU (optional: without it the CPU is used)
+tokenizers<1       # searching by what's in the photo (optional: without it, search still finds names, places and dates)

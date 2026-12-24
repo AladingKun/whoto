@@ -244,6 +244,8 @@ def register(app, S):
                        "then once a day. Their faces are sorted at the next Update groups.",
                        seg("autoscan", "off" if (db().execute("SELECT v FROM meta WHERE k='autoscan'").fetchone() or [""])[0] == "off" else "on",
                            (("on", "Look every day"), ("off", "Only when I press Scan"))))
+                + card("eye", "Search by what’s in the photo", "Finds photos by what they show, like “beach at sunset”, from the search box at the top. "
+                       "It all happens on this computer.", S.look_box(db()))
                 + card("map", "Map", "The map on Places and on each photo’s page.",
                        seg("map", "offline" if map_offline(db()) else "online", (("online", "Online (OpenStreetMap)"), ("offline", "Offline only")))
                        + '<div class="setopts"><div><b>Online</b> <span class="muted">Detailed map pictures from OpenStreetMap over the internet. '

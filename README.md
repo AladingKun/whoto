@@ -18,6 +18,7 @@ The difference: **everything runs on your own computer.** Your photos and face d
 - **People:** everyone found in your photos, ready to name, merge, hide or clean up. A **To do** list walks you through it.
 - **Photos, Calendar, Places:** browse every photo by date, on a calendar, or on a map.
 - **Photos together:** find photos that two or more people are both in.
+- **Search:** write what you're looking for, like “Anna and Ben in Beijing in 2019” or “beach at sunset”.
 - **Family:** set a few relations and Whoto draws the family tree, working out the rest.
 - **Also:** duplicate photo finder, export to folders, automatic backups, and **Undo** for almost everything.
 - In English, 简体中文 (Simplified Chinese), 繁體中文 (Traditional Chinese), Español, Français, Deutsch, Português, 日本語 or 한국어; light or dark.
@@ -351,6 +352,14 @@ Click a section to open it.
   **Just them** shows only photos with no one else in them.
 - **The search box at the top** finds people, dates and places: a year (`2015`), a month (`March 2015`, `2015-03`, `2015年3月`),
   a day (`2015-03-09`), or part of a place's name (`beij`).
+- **Search with a sentence:** type it in the same box and press **Enter**, for example `Anna and Ben in Beijing in 2019` or `张三2015年以后在北京的照片`.
+  - It finds the **names** you gave, **places** (also by their names in other languages: 北京, Pékin) and **dates**: a year, month or day, `2015-2019`,
+    `before 2015`, `since 2015`, `last year`, `in March`. **Only** or **just** leaves out photos with anyone else. All of it has to fit.
+  - The page shows how each part was understood. Only photos with a location can be found by place.
+- **Search by what's in the photo:** `beach at sunset`, `birthday cake`, or together with the rest: `Anna on a bike in 2019`. The photos that fit best come first.
+  - Turn it on once, on the Search page or in **Settings**. It downloads a model (about 500 MB with a graphics card, 410 MB without), then looks
+    at every photo in the background. **Stop** keeps what's done. New photos are added after each scan.
+  - It needs the `tokenizers` package: if you installed Whoto before this feature, run `pip install -r requirements.txt` again in the Whoto folder.
 - **Show: All photos · With people · With people you named** (on Places and day pages) leaves out photos without people.
 
 </details>
@@ -471,13 +480,15 @@ Everything is kept in the Whoto folder (the one holding `Start Whoto.bat`), so m
 |---|---|
 | `library.db` | All faces, names and answers, in one SQLite file |
 | `library.faces.npz` | A copy of the face numbers, for speed (rebuilt if deleted) |
+| `library.look.db` | What each photo shows, as numbers, if you turned that search on (made again if deleted) |
 | `backups/` | Automatic backups (about 1 GB each for 80,000 photos) |
 | `models/` | The face models |
 | `places/` | The list of towns, for place names, and the offline map |
 | `cache/` | Thumbnails |
 
 Use `--db path\to\other.db` to keep separate libraries. Your photos are never modified, moved or uploaded.
-The only things Whoto fetches from the internet are the face models and the list of towns (once each), and the map pictures on Places.
+The only things Whoto fetches from the internet are the face models and the list of towns (once each), the search model if you turn on searching
+by what's in the photo (once), and the map pictures on Places.
 
 ---
 
@@ -594,6 +605,20 @@ S(A,B) = \tfrac{1}{2}\Big( \underset{a \in A}{\mathrm{median}} \max_{b \in B} s_
 A pair is asked about from τ − 0.10, or τ − 0.15 if one of them has a name. Groups often seen in the same photo are left out: they are two people.
 Each answer becomes a merge or a cannot-link constraint.
 
+### Searching
+
+A search is read in two parts. **Names, places and dates** are found with plain rules (`search.py`): the names in the library, place names with their
+other spellings from GeoNames, and date patterns in the languages of the pages. They filter the photos exactly.
+
+**What's left** goes to SigLIP 2 [5] (ViT-B/16, 224 pixels, frozen), an encoder for pictures and one for text that share a space. A photo *I* and a text *q* are
+compared by cosine similarity, and the filtered photos are ranked by it:
+
+```math
+\mathrm{score}(I, q) = \frac{g(I)^\top h(q)}{\lVert g(I) \rVert_2 \, \lVert h(q) \rVert_2}
+```
+
+There is no threshold: the score orders the photos, it doesn't decide which ones fit. The quality of this ranking hasn't been measured on a real library yet.
+
 ### What was measured
 
 These are the experiments behind the design choices, on the author's own library (about 77,000 photos and 169,000 faces, some 35,000 of
@@ -670,6 +695,8 @@ python -m whoto evaluate --names --json results.json        # who was mixed up w
 3. Z. Zhu et al. *WebFace260M: A Benchmark Unveiling the Power of Million-Scale Deep Face Recognition.* 2021. [arXiv:2103.04098](https://arxiv.org/abs/2103.04098)
 4. C. Biemann. *Chinese Whispers: an Efficient Graph Clustering Algorithm and its Application to Natural Language Processing Problems.* TextGraphs, 2006. [ACL Anthology W06-3812](https://aclanthology.org/W06-3812/)
 
+5. M. Tschannen et al. *SigLIP 2: Multilingual Vision-Language Encoders with Improved Semantic Understanding, Localization, and Dense Features.* 2025. [arXiv:2502.14786](https://arxiv.org/abs/2502.14786)
+
 ---
 
 ## How the code is organised
@@ -694,6 +721,8 @@ whoto/
 ├── places.py       where photos were taken
 ├── stats.py        library statistics
 ├── evaluate.py     testing how well grouping works, on confirmed faces
+├── search.py       understanding a search: names, places and dates in a sentence
+├── look.py         searching by what a photo shows (SigLIP 2)
 └── web/            the pages in the browser
     ├── app.py      makes the web app and adds each part below
     ├── shared.py   what the pages share: library connection, page layout, photo grids, background jobs
@@ -702,6 +731,7 @@ whoto/
     ├── actions.py  the buttons: name, merge, hide, confirm, move or delete faces, Undo
     ├── photos.py   Photos, a photo's page, thumbnails and face pictures
     ├── browse.py   Photos together, Calendar, Places, search
+    ├── find.py     the Search page
     ├── family.py   Family tree and relations
     ├── todo.py     To do, Strangers, Unsorted, Duplicate photos
     ├── settings.py Settings, Folders and scanning, Backups, Export
@@ -749,7 +779,7 @@ pip install -r requirements-dev.txt   # once
 python -m pytest
 ```
 
-They build small made-up libraries in a temporary folder, so your own library is never touched. They check scanning, grouping, `evaluate`, the family rules,
+They build small made-up libraries in a temporary folder, so your own library is never touched. They check scanning, grouping, searching, `evaluate`, the family rules,
 security checks, backups, export, and that every page loads in every language. With [Node.js](https://nodejs.org) installed they
 also check the JavaScript on every page.
 
@@ -760,5 +790,7 @@ also check the JavaScript on every page.
 - **Face models:** [InsightFace](https://github.com/deepinsight/insightface) `buffalo_l` (SCRFD and ArcFace), downloaded from InsightFace
   on first use. They are licensed for **non-commercial use only**, so Whoto is a free, personal tool. The Accurate finder is a build of
   SCRFD-34G hosted by the [Immich](https://immich.app) project.
+- **Search model:** [SigLIP 2](https://huggingface.co/google/siglip2-base-patch16-224) by Google (Apache 2.0), in the ONNX version by the
+  [ONNX Community](https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX), downloaded if you turn on searching by what's in the photo.
 - **Place names:** [GeoNames](https://www.geonames.org) (CC BY 4.0).
 - **Maps:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, drawn with [Leaflet](https://leafletjs.com).

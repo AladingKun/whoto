@@ -60,6 +60,14 @@ addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('.whoin').for
  t.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!t.value&&ids.length)whoGo(p,ids.slice(0,-1))})})});
 const SVG_CAL='<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
 const SVG_PIN='<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>';
+// ---- Search by what's in the photo: turning it on, and how far it got
+async function lookStart(b){b.disabled=true;await apiq('/api/look/start',{});location.reload()}
+async function lookStop(b){b.disabled=true;await apiq('/api/look/stop',{})}
+async function lookPoll(){const box=document.querySelector('[data-look=running]');if(!box)return;let j;try{j=await (await fetch('/api/look/status')).json()}catch(e){return}
+ if(j.state!=='running'){location.reload();return}
+ box.querySelector('.lookt').textContent=j.text;box.querySelector('.lookbar i').style.width=(j.total?100*j.done/j.total:0).toFixed(1)+'%';setTimeout(lookPoll,1500)}
+addEventListener('DOMContentLoaded',lookPoll);
+const SVG_FIND='<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>';
 async function findMore(q){try{return await (await fetch('/api/search?q='+encodeURIComponent(q))).json()}catch(e){return []}}
 // Jump to a year: on this page just scroll there, otherwise open its page (which lands on it)
 function jumpTo(sel){const h=sel.value.split('#')[1],el=h&&document.getElementById(h);
@@ -408,9 +416,10 @@ function acAttach(inp,o){const box=document.createElement('div');box.className='
    .sort((a,b)=>a[0]-b[0]||b[1].n-a[1].n).slice(0,q?(o.extra?8:12):8).map(x=>x[1]);
   if(o.extra&&raw){const ex=await o.extra(raw);if(my!==seq||document.activeElement!==inp)return;
    if(ex.length&&items.length&&acRank(items[0].name,q)>1)items=ex.concat(items);else items=items.concat(ex)}
+  if(o.extra&&raw)items.push({search:true,url:'/search?q='+encodeURIComponent(raw),q:raw});
   if(o.allowNew&&raw&&!all.some(p=>p.name.toLowerCase()===q))items.push({new:true,name:raw});
   hi=items.length&&q?0:-1;
-  box.innerHTML=items.map((p,i)=>p.url?`<div class="aci ext" data-i="${i}"><span class="acx">${p.kind==='place'?SVG_PIN:SVG_CAL}</span>`+
+  box.innerHTML=items.map((p,i)=>p.search?`<div class="aci ext" data-i="${i}"><span class="acx">${SVG_FIND}</span><span class="acn"><span>Search photos for</span> <b class="notr">${esc(p.q)}</b></span></div>`:p.url?`<div class="aci ext" data-i="${i}"><span class="acx">${p.kind==='place'?SVG_PIN:SVG_CAL}</span>`+
    `<span class="acn">${esc(p.label)}</span><span class="acc">${p.n.toLocaleString()} photo${p.n>1?'s':''}</span></div>`:p.new?`<div class="aci new" data-i="${i}"><span class="acn">＋ New person “${esc(p.name)}”</span></div>`:
    `<div class="aci" data-i="${i}"><img src="/face/${p.cover}.jpg" alt=""><span class="acn">${acMark(p.name,q)}</span>`+
    `<span class="acc">${p.n.toLocaleString()} photo${p.n>1?'s':''}${p.hidden?' · hidden':''}</span></div>`).join('')
