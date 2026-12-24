@@ -17,14 +17,14 @@ The parts, in the order they build on each other:
   db        the library database             scan      scanning folders
   paths     photo folders, WSL/Windows       export    a folder per person
   backups   copies of the library            places    where photos were taken
-  stats     library statistics               web       the pages (web/app.py)
-  cli       the command line
+  stats     library statistics               evaluate  testing how well grouping works
+  web       the pages (web/app.py)           cli       the command line
 """
 from importlib import import_module as _import
 
 # Everything is also reachable as whoto.<name> (whoto.recluster, whoto.open_db ...), as it was when Whoto was
 # one file, for the tests and for scripts. Modules that depend on others come later.
 for _m in ("common", "models", "images", "db", "paths", "backups", "family", "grouping", "copies", "scan",
-           "export", "places", "stats", "web.app", "cli"):
+           "export", "places", "stats", "evaluate", "web.app", "cli"):
     globals().update({k: v for k, v in vars(_import("." + _m, __name__)).items() if not k.startswith("__")})
 del _m, _import

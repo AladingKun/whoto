@@ -595,6 +595,42 @@ them confirmed by hand):
 | Is the bordered second look needed? | Crops where a face fills 75% of the photo | Found 13% of the time without it, 100% with it |
 | SCRFD-34G or 10G? | 597 photos | 34G found 6% more faces; both found 99.7% of the confirmed ones |
 
+### Evaluation
+
+`python -m whoto evaluate` measures the grouping on any library with confirmed faces. It takes the names of some confirmed faces away,
+updates the groups, and counts how many come back. It works on a temporary copy without names, file paths or pictures, and only reads the library.
+
+| Test | What loses its name |
+|---|---|
+| `random` | 15% of each person's confirmed faces. The easiest: photos taken seconds apart may keep theirs |
+| `day` | Every face of a person from 15% of the days they were photographed |
+| `year` | Every face of a person from one whole year |
+| `unknown` | 10% of the people, altogether: do their faces stay out of the other named people? |
+| `fresh` | Everyone: clustering alone, scored with BCubed precision and recall |
+
+Results on the author's library, for the 33 people with 10 or more confirmed faces (`fresh` scores all 35,399 confirmed faces):
+
+| Test | Seeds | Faces | Right person | Wrong person | Unplaced | Right, average per person |
+|---|---|---|---|---|---|---|
+| `random` | 0 | 5,261 | 99.11% | 0.11% | 0.78% | 90% |
+| `day` | 0, 1 | 10,452 | 98.44% | 0.07% | 1.49% | 83% |
+| `year` | 0, 1 | 4,677 | 95.17% | 0.04% | 4.79% | 80% |
+| `unknown` | 0, 1 | 1,060 | - | 0.09% | 99.91% | - |
+
+- **Mistakes are rare; faces left out are the usual failure.** In `year`, 17% of unclear faces and 14% of side-on faces weren't placed,
+  against 2% of clear ones facing the camera.
+- **People with few confirmed faces do worse.** Three people have 80% of the confirmed faces, so the average per person is well below the total.
+- **Clustering alone splits people up.** `fresh` has a precision of 99.7% but a recall of 22%: a person is split into 4 groups (median), and
+  one into 84. Names and **Same person?** answers are what bring the groups together.
+
+To compare two versions of the code, or two thresholds, run both with the same `--seed`: the same faces are hidden.
+
+```bash
+python -m whoto evaluate                                    # every test, 3 runs each
+python -m whoto evaluate --tests year --threshold 0.45      # try another threshold
+python -m whoto evaluate --names --json results.json        # who was mixed up with whom; save the numbers
+```
+
 ### Limits
 
 - **One private library.** The numbers come from one person's photos, and the design choices were made on the same library. They aren't a
@@ -622,7 +658,7 @@ Whoto is a Python package, `whoto/`, started with `python -m whoto`. Each file i
 ```
 whoto/
 ├── __main__.py     python -m whoto (runs cli.py)
-├── cli.py          the commands: scan, serve, export, backup, cluster, reset, stats
+├── cli.py          the commands: scan, serve, export, backup, cluster, reset, stats, evaluate
 ├── common.py       settings and paths every part shares
 ├── models.py       the face models: finder (SCRFD) and reader (ArcFace)
 ├── images.py       opening photos, small face pictures
@@ -636,6 +672,7 @@ whoto/
 ├── export.py       a folder per person
 ├── places.py       where photos were taken
 ├── stats.py        library statistics
+├── evaluate.py     testing how well grouping works, on confirmed faces
 └── web/            the pages in the browser
     ├── app.py      makes the web app and adds each part below
     ├── shared.py   what the pages share: library connection, page layout, photo grids, background jobs

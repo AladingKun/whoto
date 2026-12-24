@@ -4,6 +4,7 @@ import argparse
 
 from .backups import cmd_backup
 from .common import APP_DIR, DEFAULTS
+from .evaluate import cmd_evaluate, TESTS
 from .export import cmd_export
 from .grouping import cmd_cluster, cmd_reset
 from .paths import paths_here
@@ -56,8 +57,18 @@ def main():
     t = sub.add_parser("stats", help="show library statistics")
     t.set_defaults(fn=cmd_stats)
 
+    q = sub.add_parser("evaluate", help="test how well grouping works, on the faces you confirmed (your library is only read)")
+    q.add_argument("--tests", default=",".join(TESTS), help="which tests, separated by commas (default: %(default)s)")
+    q.add_argument("--trials", type=int, default=3, help="how many times to run each test, with other faces hidden (default: %(default)s)")
+    q.add_argument("--seed", type=int, default=0, help="the same seed hides the same faces, to compare two versions (default: %(default)s)")
+    q.add_argument("--threshold", type=float, help="try another threshold (default: this library's)")
+    q.add_argument("--min-confirmed", type=int, default=10, help="only test people with this many confirmed faces (default: %(default)s)")
+    q.add_argument("--names", action="store_true", help="also list who was mixed up with whom")
+    q.add_argument("--json", metavar="FILE", help="save the results (numbers only) to this file")
+    q.set_defaults(fn=cmd_evaluate)
+
     args = ap.parse_args()
-    if args.fn is not cmd_backup:  # (restoring a backup converts it at the next start)
+    if args.fn not in (cmd_backup, cmd_evaluate):  # (restoring a backup converts it at the next start; evaluate only reads)
         paths_here(args.db)
     try:
         args.fn(args)
