@@ -15,6 +15,7 @@ from ..images import open_rgb
 from ..paths import reveal_in_folder, shown_path, wsl_form
 from ..places import nice_date, photo_exif
 from ..scan import add_face_by_hand, find_more_faces
+from . import gallery
 from .icons import ic
 
 
@@ -304,8 +305,20 @@ def register(app, S):
             return _cached(_tag("tf", phid, int(r["mtime"])), lambda: t[0])
         def make():
             if not f.exists():
-                f.write_bytes(_jpeg(r["path"], 400))
+                f.write_bytes(_jpeg(r["path"], gallery.USUAL))
             return f.read_bytes()
+
+        def small():  # for the contact sheet: hundreds on one screen
+            from PIL import Image
+            im, buf = Image.open(io.BytesIO(make())), io.BytesIO()
+            im.thumbnail((gallery.SMALL, gallery.SMALL))
+            im.save(buf, "JPEG", quality=80)
+            return buf.getvalue()
+        want = request.args.get("s")
+        if want == "s":
+            return _cached(_tag("ts", phid, int(r["mtime"]), r["size"]), small)
+        if want == "l" and os.path.exists(r["path"]):  # not kept on disk: only for photos shown big (the browser keeps them)
+            return _cached(_tag("tl", phid, int(r["mtime"]), r["size"]), lambda: _jpeg(r["path"], gallery.LARGE))
         return _cached(_tag("t", phid, int(r["mtime"]), r["size"]), make)
 
     recent, rlock = OrderedDict(), threading.Lock()  # the last viewer photos, so going back is instant

@@ -21,6 +21,7 @@ from ..grouping import maybe_faces, person_fit, side_faces, UNSURE_MARGIN
 from ..paths import can_pick_folder, scan_roots, shown_path
 from ..places import ensure_map_files, map_offline, read_locations
 from ..scan import scan_folders, scan_notes
+from . import gallery
 from .icons import ic
 from .langs import I18N_ZH, LANGS, SERVER_EN
 
@@ -30,8 +31,8 @@ _STATIC = Path(__file__).resolve().parent / "static"
 I18N_JS, CSS = ((_STATIC / f).read_text(encoding="utf-8") for f in ("i18n.js", "whoto.css"))
 # the pages' script, put together from its parts. Page.js comes first (what the others use); photo-select.js must hear a click
 # before viewer.js, and face-menu.js closes an open menu before photo-select.js opens one
-JS_PARTS = ("idiomorph.min", "page", "motion", "people-cards", "page-parts", "family", "scroll", "faces", "names", "face-menu", "photo-select", "same-person",
-            "viewer", "pictures", "todo", "add-face", "folders", "strangers", "photo-page", "zoom", "places", "copies", "export", "progress")
+JS_PARTS = ("idiomorph.min", "page", "motion", "people-cards", "page-parts", "family", "gallery", "scroll", "faces", "names", "face-menu", "photo-select", "same-person",
+            "viewer", "pictures", "todo", "add-face", "folders", "strangers", "photo-page", "zoom", "chips", "places", "copies", "export", "progress")
 JS = "\n".join((_STATIC / "js" / f"{f}.js").read_text(encoding="utf-8") for f in JS_PARTS)
 
 
@@ -156,7 +157,9 @@ def build(app, db_path, models_dir):
     def per_arg(kind):
         """How many to show per page: picked in the 'Show N per page' menu, kept in a cookie. Photos and People load as you
         scroll, so they always fetch the same amount at a time."""
-        if kind in ("photos", "people"):
+        if kind == "photos":
+            return gallery.per_view(PER_DEFAULT[kind])
+        if kind == "people":
             return PER_DEFAULT[kind]
         try:
             n = int(request.cookies.get("per_" + kind, ""))
@@ -199,44 +202,7 @@ def build(app, db_path, models_dir):
             phs = [r for r in phs if month_of(r)][::-1] + [r for r in phs if not month_of(r)]  # no (or a broken) date
         return phs, old
 
-    def photo_grid(phs, pg, per, base, old):
-        """One page of photos with a heading for each month, a newest/oldest switch and a
-        'jump to a year' menu. base: the page's URL without sort/page."""
-        rows = phs[(pg - 1) * per: pg * per]
-        sep = "&" if "?" in base else "?"
-        months = {}
-        for r in phs:
-            m = month_of(r)
-            months[m] = months.get(m, 0) + 1
-        out, last, ys = [], None, set()
-        for r in rows:
-            m = month_of(r)
-            if m != last:
-                label = f"{MONTHS[int(m[5:7]) - 1]} {m[:4]}" if m else "No date"
-                y_ = m[:4] if m else "nodate"
-                if y_ not in ys:  # where "Jump to" lands (not the heading itself: it sticks to the top)
-                    out.append(f'<div class="yanchor" id="y{y_}"></div>')
-                ys.add(y_)
-                out.append(f'<div class="month">{label} <span class="muted">· {months[m]:,} photo{"s" if months[m] != 1 else ""}</span></div>')
-                last = m
-            out.append(f'<a href="/photo/{r["id"]}" data-view="{r["id"]}" title="{escape(r["taken"] or "No date")}">'
-                       f'<img loading="lazy" src="/thumb/{r["id"]}.jpg"></a>')
-        sbase = base + (f"{sep}sort=old" if old else "")
-        year = lambda r: r["taken"][:4] if month_of(r) else "No date"
-        years = {}  # year -> the page its first photo is on
-        for i, r in enumerate(phs):
-            years.setdefault(year(r), i // per + 1)
-        jump = ""
-        if len(years) > 1:
-            now = year(rows[0]) if rows else None
-            ss = "&" if "?" in sbase else "?"
-            opts = "".join(f'<option value="{sbase}{ss}page={p_}#y{y if y != "No date" else "nodate"}"{" selected" if y == now else ""}>{y}</option>'
-                           for y, p_ in years.items())
-            jump = (f'<select class="jump" data-pg="{pg}" onchange="jumpTo(this)" title="Jump to a year">'
-                    f'<option value="" disabled>Jump to…</option>{opts}</select>')
-        sw = (f'<div class="tabs sortsw"><span class="tlbl">Sort</span><a href="{base}" class="{"" if old else "on"}">Newest first</a>'
-              f'<a href="{base}{sep}sort=old" class="{"on" if old else ""}">Oldest first</a>{jump}</div>')
-        return sw + f'<div class="photos">{"".join(out)}</div>' + pager(pg, len(phs), per, sbase, "photos")
+    photo_grid, photo_cells, view_bar = gallery.make(db, lambda *a: _in(*a), pager, MONTHS, month_of)
 
     def pg_arg():
         try:

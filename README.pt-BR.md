@@ -31,6 +31,7 @@ Um organizador de fotos privado com IA que roda inteiramente no seu computador. 
 | 💬 | **Pesquisar com uma frase** | “Anna e Ben em Pequim em 2019”: nomes, lugares e datas, em vários idiomas |
 | 🌅 | **Pesquisar pelo que há na foto** | “Praia ao pôr do sol”, “bolo de aniversário”. Um modelo de IA no seu computador olha as fotos |
 | 📅 | **Fotos e Calendário** | Todas as fotos por data, um calendário mais escuro onde há mais, e **Neste dia** |
+| 🖼️ | **Seis formas de ver** | Quadrados, fotos inteiras, mosaico, linha do tempo por dia, folha de contatos ou uma foto grande por vez, em qualquer tamanho, e uma apresentação |
 | 🗺️ | **Lugares** | Um mapa de onde suas fotos foram tiradas, também sem internet |
 | 🤝 | **Fotos juntos** | Fotos em que duas ou mais pessoas aparecem, com a primeira e a mais recente |
 | 🌳 | **Família** | Defina algumas relações e o Whoto desenha a árvore e descobre o resto |
@@ -383,6 +384,8 @@ Clique numa seção para abri-la.
 - **Botão direito em uma foto:** abrir, mostrar na pasta, copiar ou ver as fotos do mesmo dia.
 - **O que o Whoto está fazendo** aparece embaixo à direita em todas as páginas, com os rostos encontrados até agora. Clique para ver mais.
 - **Voltar** leva à mesma foto em uma lista longa. Se as animações estiverem desligadas no Windows, o Whoto também não tem.
+- 🖼️ **Como as fotos são mostradas:** o botão no canto superior direito de cada lista de fotos oferece **Quadrados**, **Fotos inteiras** (linhas, sem cortes), **Mosaico** (colunas), **Linha do tempo** (dia a dia, com o lugar), **Folha de contatos** (bem pequenas, centenas de uma vez) e **Foco** (uma foto grande por vez, com data, lugar e nomes; avance com as setas). O controle deslizante, ou **+** e **-**, muda o tamanho. **▶** ou **P** inicia uma apresentação. O Whoto lembra sua escolha.
+- 🔍 **As partes de uma pesquisa** aparecem como etiquetas abaixo da caixa de pesquisa. Clique em uma para alterá-la, ou em **＋ Filtro** para adicionar uma pessoa, um lugar, uma data, o que a foto mostra ou *mais ninguém*. As estações também funcionam: *Anna no verão 2022*, *no inverno* (o inverno de 2022 vai de dezembro de 2022 a fevereiro de 2023; se a maioria das suas fotos for do sul do equador, as estações se invertem).
 - 🔍 Quando nada combina, o Whoto sugere a pesquisa sem uma das partes e diz quantas fotos isso encontra; **×** em uma parte a retira.
 - **Calendário:** suas fotos por data, em quatro níveis (**Calendário › 2018 › setembro › 2 de setembro**).
   - **Calendário:** **Neste dia** (a data de hoje em anos anteriores), depois um cartão para cada ano.

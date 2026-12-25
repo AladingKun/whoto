@@ -31,6 +31,7 @@ Ein privater Foto-Organizer mit KI, der komplett auf deinem Computer läuft. Kei
 | 💬 | **Suchen mit einem Satz** | „Anna und Ben in Peking 2019“: Namen, Orte und Daten, in mehreren Sprachen |
 | 🌅 | **Suchen nach dem Bildinhalt** | „Strand bei Sonnenuntergang“, „Geburtstagstorte“. Ein KI-Modell auf deinem Computer sieht sich die Fotos an |
 | 📅 | **Fotos und Kalender** | Alle Fotos nach Datum, ein Kalender, der bei mehr Fotos dunkler wird, und **An diesem Tag** |
+| 🖼️ | **Sechs Ansichten** | Quadrate, ganze Fotos, Mauerwerk, eine Zeitleiste nach Tagen, ein Kontaktabzug oder ein großes Foto nach dem anderen, in jeder Größe, dazu eine Diashow |
 | 🗺️ | **Orte** | Eine Karte, wo deine Fotos entstanden sind, auch ohne Internet |
 | 🤝 | **Gemeinsame Fotos** | Fotos, auf denen zwei oder mehr Personen alle sind, mit dem ersten und dem neuesten |
 | 🌳 | **Familie** | Gib ein paar Beziehungen an: Whoto zeichnet den Stammbaum und ergänzt den Rest |
@@ -383,6 +384,8 @@ Klicke auf einen Abschnitt, um ihn zu öffnen.
 - **Rechtsklick auf ein Foto:** öffnen, im Ordner zeigen, kopieren oder die Fotos vom selben Tag sehen.
 - **Was Whoto gerade tut,** steht unten rechts auf jeder Seite, mit den bisher gefundenen Gesichtern. Klicken zeigt mehr.
 - **Zurück** führt zum selben Foto in einer langen Liste. Sind in Windows die Animationen aus, hat auch Whoto keine.
+- 🖼️ **Wie Fotos gezeigt werden:** Der Knopf oben rechts an jeder Fotoliste bietet **Quadrate**, **Ganze Fotos** (Reihen, nichts abgeschnitten), **Mauerwerk** (Spalten), **Zeitleiste** (Tag für Tag, mit dem Ort), **Kontaktabzug** (sehr klein, Hunderte auf einmal) und **Fokus** (ein großes Foto nach dem anderen, mit Datum, Ort und Namen; weiter mit den Pfeiltasten). Der Regler oder **+** und **-** ändern die Größe. **▶** oder **P** startet eine Diashow. Whoto merkt sich deine Wahl.
+- 🔍 **Die Teile einer Suche** stehen als Felder unter dem Suchfeld. Ein Klick darauf ändert sie, **＋ Filter** fügt eine Person, einen Ort, ein Datum, den Bildinhalt oder *niemand sonst* hinzu. Auch Jahreszeiten gehen: *Anna im Sommer 2022*, *im Winter* (Winter 2022 ist Dezember 2022 bis Februar 2023; stammen die meisten Fotos von südlich des Äquators, sind die Jahreszeiten umgekehrt).
 - 🔍 Passt nichts, schlägt Whoto die Suche ohne einen ihrer Teile vor und sagt, wie viele Fotos das findet; **×** an einem Teil lässt ihn weg.
 - **Kalender:** deine Fotos nach Datum, in vier Ebenen (**Kalender › 2018 › September › 2. September**).
   - **Kalender:** **An diesem Tag** (das heutige Datum in früheren Jahren), dann eine Karte für jedes Jahr.

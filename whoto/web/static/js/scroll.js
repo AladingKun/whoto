@@ -25,16 +25,17 @@ function infInit(){if(INF)return;const pg=document.querySelector('.pager[data-in
    if(dir>0){const h=heads(ng)[0],last=heads(grid).pop();  // the same month (or section) going on: no second heading
     if(h&&last&&key(h)===key(last)&&kids.indexOf(h)<=1){kids.splice(kids.indexOf(h),1);
      const k0=kids[0];if(k0&&k0.classList.contains('yanchor'))kids.shift()}
-    let added=0;
+    let added=0;if(!extra.length)galJoin([...grid.children],kids);
     for(const k of [...extra,...kids]){if(k.id&&document.getElementById(k.id))k.removeAttribute('id');
      if(k.dataset.pid&&grid.querySelector(':scope>[data-pid="'+k.dataset.pid+'"]'))continue;
      if(k.dataset.view&&grid.querySelector(':scope>[data-view="'+k.dataset.view+'"]'))continue;grid.appendChild(k);added++}
+    galFix(grid);
     next=added?npg.querySelector('[data-pg="next"]'):null}
    else{const h=heads(grid)[0],last=heads(ng).pop(),y0=window.scrollY,hh=document.documentElement.scrollHeight;
     if(h&&last&&txt(h.textContent)===txt(last.textContent)&&[...grid.children].indexOf(h)<=1){const a0=grid.firstElementChild;
      if(a0&&a0.classList.contains('yanchor')&&a0!==h)a0.remove();h.remove()}
     for(const k of kids)if(k.id){const old=document.getElementById(k.id);if(old)old.remove()}
-    grid.prepend(...kids);window.scrollTo(0,y0+document.documentElement.scrollHeight-hh);
+   galJoin(kids,[...grid.children]);grid.prepend(...kids);galFix(grid);window.scrollTo(0,y0+document.documentElement.scrollHeight-hh);
     prev=npg.querySelector('[data-pg="prev"]');first--}
    if(dir>0){const pn=pg.querySelector('[data-pg="next"]');if(pn&&next)pn.href=next.href}
   }catch(e){failed=true}job=null;if(over)return;show();psMark();setTimeout(check,50)})();show();return job};
@@ -50,7 +51,7 @@ function infInit(){if(INF)return;const pg=document.querySelector('.pager[data-in
   u.hash='';if(p>1)u.searchParams.set('page',p);else u.searchParams.delete('page');
   history.replaceState({at:[e.dataset.view?'view':'pid',e.dataset.view||e.dataset.pid,Math.round(e.getBoundingClientRect().top)]},'',u)};
  const moved=()=>{check();clearTimeout(T);T=setTimeout(place,200)};
- INF={can:d=>!failed&&!!(d>0?next:prev),more:d=>load(d>0?next:prev,d),check,moved,end:()=>{over=true;clearTimeout(T);up.remove();sk.remove();pg.classList.remove('infon','inffail','loading');msg.textContent='';INF=null}};show();check()}
+ INF={can:d=>!failed&&!!(d>0?next:prev),more:d=>load(d>0?next:prev,d),check,moved,first:()=>first,end:()=>{over=true;clearTimeout(T);up.remove();sk.remove();pg.classList.remove('infon','inffail','loading');msg.textContent='';INF=null}};show();check()}
 addEventListener('scroll',()=>{if(INF)INF.moved()},{passive:true});addEventListener('resize',()=>{if(INF)INF.check()});
 onPage(infInit);
 addEventListener('DOMContentLoaded',()=>{const nav=performance.getEntriesByType('navigation')[0],at=history.state&&history.state.at;

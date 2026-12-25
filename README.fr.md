@@ -31,6 +31,7 @@ Un classeur de photos privé, avec IA, qui fonctionne entièrement sur votre ord
 | 💬 | **Chercher avec une phrase** | « Anna et Ben à Pékin en 2019 » : noms, lieux et dates, en plusieurs langues |
 | 🌅 | **Chercher par le contenu** | « Plage au coucher du soleil », « gâteau d’anniversaire ». Un modèle d’IA sur votre ordinateur regarde les photos |
 | 📅 | **Photos et Calendrier** | Toutes les photos par date, un calendrier plus foncé quand il y en a plus, et **Ce jour-là** |
+| 🖼️ | **Six façons de regarder** | Carrés, photos entières, mosaïque, chronologie par jour, planche-contact ou une grande photo à la fois, à la taille voulue, et un diaporama |
 | 🗺️ | **Lieux** | Une carte des endroits où vos photos ont été prises, même sans internet |
 | 🤝 | **Photos ensemble** | Les photos où deux personnes ou plus sont toutes présentes, avec la première et la dernière |
 | 🌳 | **Famille** | Indiquez quelques liens : Whoto dessine l’arbre familial et déduit le reste |
@@ -383,6 +384,8 @@ Cliquez sur une section pour l’ouvrir.
 - **Clic droit sur une photo :** l’ouvrir, la montrer dans son dossier, la copier, ou voir les photos du même jour.
 - **Ce que fait Whoto** s’affiche en bas à droite de chaque page, avec les visages trouvés jusque-là. Cliquez pour les détails.
 - **Retour** ramène à la même photo dans une longue liste. Si les animations sont désactivées dans Windows, Whoto n’en a pas non plus.
+- 🖼️ **Affichage des photos :** le bouton en haut à droite de chaque liste de photos propose **Carrés**, **Photos entières** (en lignes, rien n’est coupé), **Mosaïque** (en colonnes), **Chronologie** (jour par jour, avec le lieu), **Planche-contact** (très petites, des centaines à la fois) et **Focus** (une grande photo à la fois, avec date, lieu et noms ; flèches pour avancer). Le curseur, ou **+** et **-**, change la taille. **▶** ou **P** lance un diaporama. Whoto retient votre choix.
+- 🔍 **Les éléments d’une recherche** s’affichent en étiquettes sous le champ de recherche. Cliquez sur l’une pour la modifier, ou sur **＋ Filtre** pour ajouter une personne, un lieu, une date, ce que montre la photo ou *personne d’autre*. Les saisons marchent aussi : *Anna été 2022*, *en hiver* (l’hiver 2022 va de décembre 2022 à février 2023 ; si la plupart de vos photos viennent du sud de l’équateur, les saisons sont inversées).
 - 🔍 Quand rien ne correspond, Whoto propose la recherche sans l’un de ses éléments, avec le nombre de photos trouvées ; **×** sur un élément le retire.
 - **Calendrier :** vos photos par date, sur quatre niveaux (**Calendrier › 2018 › septembre › 2 septembre**).
   - **Calendrier :** **Ce jour-là** (la date du jour les années précédentes), puis une carte par année.

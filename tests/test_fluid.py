@@ -83,7 +83,7 @@ def test_a_search_where_nothing_fits_says_what_would(family_library):
     c = client_for(db_path)
     page = lambda u: get(c, u).get_data(as_text=True).split("<main>")[1].split("</main>")[0]
     html = page("/search?q=Person+A+in+1999")
-    links = re.findall(r'<a class="btn" href="([^"]+)"><span>Without</span> <b class="(\w*)">([^<]+)</b> <span class="muted">([^<]+)</span>', html)
+    links = re.findall(r'<a class="btn" href="([^"]+)"><span>Without</span> <b><span(?: class="(\w*)")?>([^<]+)</span></b> <span class="muted">([^<]+)</span>', html)
     assert [(x[2], x[3]) for x in links] == [("1999", "4 photos")]  # without the name there's nothing either: not offered
     html = page(links[0][0].replace("&amp;", "&"))
     assert "1999" not in re.sub(r"<[^>]+>", "", html) and html.count("data-view") == 4

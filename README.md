@@ -31,6 +31,7 @@ A private, AI-powered photo organiser that runs entirely on your computer. No cl
 | 💬 | **Search with a sentence** | “Anna and Ben in Beijing in 2019”: names, places and dates, in several languages |
 | 🌅 | **Search by what's in the photo** | “Beach at sunset”, “birthday cake”. An AI model on your computer looks at the pictures |
 | 📅 | **Photos and Calendar** | Every photo by date, a calendar shaded by how many, and **On this day** |
+| 🖼️ | **Six ways to look** | Squares, whole photos, masonry, a timeline by day, a contact sheet or one large photo at a time, in any size, and a slideshow |
 | 🗺️ | **Places** | A map of where your photos were taken, also without internet |
 | 🤝 | **Photos together** | Photos that two or more people are all in, with their first and latest |
 | 🌳 | **Family** | Set a few relations. Whoto draws the family tree and works out the rest |
@@ -386,6 +387,8 @@ Click a section to open it.
 - **Right-click a photo:** open it, show it in its folder, copy it, or see the photos from the same day.
 - **What Whoto is doing** shows at the bottom right of every page, with the faces found so far. Click it for details.
 - **Back** takes you to the same photo in a long list. With animations switched off in Windows, Whoto has none either.
+- 🖼️ **How photos are shown:** the button at the top right of every list of photos has **Squares**, **Whole photos** (rows, nothing cut off), **Masonry** (columns), **Timeline** (day by day, with the place), **Contact sheet** (very small, hundreds at once) and **Focus** (one large photo at a time, with date, place and names; arrow keys move). The slider, or **+** and **-**, changes the size. **▶** or **P** starts a slideshow. Whoto remembers your choice.
+- 🔍 **The parts of a search** show as chips under the search box. Click one to change it, or **＋ Filter** to add a person, a place, a date, what's in the photo, or *no one else*. Seasons work too: *Anna in summer 2022*, *every winter* (winter 2022 is December 2022 to February 2023; if most of your photos are from south of the equator, the seasons are turned around).
 - 🔍 When nothing fits, Whoto offers the search without one of its parts, with how many photos that finds; **×** on a part leaves it out.
 - **Calendar:** your photos by date, in four levels (**Calendar › 2018 › September › 2 September**).
   - **Calendar:** **On this day** (today's date in earlier years), then a card for every year.
@@ -875,6 +878,7 @@ whoto/
     ├── photos.py   Photos, a photo's page, thumbnails and face pictures
     ├── browse.py   Photos together, Calendar, Places, search
     ├── find.py     the Search page
+    ├── gallery.py  how a list of photos is shown: squares, whole, masonry, timeline, contact sheet, focus
     ├── family.py   Family tree and relations
     ├── life.py     someone through the years
     ├── year.py     Year in photos

@@ -22,12 +22,13 @@ CJK = "\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af"
 class Query:
     """What a search asks for. people: ids, all in the photo; only: and nobody else; places: each a set of place names that
     mean it; start, end: dates as text ('2019', '2019-03', '2019-03-09'), both included; months: these months of any year;
-    text: what's left. found: [(kind, label, value)], for the page to show what was understood."""
+    text: what's left; found: [(kind, label, value)], for the page to show what was understood; south: seasons as they are
+    south of the equator; replaced: the parts of found that a filter chosen by hand took the place of."""
 
     def __init__(self):
         self.people, self.places, self.months, self.found = [], [], set(), []
         self.start = self.end = None
-        self.only, self.text = False, ""
+        self.only, self.text, self.south, self.replaced = False, "", False, set()
 
     def __bool__(self):
         return bool(self.people or self.places or self.months or self.start or self.end or self.text)
@@ -99,6 +100,48 @@ def month_names(languages=()):
     return out
 
 
+SEASONS = {  # words in Latin letters; Chinese, Japanese and Korean ones; those that mean it only next to a year or before に
+    "spring": (r"spring|springtime|printemps|primavera|frühling|frühjahr", r"春天|春季|봄", "春"),
+    "summer": (r"summer|summertime|été|verano|sommer|verão|verao", r"夏天|夏季|여름", "夏"),
+    "autumn": (r"autumn|fall|automne|otoño|otono|herbst|outono", r"秋天|秋季|가을", "秋"),
+    "winter": (r"winter|wintertime|hiver|invierno|inverno", r"冬天|冬季|겨울", "冬")}
+FIRST_MONTH = {"spring": 3, "summer": 6, "autumn": 9, "winter": 12}
+
+
+def season(name, year=None, south=False):
+    """(months, start, end) of a season; the dates only with a year. One that goes over New Year belongs to the year it starts
+    in: winter 2022 is December 2022 to February 2023. south: of the equator, where summer starts in December."""
+    m = (FIRST_MONTH[name] + 6 * south - 1) % 12 + 1
+    ms = [(m + i - 1) % 12 + 1 for i in range(3)]
+    if year is None:
+        return set(ms), None, None
+    return set(), f"{year}-{m:02d}", f"{int(year) + (ms[2] < m)}-{ms[2]:02d}"
+
+
+def _season(t, q, today):
+    """Take a season out of the text: (its name, the year or None). "Summer dress" is something to see; "fall" and "spring" are
+    also ordinary words."""
+    Y = r"(1[89]\d\d|20\d\d)"
+    before = r"(?:in|during|every|en|im|jeden|au|à|em|no|na|chaque|cada|durante|pendant)\s+(?:the\s+|el\s+|la\s+|l[’'])?"
+    for name, (latin, cjk, one) in SEASONS.items():
+        word = rf"(?<![^\W_])(?:{latin})(?![^\W_])"
+        lead = rf"(?:(?<![^\W_]){before})?"
+        m = (t.take(lead + word + r",?\s+(?:of\s+|de\s+|del\s+)?" + Y + r"(?![^\W_])") or t.take(lead + r"(?<![^\W_])" + Y + r"\s+" + word)
+             or t.take(Y + rf"\s*[年년]?\s*の?\s*(?:{cjk}|{one})に?"))
+        if m:
+            return name, int(m[1])
+        m = t.take(rf"(?<![^\W_])(this|last)\s+{word}")
+        if m:
+            y = today.year
+            while m[1].lower() == "last" and season(name, y, q.south)[2] >= f"{today.year}-{today.month:02d}":
+                y -= 1  # the last one that's over
+            return name, y
+        alone = "" if name == "spring" else rf"|{word.replace('|fall', '')}(?=\s*(?:\0|$|in\s|at\s|with\s))"
+        if t.take(rf"(?<![^\W_]){before}{word}|(?:{cjk})に?|{one}に{alone}"):
+            return name, None
+    return None
+
+
 def _dates(t, q, months, today):
     """Take the dates out of the text."""
     Y = r"(1[89]\d\d|20\d\d)"
@@ -122,6 +165,13 @@ def _dates(t, q, months, today):
                 t.take(lead + p)
                 d = f"{y}-{mo:02d}-{da:02d}"
                 return put(d, d, d)
+    s = _season(t, q, today)
+    if s:
+        ms, q.start, q.end = season(*s, q.south)
+        q.months |= ms
+        q.found.append(("season", s[0], s))
+        if s[1]:
+            return None
     # from one year to another
     to = r"(?:-|–|—|~|to|until|and|till|bis|und|a|à|et|y|e|到|至|から)"
     m = t.take(r"(?:between\s+|from\s+|entre\s+|zwischen\s+|de\s+|von\s+)?(?<![^\W_])" + Y + r"\s*[年년]?\s*" + to + r"\s*" + Y
@@ -157,6 +207,8 @@ def _dates(t, q, months, today):
                  (r"this year|今年|올해|cette année|este año|dieses jahr|este ano", today.year)):
         if t.take(f"(?:{w})" if re.search(f"[{CJK}]", w) and re.search("去年|今年|작년|올해", t.s) else word(f"(?:{w})")):
             return put(str(y), str(y), str(y))
+    if s:
+        return None
     # a month of any year. "may" and "march" are also ordinary words: only after "in"
     m = re.search(r"(?<!\d)(\d{1,2})\s*[月월]", t.s)
     if m and ok(int(m[1])):
@@ -167,13 +219,15 @@ def _dates(t, q, months, today):
         if m and (m[1] or (len(m[2].rstrip(".")) > 3 and m[2].lower() not in ("march", "mars", "mai"))):
             t.take(word(r"(?:(?:in|en|im|em|every)\s+)?" + mon))
             q.months.add(months[m[2].lower().rstrip(".")])
-    if q.months:
+    if q.months and not s:
         q.found.append(("month", "", min(q.months)))
 
 
-def parse(text, people, places, months=None, today=None, max_people=5):
-    """people: [(id, name)]; places: {how it's written, in small letters: the place's name in the library}."""
+def parse(text, people, places, months=None, today=None, max_people=5, south=False):
+    """people: [(id, name)]; places: {how it's written, in small letters: the place's name in the library}.
+    south: seasons as they are south of the equator."""
     q, t = Query(), _Text(_norm(text))
+    q.south = south
     low = t.s.lower()
     # people first: a name can hold a place, a month or a year (April, Paris)
     for pid, name in sorted(people, key=lambda x: -len(x[1])):
