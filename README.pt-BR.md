@@ -8,42 +8,64 @@
 [![日本語](https://img.shields.io/badge/%E6%97%A5%E6%9C%AC%E8%AA%9E-lightgrey)](README.ja.md)
 [![한국어](https://img.shields.io/badge/%ED%95%9C%EA%B5%AD%EC%96%B4-lightgrey)](README.ko.md)
 
-# Whoto
+# 📸 Whoto
 
-**Quem está nas suas fotos, encontrado por uma IA privada.**
+### Encontre as pessoas das suas memórias.
+
+Um organizador de fotos privado com IA que roda inteiramente no seu computador. Sem nuvem, sem conta, sem assinatura. **Suas fotos continuam suas.**
 
 ![Whoto](docs/images/people.jpg)
 
-O Whoto organiza sua biblioteca de fotos pelas pessoas que aparecem nela, como a visualização "Pessoas" do iCloud ou do Google Fotos.
-A diferença: **tudo roda no seu próprio computador.** Suas fotos e os dados dos rostos nunca saem dele.
+## ✨ Recursos
 
-- **Pessoas:** todos encontrados nas suas fotos, prontos para receber nome, ser juntados, ocultados ou limpos. Uma lista de **Pendências** guia você.
-- **Fotos, Calendário, Lugares:** veja todas as fotos por data, num calendário ou num mapa.
-- **Fotos juntos:** encontre fotos em que duas ou mais pessoas aparecem juntas.
-- **Família:** informe algumas relações e o Whoto desenha a árvore genealógica, deduzindo o resto.
-- **E também:** busca de fotos duplicadas, exportação para pastas, backups automáticos e **Desfazer** para quase tudo.
-- Em English, 简体中文, 繁體中文, Español, Français, Deutsch, Português, 日本語 ou 한국어; claro ou escuro.
+| | Recurso | O que faz |
+|:---:|---|---|
+| 👥 | **Pessoas** | Encontra todo mundo nas suas fotos. Dê nome, junte, oculte, limpe e escolha a imagem de cada um |
+| ✅ | **Pendências** | O que falta organizar, com um botão para cada coisa. Dar nome aos 25 maiores grupos organiza quase tudo |
+| 🙋 | **A mesma pessoa?** | Pergunta sobre grupos parecidos. Um clique junta, e a resposta fica guardada |
+| 🎞️ | **Ao longo dos anos** | A melhor foto de alguém em cada ano, com quem estava e onde |
+| 💬 | **Pesquisar com uma frase** | “Anna e Ben em Pequim em 2019”: nomes, lugares e datas, em vários idiomas |
+| 🌅 | **Pesquisar pelo que há na foto** | “Praia ao pôr do sol”, “bolo de aniversário”. Um modelo de IA no seu computador olha as fotos |
+| 📅 | **Fotos e Calendário** | Todas as fotos por data, um calendário mais escuro onde há mais, e **Neste dia** |
+| 🗺️ | **Lugares** | Um mapa de onde suas fotos foram tiradas, também sem internet |
+| 🤝 | **Fotos juntos** | Fotos em que duas ou mais pessoas aparecem, com a primeira e a mais recente |
+| 🌳 | **Família** | Defina algumas relações e o Whoto desenha a árvore e descobre o resto |
+| 🧩 | **Fotos duplicadas** | Encontra cópias, mantém a melhor e não mexe nos seus arquivos |
+| 🛟 | **Os nomes não se perdem** | Disco desconectado, pasta movida ou renomeada: os nomes ficam e voltam com as fotos |
+| 💾 | **Backups e Desfazer** | Um backup por dia e antes de passos grandes. **Desfazer** para quase tudo |
+| 📤 | **Exportar** | Uma pasta de fotos por pessoa, ou só uma lista |
+| 🔒 | **Privado** | Tudo roda no seu computador. As fotos só são lidas, nunca alteradas nem enviadas |
+| 🌍 | **Nove idiomas** | English, 简体中文, 繁體中文, Español, Français, Deutsch, Português, 日本語, 한국어. Claro e escuro |
 
-Suas fotos só são lidas: nunca alteradas, movidas ou enviadas para a internet.
+| 🎞️ Ao longo dos anos | 💬 Pesquisa | 🌳 Família |
+|---|---|---|
+| ![Ao longo dos anos](docs/images/years.jpg) | ![Pesquisa](docs/images/search.jpg) | ![Família](docs/images/family.jpg) |
 
----
+<sub>A família das imagens é inventada e desenhada.</sub>
 
-## Conteúdo
+## 🔒 Privado desde o projeto
 
-- [Início rápido](#quick-start)
-- [Como funciona](#how-it-works) (com diagramas)
-- [Sua primeira hora com o Whoto](#your-first-hour-with-whoto)
-- [Guia de cada página](#guide-to-every-page)
-- [Configurações para usuários avançados](#settings-for-advanced-users)
-- [Solução de problemas](#troubleshooting)
-- [Onde ficam seus dados](#where-your-data-lives)
-- [Código e testes](#code-and-tests)
-- [Créditos e licenças](#credits-and-licences)
+- **Tudo roda no seu computador.** Suas fotos, rostos e nomes nunca são enviados.
+- **Suas fotos só são lidas:** nunca alteradas, movidas nem apagadas.
+- **O que usa a internet:** baixar os modelos de IA e uma lista de cidades, uma vez cada, e as imagens do mapa em Lugares. O servidor do mapa vê a parte do mapa que você olha, não suas fotos. **Configurações → Mapa: Só offline** desliga isso.
+
+## 📖 Conteúdo
+
+- 🚀 [Início rápido](#quick-start)
+- 🧠 [Como funciona](#how-it-works)
+- ⏱️ [Sua primeira hora com o Whoto](#your-first-hour-with-whoto)
+- 🧭 [Guia de cada página](#guide-to-every-page)
+- ⚙️ [Configurações para usuários avançados](#settings-for-advanced-users)
+- 🔬 [Método, para pesquisadores](#method)
+- 🛠️ [Solução de problemas](#troubleshooting)
+- 🗂️ [Onde ficam seus dados](#where-your-data-lives)
+- 👩‍💻 [Código e testes](#code-and-tests)
+- 📜 [Créditos e licenças](#credits-and-licences)
 
 ---
 
 <a id="quick-start"></a>
-## Início rápido
+## 🚀 Início rápido
 
 Você precisa do **Python 3.9 ou mais recente**. Estes passos são para Windows com [Miniconda](https://docs.conda.io/en/latest/miniconda.html),
 que é o que o `Start Whoto.bat` espera.
@@ -109,7 +131,7 @@ Troque o pacote `onnxruntime` por um destes. O Whoto escolhe a GPU sozinho; as p
 ---
 
 <a id="how-it-works"></a>
-## Como funciona
+## 🧠 Como funciona
 
 O Whoto faz o mesmo trabalho que o recurso "Pessoas" dos apps de fotos do celular, em cinco etapas.
 
@@ -125,7 +147,7 @@ flowchart TD
     H --> G
 ```
 
-### 1. Encontrar rostos
+### 👀 1. Encontrar rostos
 
 Um detector de rostos chamado **SCRFD** olha cada foto e desenha um quadro em volta de cada rosto. Para cada rosto ele também marca
 **5 pontos** (os dois olhos, o nariz e os dois cantos da boca) e dá uma **pontuação**: o quanto tem certeza de que é um rosto.
@@ -148,13 +170,13 @@ flowchart TD
 
 Fotos já analisadas e sem mudanças desde então são puladas, então uma segunda análise só lê fotos novas e alteradas.
 
-### 2. Endireitar cada rosto
+### 📐 2. Endireitar cada rosto
 
 As pessoas inclinam a cabeça e ficam a distâncias diferentes. Com os 5 pontos, cada rosto é girado, redimensionado e recortado numa
 imagem de **112 × 112 pixels** com os olhos, o nariz e a boca sempre no mesmo lugar. O Whoto também calcula o quanto cada rosto está
 **virado de lado**; rostos de perfil nunca são escolhidos como foto de ninguém.
 
-### 3. Transformar cada rosto em 512 números
+### 🔢 3. Transformar cada rosto em 512 números
 
 Um modelo de reconhecimento facial chamado **ArcFace** lê cada rosto endireitado e devolve **512 números** (um "embedding").
 Ele foi treinado para que **fotos da mesma pessoa deem números parecidos**, e pessoas diferentes deem números diferentes.
@@ -173,7 +195,7 @@ graph LR
 
 *Um exemplo: as linhas mostram o quanto dois rostos se parecem. Só contam ligações de 0,5 ou mais.*
 
-### 4. Agrupar rostos parecidos em pessoas
+### 🕸️ 4. Agrupar rostos parecidos em pessoas
 
 Agora o Whoto tem uma pilha de rostos e precisa dividi-los em pessoas. Faz isso em duas etapas:
 
@@ -196,7 +218,9 @@ flowchart LR
 Um grupo com **3 rostos ou mais** vira uma pessoa na página Pessoas. Grupos menores, e rostos **pequenos (menos de 40 pixels)
 ou pouco nítidos (pontuação abaixo de 0,65)**, vão para **Rostos não organizados**, onde você pode organizá-los à mão.
 
-### 5. Atualizar grupos, aprendendo com você
+Quem aparece em milhares de fotos ainda fica em vários grupos. Por isso o Whoto compara depois **grupos inteiros** e junta os que são claramente a mesma pessoa. Grupos que aparecem muito lado a lado nas fotos nunca são juntados: são duas pessoas.
+
+### 🎓 5. Atualizar grupos, aprendendo com você
 
 Agrupar nunca é perfeito, então o Whoto aprende com o que você faz. Dar nome a uma pessoa, confirmar rostos ou responder **A mesma pessoa?**
 alimenta a próxima **Atualizar grupos** (em Pendências):
@@ -229,19 +253,29 @@ Algumas regras evitam que um erro vire muitos:
   principalmente outra pessoa.
 - **Normalmente, uma pessoa por foto.** O Whoto só adiciona um segundo rosto de alguém a uma foto em que a pessoa já está se ele claramente se parecer
   com o outro rosto dela ali (uma colagem ou um espelho). Rostos que você mesmo coloca sempre ficam.
+- **Parentes parecidos ficam separados.** Antes de um rosto entrar numa pessoa com nome, o Whoto olha o grupo dele. Se o grupo inteiro não se parece claramente com ela, fica à parte e **A mesma pessoa?** pergunta a você.
 
 As perguntas **A mesma pessoa?** vêm da comparação de grupos inteiros: o Whoto pergunta sobre pares de grupos que se parecem mas nunca aparecem na mesma
 foto (duas pessoas lado a lado numa foto são duas pessoas diferentes).
 
+### 🔍 Pesquisar fotos
+
+Uma pesquisa como “Anna na praia em 2019” é lida em dois passos:
+
+1. **Nomes, lugares e datas** são encontrados com regras simples, e só ficam as fotos que combinam.
+2. **O resto** (“praia”) vai para um segundo modelo de IA, o **SigLIP 2** do Google. Ele transforma cada foto e as suas palavras em 768 números, e uma foto de praia fica perto da palavra “praia”. As mais próximas vêm primeiro.
+
+Esse modelo é opcional: você o ativa em **Configurações**. Como os de rosto, ele roda no seu computador.
+
 ---
 
 <a id="your-first-hour-with-whoto"></a>
-## Sua primeira hora com o Whoto
+## ⏱️ Sua primeira hora com o Whoto
 
 1. **Analise suas fotos** (veja [Início rápido](#quick-start)).
 2. **Abra Pendências** no topo do menu e vá de cima para baixo. Ela lista o que falta, com um botão para cada coisa:
+   - **Grupos para dar nome:** comece aqui. Dê nome primeiro aos maiores: uns 25 nomes, e depois **Atualizar grupos**, organizam a maior parte de uma biblioteca.
    - **A mesma pessoa?** Este grupo é a mesma pessoa que aquele? Um clique junta os dois.
-   - **Grupos para dar nome:** os maiores grupos sem nome. Dê nome primeiro à sua família e amigos.
    - **Rostos para verificar:** rostos das suas pessoas com nome sobre os quais o Whoto não tem certeza.
    - **Fotos duplicadas**, **Desconhecidos para limpar** e **Rostos não organizados** (opcional).
    - **Atualizar grupos:** rode depois de um lote de mudanças. Pessoas com nome puxam os rostos certos, então a qualidade melhora com o uso.
@@ -250,12 +284,12 @@ foto (duas pessoas lado a lado numa foto são duas pessoas diferentes).
 ---
 
 <a id="guide-to-every-page"></a>
-## Guia de cada página
+## 🧭 Guia de cada página
 
 Clique numa seção para abri-la.
 
 <details>
-<summary><b>Pessoas</b>: dar nome, juntar e corrigir grupos</summary>
+<summary>👥 <b>Pessoas</b>: dar nome, juntar e corrigir grupos</summary>
 
 - **Pessoas** mostra cada grupo de rostos que o Whoto acha que é uma pessoa. Clique num e digite um nome.
   **Ordene** por **Mais fotos**, **Nome** ou **Vistos recentemente** (quem está nas suas fotos mais novas). Sua escolha é lembrada.
@@ -303,11 +337,12 @@ Clique numa seção para abri-la.
   **Mostrar N por página** mostra mais de uma vez (por exemplo 1.000 rostos).
 - **Desfazer** (**↶ Desfazer** ou Ctrl+Z) volta sua última mudança, até 50 passos. **Atualizar grupos** apaga o histórico, porque os rostos mudam de lugar.
 - **Atalhos de teclado** aparecem nos botões (por exemplo Desconhecidos **A/C/H/D**, A mesma pessoa? **1–9, Y, O, S**).
+- **Ao longo dos anos** (uma aba na página de uma pessoa): a melhor foto de cada ano, com quem estava e onde. A fileira de rostos no topo mostra a pessoa crescendo.
 
 </details>
 
 <details>
-<summary><b>Fotos, o visualizador e a página de uma foto</b></summary>
+<summary>🖼️ <b>Fotos, o visualizador e a página de uma foto</b></summary>
 
 - **Fotos:** todas as fotos numa lista longa, as mais novas primeiro (ou **Mais antigas primeiro**), agrupadas por mês, com **Ir para…** um ano.
   Mais fotos carregam conforme você rola.
@@ -331,7 +366,7 @@ Clique numa seção para abri-la.
 </details>
 
 <details>
-<summary><b>Calendário, Lugares, Fotos juntos e busca</b></summary>
+<summary>🔍 <b>Calendário, Lugares, Fotos juntos e busca</b></summary>
 
 - **Calendário:** suas fotos por data, em quatro níveis (**Calendário › 2018 › setembro › 2 de setembro**).
   - **Calendário:** **Neste dia** (a data de hoje em anos anteriores), depois um cartão para cada ano.
@@ -352,11 +387,14 @@ Clique numa seção para abri-la.
 - **A caixa de busca no topo** encontra pessoas, datas e lugares: um ano (`2015`), um mês (`March 2015`, `2015-03`, `2015年3月`),
   um dia (`2015-03-09`) ou parte do nome de um lugar (`beij`).
 - **Mostrar: Todas as fotos · Com pessoas · Com pessoas que você nomeou** (em Lugares e nas páginas de dia) deixa de fora fotos sem pessoas.
+- **Pesquisar com uma frase:** escreva na caixa do topo e pressione **Enter**, por exemplo `fotos de Anna em Pequim em março de 2019`. Ela encontra os nomes que você deu, lugares e datas (ano, mês, dia, `2015-2019`). Tudo precisa combinar.
+- **Pesquisar pelo que há na foto:** `praia ao pôr do sol`, `bolo de aniversário`, também junto com nomes e datas. Ative uma vez na página de pesquisa ou em **Configurações**: um modelo é baixado (cerca de 410–500 MB) e todas as fotos são olhadas em segundo plano. Precisa do pacote `tokenizers` (`pip install -r requirements.txt`).
+- **Fotos juntos** também mostra quando foram a primeira e a mais recente foto juntos.
 
 </details>
 
 <details>
-<summary><b>Família</b>: relações e a árvore genealógica</summary>
+<summary>🌳 <b>Família</b>: relações e a árvore genealógica</summary>
 
 - **Família** (uma aba na página de uma pessoa com nome): escolha uma relação (pai ou mãe, filho ou filha, irmão ou irmã, meio-irmão, irmão por afinidade, cônjuge, ex-cônjuge,
   avô ou avó, neto ou neta, tio ou tia, sobrinho ou sobrinha, primo ou prima, parente) e digite um nome.
@@ -376,7 +414,7 @@ Clique numa seção para abri-la.
 </details>
 
 <details>
-<summary><b>Pastas e análise</b></summary>
+<summary>📁 <b>Pastas e análise</b></summary>
 
 - **Configurações → Pastas e análise** lista as pastas em que o Whoto procura, com quantas fotos e rostos cada uma tem.
   - Adicione uma pasta e ela é analisada na hora. **Procurar fotos novas** encontra fotos novas, alteradas e apagadas.
@@ -389,11 +427,14 @@ Clique numa seção para abri-la.
 - **Nova análise completa…** (em Pastas): lê todas as fotos de novo com o detector escolhido (cerca de 35 minutos para 80.000 fotos com Preciso).
   Rostos de pessoas com nome e rostos que você confirmou ficam exatamente como estão.
 - As análises decodificam JPEGs grandes na metade do tamanho (pelo menos 1.400 pixels), cerca de 15% mais rápido com os mesmos rostos encontrados.
+- **Os nomes não se perdem porque falta um arquivo.** A foto só fica oculta, os rostos e nomes ficam, e ela volta com o arquivo. **Fotos que faltam** mostra a lista, e só você pode removê-las de vez.
+- **Moveu ou renomeou uma pasta?** A próxima verificação reconhece as fotos por nome, tamanho e data, e mantém os nomes.
+- **⋯ → A pasta mudou de lugar…** serve para uma pasta inteira em outro lugar ou um disco com outra letra. O Whoto confere antes se as fotos estão lá.
 
 </details>
 
 <details>
-<summary><b>Fotos duplicadas, Exportar e Backups</b></summary>
+<summary>💾 <b>Fotos duplicadas, Exportar e Backups</b></summary>
 
 - **Fotos duplicadas** (em Pendências): a mesma foto em mais de uma pasta conta duas vezes todo mundo que aparece nela.
   O Whoto encontra cópias comparando os rostos e depois a foto inteira, então fotos tiradas com um segundo de diferença não se confundem com cópias.
@@ -413,20 +454,21 @@ Clique numa seção para abri-la.
 </details>
 
 <details>
-<summary><b>Configurações</b></summary>
+<summary>⚙️ <b>Configurações</b></summary>
 
 - **Idioma:** English, 简体中文, 繁體中文, Español, Français, Deutsch, Português, 日本語 ou 한국어.
 - **Aparência:** Claro, Escuro ou Igual ao sistema.
 - **Detector de rostos:** Padrão ou Preciso (veja Pastas e análise).
 - **Mapa:** Online (imagens do OpenStreetMap) ou Só offline (nada passa pela internet).
 - **Backups:** com que frequência (todo dia, toda semana ou só antes de passos grandes) e quantos manter (1, 2, 3, 5 ou 10).
+- **Pesquisar pelo que há na foto:** ative para pesquisar pelo que as fotos mostram.
 
 </details>
 
 ---
 
 <a id="settings-for-advanced-users"></a>
-## Configurações para usuários avançados
+## ⚙️ Configurações para usuários avançados
 
 As configurações de agrupamento, pelo terminal:
 
@@ -447,11 +489,143 @@ Comece com os valores padrão. Dê nome primeiro às pessoas principais, depois 
 
 ---
 
+<a id="method"></a>
+## 🔬 Método, para pesquisadores
+
+O Whoto trata a organização por pessoas como um **agrupamento de identidades semissupervisionado e de conjunto aberto**: não se sabe quantas pessoas há, a maioria dos rostos não tem rótulo, e o usuário os dá aos poucos. Duas redes pré-treinadas transformam fotos em vetores de rostos; todo o resto trabalha com esses vetores, sem treino.
+
+| Parte | Modelo ou algoritmo | Aprende? |
+|---|---|---|
+| Detecção de rostos | SCRFD-10G / SCRFD-34G [1] | Pré-treinado, fixo |
+| Alinhamento | Transformação de semelhança por mínimos quadrados, 112 × 112 | Não |
+| Codificador de rostos | ArcFace [2], ResNet-50, WebFace600K [3] | Pré-treinado, fixo |
+| Pessoas com nome | Vizinhos mais próximos entre os rostos confiáveis | Sem treino: seus rótulos são a referência |
+| Pessoas sem nome | Chinese whispers num grafo de vizinhos, e depois junção dos grupos [4] | Não, não supervisionado |
+| Pesquisa pelo conteúdo | SigLIP 2 [5] | Pré-treinado, fixo |
+
+**As redes nunca são retreinadas.** Confirmar um rosto muda o conjunto de referência, não um peso, então o efeito pode ser acompanhado e desfeito.
+
+<details>
+<summary>🎯 <b>Comparar com as pessoas com nome</b></summary>
+
+Cada rosto é um vetor unitário, e a semelhança é o cosseno do ângulo entre dois. Um limiar, τ = 0,5, define a escala de todas as decisões:
+
+```math
+z_i = \frac{f(x_i)}{\lVert f(x_i) \rVert_2} \in \mathbb{R}^{512}, \qquad s_{ij} = z_i^\top z_j
+```
+
+Cada pessoa com nome *p* tem **rostos confiáveis** *T*: os que você confirmou e os que vieram com o grupo e concordam com seus 5 vizinhos mais próximos. Rostos que o Whoto adicionou e os de pontuação abaixo de 0,75 não servem para reconhecer ninguém. Com *s*₁ ≥ *s*₂, as semelhanças com os dois rostos confiáveis mais próximos, um rosto entra se:
+
+```math
+s_1 \ge \tau \quad\text{and}\quad \big[\, (s_2 \ge \tau - 0.05 \ \text{and}\ s_1, s_2 \in p) \ \ \text{or}\ \ s_1 \ge \tau + 0.1 \ \ \text{or}\ \ |T_p| = 1 \,\big]
+```
+
+- **Checagem do grupo:** os rostos que vão entrar são agrupados antes. O grupo só entra se a semelhança mediana chegar a τ + 0,10; senão, fica à parte.
+- **A mesma foto:** um segundo rosto da mesma pessoa precisa de τ + 0,08 de semelhança com o primeiro.
+- **Idade:** basta uma média de 0,45 com os 2 rostos confirmados mais próximos a até 2 anos, se for 0,1 acima de qualquer outra pessoa.
+- **Rostos difíceis:** um rosto borrado, de lado ou pequeno pode entrar a partir de 0,42, se for 0,15 acima de qualquer outra pessoa.
+- **Suas decisões:** rostos confirmados nunca saem do lugar, e um que você tirou não volta para aquela pessoa.
+
+</details>
+
+<details>
+<summary>🕸️ <b>Agrupar o resto</b></summary>
+
+Os outros rostos nítidos (pontuação ≥ 0,65, ≥ 40 pixels) são ligados aos 20 vizinhos mais próximos se *s* ≥ τ. Cada rosto adota o rótulo de maior peso ao redor até nada mudar, no máximo 30 rodadas:
+
+```math
+\ell_i \leftarrow \arg\max_{\ell} \sum_{j \in \mathcal{N}(i)} s_{ij}\, \mathbf{1}[\ell_j = \ell]
+```
+
+Depois, grupos inteiros são comparados e juntados se *S(A, B)* for pelo menos τ + 0,10. Dois grupos que dividem mais de 5% das fotos do menor nunca são juntados. Com 3 rostos ou mais, um grupo é uma pessoa.
+
+</details>
+
+<details>
+<summary>🙋 <b>Perguntar ao usuário</b></summary>
+
+**A mesma pessoa?** compara dois grupos (até 60 rostos cada) pela mediana da melhor correspondência, que poucos rostos errados quase não afetam:
+
+```math
+S(A,B) = \tfrac{1}{2}\Big( \underset{a \in A}{\mathrm{median}} \max_{b \in B} s_{ab} + \underset{b \in B}{\mathrm{median}} \max_{a \in A} s_{ab} \Big)
+```
+
+A pergunta aparece a partir de τ − 0,10, ou de τ − 0,15 se um deles tem nome. Grupos que costumam estar na mesma foto ficam de fora.
+
+</details>
+
+<details>
+<summary>🔍 <b>Pesquisar pelo conteúdo</b></summary>
+
+O SigLIP 2 (ViT-B/16, 224 pixels) tem um codificador de imagens *g* e um de texto *h* que dividem um espaço de 768 dimensões. As fotos são ordenadas pela similaridade do cosseno:
+
+```math
+\mathrm{score}(I, q) = \frac{g(I)^\top h(q)}{\lVert g(I) \rVert_2 \, \lVert h(q) \rVert_2}
+```
+
+Cada foto é codificada uma vez e guardada em `library.look.db`. Não há limiar: mesmo sem fotos de praia, aparecem as mais próximas. A qualidade dessa ordem ainda não foi medida.
+
+</details>
+
+<details open>
+<summary>📊 <b>O que foi medido</b></summary>
+
+`python -m whoto evaluate` tira o nome de alguns rostos confirmados, atualiza os grupos e conta quantos voltam para a pessoa certa. Na biblioteca do autor (cerca de 169.000 rostos, 35.000 confirmados):
+
+| O que foi escondido | Pessoa certa | Pessoa errada | Sem lugar |
+|---|---|---|---|
+| Todos os rostos de alguns dias | 98,37% | 0,02% | 1,61% |
+| Todos os rostos de um ano | 92,97% | 0,02% | 7,01% |
+| Pessoas inteiras (vão parar em outra?) | - | 1,19% | 98,81% |
+
+Sem nenhum nome, o agrupamento sozinho tem precisão de 99,7%; a junção de grupos leva a revocação de 22% para 82%.
+
+**Quanto trabalho dá organizar uma biblioteca?** Começando sem nomes e dando nome sempre ao maior grupo:
+
+| Respostas | Rostos confirmados com o nome certo |
+|---|---|
+| 10 | 77% |
+| 25 | 91% |
+| 50 | 94% |
+| 75 | 96% |
+| 100 | 97% |
+
+</details>
+
+<details>
+<summary>⚠️ <b>Limites</b></summary>
+
+- Os números vêm de uma única biblioteca privada, a mesma usada nas escolhas do projeto. Não são um benchmark.
+- Os rostos foram confirmados dentro do Whoto, o que pode fazer os resultados parecerem melhores.
+- Esses modelos podem ser menos precisos com algumas pessoas, como crianças. Isso não foi medido aqui.
+- O codificador é fixo: não aprende a distinguir dois parentes parecidos.
+
+</details>
+
+<details>
+<summary>📚 <b>Referências</b></summary>
+
+1. J. Guo, J. Deng, A. Lattas, S. Zafeiriou. *Sample and Computation Redistribution for Efficient Face Detection.* 2021. [arXiv:2105.04714](https://arxiv.org/abs/2105.04714)
+2. J. Deng, J. Guo, J. Yang, N. Xue, I. Kotsia, S. Zafeiriou. *ArcFace: Additive Angular Margin Loss for Deep Face Recognition.* 2018. [arXiv:1801.07698](https://arxiv.org/abs/1801.07698)
+3. Z. Zhu et al. *WebFace260M: A Benchmark Unveiling the Power of Million-Scale Deep Face Recognition.* 2021. [arXiv:2103.04098](https://arxiv.org/abs/2103.04098)
+4. C. Biemann. *Chinese Whispers: an Efficient Graph Clustering Algorithm and its Application to Natural Language Processing Problems.* TextGraphs, 2006. [ACL Anthology W06-3812](https://aclanthology.org/W06-3812/)
+
+5. M. Tschannen et al. *SigLIP 2: Multilingual Vision-Language Encoders with Improved Semantic Understanding, Localization, and Dense Features.* 2025. [arXiv:2502.14786](https://arxiv.org/abs/2502.14786)
+
+</details>
+
+A [versão em inglês](README.md#method) traz também os detalhes da detecção, todos os testes e os experimentos por trás de cada escolha.
+
+---
+
 <a id="troubleshooting"></a>
-## Solução de problemas
+## 🛠️ Solução de problemas
 
 - **A página não abre:** o Whoto não está rodando, ou outro programa usa a porta 8765. Inicie-o de novo, ou rode
   `python -m whoto serve --port 8766` e abra essa porta.
+- **“Couldn't read … folders or files”** na janela preta: um disco foi desconectado, ou o Whoto não tem permissão. As fotos continuam na biblioteca. Conecte de novo e verifique outra vez.
+- **Fotos sumiram depois de uma verificação:** os arquivos não estavam lá, por exemplo porque um disco não estava conectado. Nada se perdeu: veja **Pastas → Fotos que faltam**. Conecte o disco, verifique de novo, e elas voltam com os nomes.
+- **O disco tem outra letra, ou uma pasta foi movida:** em **Pastas**, use **⋯ → A pasta mudou de lugar…**.
 - **Algo parece errado depois de uma mudança:** **↶ Desfazer** (Ctrl+Z) volta os últimos passos. Para problemas maiores, restaure um backup.
 - **"Couldn't open the folder: Exec format error"** (Mostrar na pasta, no WSL): o WSL não consegue abrir programas do Windows quando o systemd está ligado.
   Corrija uma vez num terminal WSL: `echo ':WSLInterop:M::MZ::/init:PF' | sudo tee /usr/lib/binfmt.d/WSLInterop.conf`,
@@ -460,7 +634,7 @@ Comece com os valores padrão. Dê nome primeiro às pessoas principais, depois 
 ---
 
 <a id="where-your-data-lives"></a>
-## Onde ficam seus dados
+## 🗂️ Onde ficam seus dados
 
 Tudo fica na pasta do Whoto (a que tem o `Start Whoto.bat`), então mover ou fazer backup da pasta leva seus dados junto:
 
@@ -468,6 +642,7 @@ Tudo fica na pasta do Whoto (a que tem o `Start Whoto.bat`), então mover ou faz
 |---|---|
 | `library.db` | Todos os rostos, nomes e respostas, num arquivo SQLite |
 | `library.faces.npz` | Uma cópia dos números dos rostos, para ganhar velocidade (recriada se apagada) |
+| `library.look.db` | O que cada foto mostra, em números, se você ativou essa pesquisa (refeito se apagado) |
 | `backups/` | Backups automáticos (cerca de 1 GB cada para 80.000 fotos) |
 | `models/` | Os modelos de rosto |
 | `places/` | A lista de cidades, para os nomes de lugares, e o mapa offline |
@@ -475,21 +650,23 @@ Tudo fica na pasta do Whoto (a que tem o `Start Whoto.bat`), então mover ou faz
 
 Use `--db path\to\other.db` para manter bibliotecas separadas. Suas fotos nunca são alteradas, movidas ou enviadas para a internet.
 As únicas coisas que o Whoto busca na internet são os modelos de rosto e a lista de cidades (uma vez cada), e as imagens do mapa em Lugares.
+Se você ativar a pesquisa pelo que há na foto, o modelo dela também é baixado uma vez.
 
 ---
 
 <a id="code-and-tests"></a>
-## Código e testes
+## 👩‍💻 Código e testes
 
-Como o código é organizado, como adicionar um idioma e como rodar os testes: veja o [README em inglês](docs/development.md).
+Como o código é organizado, como adicionar um idioma e como rodar os testes: veja o [README em inglês](README.md#code-and-tests).
 
 ---
 
 <a id="credits-and-licences"></a>
-## Créditos e licenças
+## 📜 Créditos e licenças
 
 - **Modelos de rosto:** [InsightFace](https://github.com/deepinsight/insightface) `buffalo_l` (SCRFD e ArcFace), baixados do InsightFace
   no primeiro uso. A licença deles é **só para uso não comercial**, então o Whoto é uma ferramenta pessoal e gratuita. O detector Preciso é uma versão do
   SCRFD-34G hospedada pelo projeto [Immich](https://immich.app).
+- **Modelo de pesquisa:** [SigLIP 2](https://huggingface.co/google/siglip2-base-patch16-224) do Google (Apache 2.0), na versão ONNX da [ONNX Community](https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX), baixado só se você ativar.
 - **Nomes de lugares:** [GeoNames](https://www.geonames.org) (CC BY 4.0).
 - **Mapas:** © colaboradores do [OpenStreetMap](https://www.openstreetmap.org/copyright), desenhados com [Leaflet](https://leafletjs.com).

@@ -38,9 +38,11 @@ def _norm(s):
 
 
 def _pattern(word):
-    """A name in a text: a whole word in Latin letters, anywhere in Chinese, Japanese or Korean (no spaces there)."""
+    """A name in a text: a whole word in Latin letters (also right after Chinese, Japanese or Korean: 北京でAnna), anywhere
+    in Chinese, Japanese or Korean (no spaces there)."""
+    letter = rf"[^\W\d_{CJK}]"
     w = re.escape(word)
-    return (r"(?<![^\W\d_])" if not re.match(f"[{CJK}]", word) else "") + w + (r"(?![^\W\d_])" if not re.search(f"[{CJK}]$", word) else "")
+    return (f"(?<!{letter})" if not re.match(f"[{CJK}]", word) else "") + w + (f"(?!{letter})" if not re.search(f"[{CJK}]$", word) else "")
 
 
 class _Text:

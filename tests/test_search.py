@@ -49,6 +49,8 @@ def ask(s):
     ("在海边的日落", [], [], None, None, "海边的日落"),
     ("2 dogs", [], [], None, None, "2 dogs"),
     ("photos", [], [], None, None, ""),
+    ("2019年に北京でAnna", [1], ["Beijing"], "2019", "2019", ""),
+    ("Anna和Ben在北京", [1, 2], ["Beijing"], None, None, ""),
 ])
 def test_sentences(text, people, places, start, end, rest):
     q = ask(text)
