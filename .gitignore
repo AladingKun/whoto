@@ -50,3 +50,6 @@ desktop.ini
 # --- Tests ---
 .pytest_cache/
 bench/
+
+# --- Pictures and files the Claude app saves here ---
+Claude outputs/
