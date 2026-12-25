@@ -91,6 +91,11 @@ def register(app, S):
         n = len(phs)
         summary = (f'{n:,} photo{"s" if n != 1 else ""} with {"all " if len(ids) > 2 else ("both " if len(ids) == 2 else "")}'
                    f'{who}{" and no one else" if only else ""}' if len(ids) > 1 else f'{n:,} photos of {who}. Add someone else to narrow it down.')
+        if len(ids) > 1:
+            when = [r["taken"] for r in phs if (r["taken"] or "")[:4].isdigit()]
+            if len(when) > 1:  # newest first
+                first, last = (nice_date(t).split(",")[0] for t in (when[-1], when[0]))
+                summary += f'</p><p class="muted"><span>First photo together:</span> <span>{first}</span> · <span>Latest:</span> <span>{last}</span>'
         sp, old = by_time(phs)
         pq = ",".join(map(str, ids))
         them = who if len(ids) == 1 else ("both of them" if len(ids) == 2 else "all of them")
@@ -223,6 +228,8 @@ def register(app, S):
                 lt = -0.3 * min(max((70 - br) / 40, 0), 1) - 0.2 * min(max((br - 190) / 40, 0), 1)
             QFACE[fid] = (sh, lt)
         return QFACE
+
+    S.face_q = face_q
 
     def cal_best(d, show, who, ks):
         """The best photo of these days: of their candidates (cal_info), the one that also has the sharpest, best lit

@@ -29,7 +29,7 @@ def first_ids(db_path):
 @pytest.fixture
 def pages(library):
     pid, ph, fid = first_ids(library[0])
-    return PAGES + [f"/p/{pid}", f"/p/{pid}?tab=family", f"/p/{pid}?tab=faces", f"/p/{pid}?tab=maybe",
+    return PAGES + [f"/p/{pid}", f"/p/{pid}?tab=family", f"/p/{pid}?tab=life", f"/p/{pid}?tab=faces", f"/p/{pid}?tab=maybe",
                     f"/photo/{ph}", f"/thumb/{ph}.jpg", f"/img/{ph}.jpg", f"/face/{fid}.jpg",
                     "/api/people", "/api/todo/counts", "/api/folders/status", "/api/search?q=20"]
 

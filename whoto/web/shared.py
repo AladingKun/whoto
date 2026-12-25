@@ -480,6 +480,7 @@ def build(app, db_path, models_dir):
                 f'<b>Delete all faces…</b><span>For strangers: removes every face here from Whoto. Asks first.</span></button>'
                 f'</div></details></div>'
                 f'<div class="tabs"><a href="/p/{pid}" class="{"on" if tab == "photos" else ""}">Photos</a>'
+                + f'<a href="/p/{pid}?tab=life" class="{"on" if tab == "life" else ""}" title="Their best photo of every year">Through the years</a>'
                 + (f'<a href="/p/{pid}?tab=family" class="{"on" if tab == "family" else ""}" title="Parents, children, siblings …">Family</a>'
                    if p["name"] else "")
                 + f'<a href="/p/{pid}?tab=faces" class="{"on" if tab == "faces" else ""}">Review faces</a>'
@@ -568,6 +569,8 @@ def build(app, db_path, models_dir):
                     + (f'<div class="bar" style="justify-content:center;margin-top:14px"><button class="pri" title="Confirm every face on this page '
                        f'that isn\'t selected, then show the next ones" onclick="confirmPage({pid},{escape(json.dumps(p["name"] or "this person"))})">'
                        f'Confirm whole page and show more</button></div>' if p["locked"] and len(rows) > 24 and not cview else ""))
+        elif tab == "life":
+            body = S.life_html(d, pid)
         elif tab == "family" and p["name"]:
             body = relrow(d, pid)
         elif tab == "maybe":
@@ -665,7 +668,13 @@ def build(app, db_path, models_dir):
                   "<b>Undo can't go back past an update.</b>"),
                  "Update groups", onclick="updateGroups()", done_text="Up to date"),
         ]
-        body = ('<h1>To do</h1>' + S.missing_note(d) + new_photos_note(d) + '<p class="muted">Work from the top down. Every step can be undone with ↶ Undo '
+        start = ""
+        if big and sum(1 for r in people if r["name"]) < 20:
+            # a new library: names first. Tested by hiding all names (evaluate, "effort"): naming the 25 biggest groups put 91% of the
+            # faces under the right name; 25 answers to Same person? about groups without a name put none there
+            tasks.insert(0, tasks.pop(2))
+            start = ('<p><b>Start by naming the biggest groups.</b> About 25 names, then <b>Update groups</b>, sort most of a library.</p>')
+        body = ('<h1>To do</h1>' + start + S.missing_note(d) + new_photos_note(d) + '<p class="muted">Work from the top down. Every step can be undone with ↶ Undo '
                 '(except updating groups).</p><div class="tasks">' + "".join(tasks) + '</div>'
                 '<script>todoCounts();todoCopies()</script>')
         return page("To do", body, "todo")

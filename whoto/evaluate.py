@@ -9,6 +9,8 @@ person. Everything happens in a temporary copy without names, file paths or pict
   year      every face of the person from one whole year: do people stay recognised as they change?
   unknown   people are forgotten altogether, a third at a time: do their faces stay out of the other named people?
   fresh     no names at all: how well does clustering alone separate people?
+  effort    no names at all, and then the biggest groups are named one by one, as on To do: how much is sorted after 10,
+            25, 50 and 100 of them? (The groups are updated after every 25.)
 """
 
 import contextlib
@@ -31,7 +33,8 @@ from .db import _FACE_CACHE, get_settings, open_db
 from .grouping import LOW_QUALITY, recluster
 
 
-TESTS = ("random", "day", "year", "unknown", "fresh")
+TESTS = ("random", "day", "year", "unknown", "fresh", "effort")
+ANSWERS = (10, 25, 50, 100)  # effort: measured after this many
 HIDE = 0.15          # random, day: this share of each person's confirmed faces or days is hidden
 FOLDS = 3            # unknown: a run forgets one in this many people (3 runs: everyone once)
 KEEP_AT_LEAST = 5    # a person always keeps this many confirmed faces (day, year)
@@ -119,6 +122,47 @@ def _where(db, ids):
     return np.array([at[i] for i in ids.tolist()], np.int64), {r[0] for r in db.execute("SELECT id FROM persons WHERE locked=1")}
 
 
+def _effort(db, lab, threshold, log):
+    """Name the biggest unnamed group, again and again, as someone who knows everyone would. A group with no confirmed
+    face in it is a stranger: hidden, which costs an answer too. Returns [(answers, share of the confirmed faces under
+    the right name, that after updating the groups or None, strangers so far)]."""
+    who = dict(zip(lab.id[lab.conf].tolist(), lab.person[lab.conf].tolist()))
+    named, out, strangers = {}, [], 0  # the person's real id -> their person in this copy
+
+    def right():
+        at = {v: k for k, v in named.items()}
+        return sum(at.get(p) == who[f] for f, p in db.execute("SELECT id, person_id FROM faces WHERE person_id IS NOT NULL") if f in who) / len(who)
+    for n in range(1, max(ANSWERS) + 1):
+        g = db.execute("SELECT p.id FROM persons p JOIN faces f ON f.person_id=p.id JOIN photos h ON h.id=f.photo_id WHERE p.name IS NULL AND "
+                       "p.hidden=0 GROUP BY p.id HAVING COUNT(DISTINCT f.photo_id)>10 AND COUNT(DISTINCT substr(h.taken, 1, 10))>1 "  # as on To do
+                       "ORDER BY COUNT(DISTINCT f.photo_id) DESC, p.id LIMIT 1").fetchone()
+        if not g:
+            break
+        seen = [who[r[0]] for r in db.execute("SELECT id FROM faces WHERE person_id=?", (g[0],)) if r[0] in who]
+        if not seen:
+            strangers += 1
+            db.execute("UPDATE persons SET hidden=1, locked=1 WHERE id=?", (g[0],))
+        else:
+            ps, c = np.unique(seen, return_counts=True)
+            p = int(ps[c.argmax()])  # who most of it is
+            if p in named:  # a name used before: the two are merged
+                db.execute("UPDATE faces SET person_id=? WHERE person_id=?", (named[p], g[0]))
+                db.execute("DELETE FROM persons WHERE id=?", (g[0],))
+            else:
+                named[p] = g[0]
+                db.execute("UPDATE persons SET name=?, locked=1 WHERE id=?", (f"person {p}", g[0]))
+        if n in ANSWERS or n % 25 == 0:
+            before, after = right(), None
+            if n % 25 == 0:
+                db.commit()
+                recluster(db, threshold=threshold)
+                after = right()
+            if n in ANSWERS:
+                out.append((n, before, after, strangers))
+                log(f"effort: {n} answers, {100 * (after if after is not None else before):.1f}% sorted")
+    return out
+
+
 def _bcubed(truth, got):
     """BCubed precision (are the faces grouped with a face the same person?) and recall (are the person's faces
     grouped with it?), averaged over the faces. A face in no group (-1) is a group of its own."""
@@ -145,6 +189,14 @@ def evaluate(db_path, tests=TESTS, trials=3, seed=0, threshold=None, min_confirm
             sys.exit(f"This needs at least 2 named people with {min_confirmed} or more confirmed faces each "
                      f"(there {'is' if len(lab.people) == 1 else 'are'} {len(lab.people)}). Confirm more faces, or use --min-confirmed.")
         for test in tests:
+            if test == "effort":
+                _start_again(db)
+                db.execute("UPDATE faces SET person_id=NULL, pinned=0, auto=0, not_person=NULL")
+                db.execute("DELETE FROM persons")
+                db.commit()
+                recluster(db, threshold=out["threshold"])
+                out["tests"][test] = {"runs": 1, "faces": int(lab.conf.sum()), "answers": _effort(db, lab, out["threshold"], log)}
+                continue
             runs = []
             for k in range(1 if test == "fresh" else trials):  # fresh has nothing random in it
                 t0 = time.time()
@@ -246,6 +298,10 @@ def report(res, names=None):
                 f"recall {100 * r['recall']:.2f}%, F1 {100 * r['f1']:.2f}%; {100 * r['in_a_group']:.1f}% of them in a group.",
                 f"  Each person is split into {r['groups_per_person']['median']:g} groups (median; at most {r['groups_per_person']['most']:,}). "
                 f"The biggest holds {100 * r['biggest_group_share']:.0f}% of their faces on average.", ""]
+    if "effort" in T:
+        out.append("Starting without names, naming the biggest group each time: confirmed faces under the right name")
+        out += [f"  after {n:>3} answers: {100 * (b if a is None else a):.1f}%" + (f" ({s} of them strangers)" if s else "") for n, b, a, s in T["effort"]["answers"]]
+        out.append("")
     if names is not None:
         for t, r in T.items():
             if r.get("mixups"):

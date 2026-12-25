@@ -1234,6 +1234,14 @@
   "Done: {n} photos, {n} new or changed, {n} new faces.": "Hecho: {n} fotos, {n} nuevas o cambiadas, {n} caras nuevas.",
   "Full rescan done: {n} photos read again, {n} new faces.": "Reescaneo completo hecho: {n} fotos leídas de nuevo, {n} caras nuevas.",
   "Type": "Escribe",
-  "{n} photo is missing.": "Falta {n} foto."
+  "{n} photo is missing.": "Falta {n} foto.",
+  "Through the years": "A lo largo de los años",
+  "Their best photo of every year": "Su mejor foto de cada año",
+  "The best photo of each year, chosen by Whoto. Newest first.": "La mejor foto de cada año, elegida por Whoto. Las más recientes primero.",
+  "First photo together:": "Primera foto juntos:",
+  "Latest:": "La más reciente:",
+  "Start by naming the biggest groups.": "Empieza poniendo nombre a los grupos más grandes.",
+  "About {n} names, then": "Unos {n} nombres, y luego",
+  ", sort most of a library.": ": con eso se ordena la mayor parte de una biblioteca."
  }
 }

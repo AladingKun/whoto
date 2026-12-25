@@ -1225,6 +1225,14 @@
   "Done: {n} photos, {n} new or changed, {n} new faces.": "完成：{n} 张照片，{n} 张新增或修改，{n} 张新人脸。",
   "Full rescan done: {n} photos read again, {n} new faces.": "全部重新扫描完成：重新读取 {n} 张照片，{n} 张新人脸。",
   "Type": "输入",
-  "{n} photo is missing.": "{n} 张照片丢失。"
+  "{n} photo is missing.": "{n} 张照片丢失。",
+  "Through the years": "历年照片",
+  "Their best photo of every year": "每年最好的一张照片",
+  "The best photo of each year, chosen by Whoto. Newest first.": "由 Whoto 为每一年选出最好的照片，最新的在前。",
+  "First photo together:": "第一张合影：",
+  "Latest:": "最近一张：",
+  "Start by naming the biggest groups.": "先给最大的组起名字。",
+  "About {n} names, then": "起大约 {n} 个名字，然后",
+  ", sort most of a library.": "，就能整理好大部分资料库。"
  }
 }

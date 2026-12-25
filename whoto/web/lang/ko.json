@@ -1234,6 +1234,14 @@
   "Done: {n} photos, {n} new or changed, {n} new faces.": "완료: 사진 {n}장, 새로 생기거나 바뀐 사진 {n}장, 새 얼굴 {n}개.",
   "Full rescan done: {n} photos read again, {n} new faces.": "전체 다시 스캔 완료: 사진 {n}장을 다시 읽음, 새 얼굴 {n}개.",
   "Type": "",
-  "{n} photo is missing.": "사진 {n}장이 없어졌습니다."
+  "{n} photo is missing.": "사진 {n}장이 없어졌습니다.",
+  "Through the years": "해마다의 사진",
+  "Their best photo of every year": "해마다 가장 좋은 사진",
+  "The best photo of each year, chosen by Whoto. Newest first.": "Whoto가 고른 해마다 가장 좋은 사진입니다. 최신순.",
+  "First photo together:": "처음 함께 찍은 사진:",
+  "Latest:": "가장 최근:",
+  "Start by naming the biggest groups.": "가장 큰 그룹부터 이름을 붙이세요.",
+  "About {n} names, then": "이름을 {n}개쯤 붙이고",
+  ", sort most of a library.": "를 하면 라이브러리 대부분이 정리됩니다."
  }
 }

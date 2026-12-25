@@ -1236,6 +1236,14 @@
   "Done: {n} photos, {n} new or changed, {n} new faces.": "完成：{n} 張照片，{n} 張新增或修改，{n} 張新人臉。",
   "Full rescan done: {n} photos read again, {n} new faces.": "全部重新掃描完成：重新讀取 {n} 張照片，{n} 張新人臉。",
   "Type": "輸入",
-  "{n} photo is missing.": "{n} 張照片遺失。"
+  "{n} photo is missing.": "{n} 張照片遺失。",
+  "Through the years": "歷年照片",
+  "Their best photo of every year": "每年最好的一張照片",
+  "The best photo of each year, chosen by Whoto. Newest first.": "由 Whoto 為每一年選出最好的照片，最新的在前。",
+  "First photo together:": "第一張合影：",
+  "Latest:": "最近一張：",
+  "Start by naming the biggest groups.": "先為最大的群組命名。",
+  "About {n} names, then": "命名大約 {n} 個，然後",
+  ", sort most of a library.": "，就能整理好大部分資料庫。"
  }
 }

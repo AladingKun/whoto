@@ -1234,6 +1234,14 @@
   "Done: {n} photos, {n} new or changed, {n} new faces.": "Terminé : {n} photos, {n} nouvelles ou modifiées, {n} nouveaux visages.",
   "Full rescan done: {n} photos read again, {n} new faces.": "Analyse complète terminée : {n} photos relues, {n} nouveaux visages.",
   "Type": "Tapez",
-  "{n} photo is missing.": "{n} photo manque."
+  "{n} photo is missing.": "{n} photo manque.",
+  "Through the years": "Au fil des années",
+  "Their best photo of every year": "Sa meilleure photo de chaque année",
+  "The best photo of each year, chosen by Whoto. Newest first.": "La meilleure photo de chaque année, choisie par Whoto. Les plus récentes d’abord.",
+  "First photo together:": "Première photo ensemble :",
+  "Latest:": "La plus récente :",
+  "Start by naming the biggest groups.": "Commencez par nommer les plus grands groupes.",
+  "About {n} names, then": "Environ {n} noms, puis",
+  ", sort most of a library.": " : l’essentiel d’une bibliothèque est trié."
  }
 }

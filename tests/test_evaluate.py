@@ -3,6 +3,7 @@ changing the library or putting names in the results."""
 import hashlib
 import json
 import sqlite3
+import sys
 
 import numpy as np
 import pytest
@@ -29,7 +30,7 @@ def confirmed(tmp_path):
 
 def test_people_who_look_different_are_told_apart(confirmed):
     r = whoto.evaluate(confirmed, trials=2)
-    assert set(r["tests"]) == {"random", "day", "year", "unknown", "fresh"}
+    assert set(r["tests"]) == {"random", "day", "year", "unknown", "fresh", "effort"}
     for t in ("random", "day", "year"):
         x = r["tests"][t]
         assert x["faces"] == 2 * 4 and x["right"] == x["faces"], (t, x)  # 1 of 12 faces, 4 people, 2 runs
@@ -37,6 +38,25 @@ def test_people_who_look_different_are_told_apart(confirmed):
     assert r["tests"]["unknown"]["wrong"] == 0
     fresh = r["tests"]["fresh"]
     assert fresh["f1"] == 1 and fresh["biggest_group_share"] == 1 and fresh["groups_per_person"] == {"median": 1, "most": 1}
+
+
+def test_effort_counts_the_answers(confirmed):
+    r = whoto.evaluate(confirmed, tests=["effort"])["tests"]["effort"]["answers"]
+    assert r == [], "4 people: done before the first count"
+
+
+def test_effort_names_the_biggest_first(tmp_path, monkeypatch):
+    monkeypatch.setattr(sys.modules["whoto.evaluate"], "ANSWERS", (1, 2, 3, 4))  # (whoto.evaluate itself is the function)
+    db_path, faces = make_library(tmp_path, people=4, faces_each=12)
+    db = whoto.open_db(db_path)
+    for p in range(3):  # the 4th is a stranger: nobody confirmed a face
+        pid = db.execute("SELECT person_id FROM faces WHERE id=?", (faces[p][0],)).fetchone()[0]
+        db.execute("UPDATE persons SET name=?, locked=1 WHERE id=?", (f"P{p}", pid))
+        db.execute("UPDATE faces SET pinned=1 WHERE person_id=?", (pid,))
+    db.commit()
+    db.close()
+    r = whoto.evaluate(db_path, tests=["effort"])["tests"]["effort"]["answers"]
+    assert [x[0] for x in r] == [1, 2, 3, 4] and r[-1][1] == 1 and r[-1][3] == 1
 
 
 def test_mixups_are_counted(confirmed):

@@ -1234,6 +1234,14 @@
   "Done: {n} photos, {n} new or changed, {n} new faces.": "完了：写真 {n} 枚、新規または変更 {n} 枚、新しい顔 {n} 個。",
   "Full rescan done: {n} photos read again, {n} new faces.": "完全再スキャン完了：写真 {n} 枚を読み直し、新しい顔 {n} 個。",
   "Type": "",
-  "{n} photo is missing.": "{n} 枚の写真が見つかりません。"
+  "{n} photo is missing.": "{n} 枚の写真が見つかりません。",
+  "Through the years": "年ごとの写真",
+  "Their best photo of every year": "毎年のいちばん良い写真",
+  "The best photo of each year, chosen by Whoto. Newest first.": "Whoto が選んだ、各年のいちばん良い写真です。新しい順。",
+  "First photo together:": "最初に一緒に写った写真：",
+  "Latest:": "いちばん新しい写真：",
+  "Start by naming the biggest groups.": "まず大きいグループから名前を付けましょう。",
+  "About {n} names, then": "{n} 人ほど名前を付けてから",
+  ", sort most of a library.": "をすると、ライブラリの大部分が整理されます。"
  }
 }
