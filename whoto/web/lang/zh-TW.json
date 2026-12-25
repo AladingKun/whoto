@@ -1273,7 +1273,6 @@
   "In the most photos": "照片最多的人",
   "Most often together": "最常一起出現",
   "First photos with": "第一次有照片的人",
-  "new this year": "今年第一次出現",
   "Back again": "久別重逢",
   "last seen in {n}": "上次出現在 {n}年",
   "Only photos with a location count: {n} of {n}.": "只統計有位置資訊的照片：{2} 張中的 {1} 張。",
@@ -1285,6 +1284,11 @@
   "Leave out of Year in photos": "不放進年度照片",
   "They stay in People and in your photos, but not in the yearly summaries.": "他們仍在「人物」和照片裡，只是不出現在年度總結中。",
   "Show in Year in photos": "放進年度照片",
-  "They can be in the yearly summaries again.": "他們可以再次出現在年度總結中。"
+  "They can be in the yearly summaries again.": "他們可以再次出現在年度總結中。",
+  "back in {n}": "{n}年再次出現",
+  "after {n} years": "時隔 {n} 年",
+  "And {n} more.": "還有 {n} 人。",
+  "People who weren’t in any earlier photo.": "以前的照片裡沒有出現過的人。",
+  "People you hadn’t photographed for {n} years or more: then and now.": "{n} 年或更久沒有拍到的人：當時和現在。"
  }
 }

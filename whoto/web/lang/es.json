@@ -1271,7 +1271,6 @@
   "In the most photos": "En más fotos",
   "Most often together": "Más veces juntos",
   "First photos with": "Primeras fotos con",
-  "new this year": "por primera vez este año",
   "Back again": "De vuelta",
   "last seen in {n}": "última vez en {n}",
   "Only photos with a location count: {n} of {n}.": "Solo cuentan las fotos con ubicación: {1} de {2}.",
@@ -1283,6 +1282,11 @@
   "Leave out of Year in photos": "Excluir de El año en fotos",
   "They stay in People and in your photos, but not in the yearly summaries.": "Siguen en Personas y en tus fotos, pero no en los resúmenes anuales.",
   "Show in Year in photos": "Mostrar en El año en fotos",
-  "They can be in the yearly summaries again.": "Puede volver a aparecer en los resúmenes anuales."
+  "They can be in the yearly summaries again.": "Puede volver a aparecer en los resúmenes anuales.",
+  "back in {n}": "de vuelta en {n}",
+  "after {n} years": "tras {n} años",
+  "And {n} more.": "Y {n} más.",
+  "People who weren’t in any earlier photo.": "Personas que no salían en ninguna foto anterior.",
+  "People you hadn’t photographed for {n} years or more: then and now.": "Personas que no salían en tus fotos desde hacía {n} años o más: antes y ahora."
  }
 }

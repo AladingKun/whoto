@@ -10,6 +10,7 @@ from ..db import face_data
 from .icons import ic
 
 AWAY = 3         # "Back again": not in any photo for this many years
+MOST = 12        # people listed under First photos with and Back again
 PAIR_MIN = 3     # photos two people need together to be listed
 CARD_MIN = 20    # photos a year needs before the People page offers it
 
@@ -68,17 +69,21 @@ def register(app, S):
         top2 = sorted((x for x in pairs if pairs[x] >= PAIR_MIN), key=lambda x: (-pairs[x], x))[:3]
         before = {i: max((y for y in seen[i] if y < yr), default=None) for i in order}
         first_year = min(k[:4] for k in days)
-        new = [i for i in order if before[i] is None][:12] if yr > first_year else []  # in the first year everyone is new
-        back = [(i, before[i]) for i in order if before[i] and int(yr) - int(before[i]) >= AWAY][:12]
+        new = [i for i in order if before[i] is None] if yr > first_year else []  # in the first year everyone is new
+        back = sorted(((i, before[i]) for i in order if before[i] and int(yr) - int(before[i]) >= AWAY), key=lambda x: x[1])  # longest away first
+        more = (max(len(new) - MOST, 0), max(len(back) - MOST, 0))
+        new, back = new[:MOST], back[:MOST]
 
-        # a face from that year for everyone shown (not how they look now)
-        show = set(order[:8]) | {i for x in top2 for i in x} | set(new) | {i for i, _ in back}
-        fm = [i for i in mi.tolist() if int(person[i]) in show and ok.get(int(fd["photo"][i])) == yr]
+        # a face from that year for everyone shown (not how they look now), and from the year they were last seen
+        show = {(i, yr) for i in {*order[:8], *new, *(i for x in top2 for i in x), *(i for i, _ in back)}} | set(back)
+        whose = {i for i, _ in show}
+        key = lambda i: (int(person[i]), ok.get(int(fd["photo"][i])))
+        fm = [i for i in mi.tolist() if int(person[i]) in whose and key(i) in show]
         side = {r[0] for r in _in(d, f"SELECT id FROM faces WHERE turn<{SIDE_TURN} AND id IN (?)", [int(fd["ids"][i]) for i in fm])}
         rank = lambda i: (float(fd["score"][i]) * min(int(fd["px"][i]), 220) / 220 + 0.25 * bool(conf[i]) - 0.5 * (int(fd["ids"][i]) in side), -i)
         face = {}
         for i in fm:
-            w = int(person[i])
+            w = key(i)
             if w not in face or rank(i) > rank(face[w]):
                 face[w] = i
         face = {w: int(fd["ids"][i]) for w, i in face.items()}
@@ -93,7 +98,7 @@ def register(app, S):
             lands[parts[-1]] = lands.get(parts[-1], 0) + 1
         by = lambda c: sorted(c, key=lambda k: (-c[k], k))
         return dict(total=sum(months), days=len(yk), months=months, best=best, people=[(i, n[i]) for i in order[:8]], npeople=len(order),
-                    pairs=[(x, pairs[x]) for x in top2], new=new, back=back, face=face, names=names,
+                    pairs=[(x, pairs[x]) for x in top2], new=new, back=back, more=more, counts=[(i, n[i]) for i in new], face=face, names=names,
                     towns=[(t, towns[t]) for t in by(towns)[:8]], ntowns=len(towns), lands=by(lands), located=located,
                     busy=max(yk, key=lambda k: (days[k][0], k)), nbusy=max(days[k][0] for k in yk),
                     out=[(i, people[i][0]) for i in sorted(out, key=lambda i: people[i][0])])
@@ -103,10 +108,15 @@ def register(app, S):
         v = memo(("year", yr), lambda: year_sum(d, yr))
         nm = v["names"]
         now = time.strftime("%Y-%m-%d")
-        who = lambda i, sub, href: (
-            f'<div class="ywho"><a href="{href}">' + (f'<img loading="lazy" src="/face/{v["face"][i]}.jpg" alt="">' if i in v["face"] else "")
-            + f'<b class="notr">{escape(nm[i])}</b><span class="muted">{sub}</span></a>'
-            f'<button class="x" title="Leave this person out of every year in photos" onclick="yearOut({i},1)">×</button></div>')
+        pic = lambda i, y=yr: f'<img loading="lazy" src="/face/{v["face"][i, y]}.jpg" alt="">' if (i, y) in v["face"] else ""
+        out_x = lambda i: f'<button class="x" title="Leave this person out of every year in photos" onclick="yearOut({i},1)">×</button>'
+        who = lambda i, sub, href: (f'<div class="ywho"><a href="{href}">{pic(i)}<b class="notr">{escape(nm[i])}</b>'
+                                    f'<span class="muted">{sub}</span></a>{out_x(i)}</div>')
+        # then and now: the year they were last seen, and this one
+        then_now = lambda i, y: (f'<div class="ywho yback"><b class="notr">{escape(nm[i])}</b><div class="ytn">'
+                                 f'<a href="/calendar?y={y}&person={i}" title="last seen in {y}">{pic(i, y)}<span>{y}</span></a><i>→</i>'
+                                 f'<a class="now" href="{cal(i)}" title="back in {yr}">{pic(i)}<span>{yr}</span></a></div>'
+                                 f'<span class="muted">after {int(yr) - int(y)} years</span>{out_x(i)}</div>')
         cal = lambda i: f"/calendar?y={yr}&person={i}"
         busiest = max(range(12), key=lambda m: v["months"][m])
         tile = lambda big, small, href="", cls="": (f'<{"a" if href else "div"} class="ystat"{f" href={href}" if href else ""}><b{cls}>{big}</b>'
@@ -135,12 +145,14 @@ def register(app, S):
         sec = lambda title, items, note="": out.append(f'<h2 class="calh2">{title}</h2>{note}<div class="ywhos">{"".join(items)}</div>') if items else None
         sec("In the most photos", [who(i, plural(c), cal(i)) for i, c in v["people"]])
         if v["pairs"]:
-            pic = lambda i: f'<img loading="lazy" src="/face/{v["face"][i]}.jpg" alt="">' if i in v["face"] else ""
             out.append('<h2 class="calh2">Most often together</h2><div class="ypairs">' + "".join(
                 f'<a class="ypair" href="/calendar?y={yr}&person={a},{b}">{pic(a)}{pic(b)}<span><b class="notr">{escape(nm[a])} &amp; {escape(nm[b])}</b>'
                 f'<span class="muted">{plural(c)}</span></span></a>' for (a, b), c in v["pairs"]) + '</div>')
-        sec("First photos with", [who(i, "new this year", cal(i)) for i in v["new"]])
-        sec("Back again", [who(i, f"last seen in {y}", cal(i)) for i, y in v["back"]])
+        note = lambda text, more: f'<p class="muted ynote">{text}{f" <span>And {more:,} more.</span>" if more else ""}</p>'
+        sec("First photos with", [who(i, plural(dict(v["counts"])[i]), cal(i)) for i in v["new"]],
+            note("<span>People who weren’t in any earlier photo.</span>", v["more"][0]))
+        sec("Back again", [then_now(i, y) for i, y in v["back"]],
+            note(f"<span>People you hadn’t photographed for {AWAY} years or more: then and now.</span>", v["more"][1]))
         if v["towns"]:
             out.append('<h2 class="calh2">Where</h2><div class="cppl">' + "".join(
                 f'<span class="cpp all"><span class="notr">{escape(t)}</span> <span class="muted">{c:,}</span></span>' for t, c in v["towns"])

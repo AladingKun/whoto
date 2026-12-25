@@ -1271,7 +1271,6 @@
   "In the most photos": "사진에 가장 많이 나온 사람",
   "Most often together": "가장 자주 함께 나온 사람",
   "First photos with": "처음으로 사진에 나온 사람",
-  "new this year": "이 해에 처음",
   "Back again": "오랜만에 다시",
   "last seen in {n}": "마지막은 {n}년",
   "Only photos with a location count: {n} of {n}.": "위치 정보가 있는 사진만 셉니다: {2}장 중 {1}장.",
@@ -1283,6 +1282,11 @@
   "Leave out of Year in photos": "‘사진으로 보는 한 해’에서 제외",
   "They stay in People and in your photos, but not in the yearly summaries.": "‘인물’과 사진에는 그대로 있지만 연간 요약에는 나오지 않습니다.",
   "Show in Year in photos": "‘사진으로 보는 한 해’에 표시",
-  "They can be in the yearly summaries again.": "연간 요약에 다시 나올 수 있습니다."
+  "They can be in the yearly summaries again.": "연간 요약에 다시 나올 수 있습니다.",
+  "back in {n}": "{n}년에 다시 등장",
+  "after {n} years": "{n}년 만에",
+  "And {n} more.": "외 {n}명.",
+  "People who weren’t in any earlier photo.": "이전 사진에는 없던 사람입니다.",
+  "People you hadn’t photographed for {n} years or more: then and now.": "{n}년 이상 사진에 없던 사람: 그때와 지금."
  }
 }

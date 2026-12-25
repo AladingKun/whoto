@@ -52,7 +52,10 @@ def test_a_year_in_photos(years):
     assert "<b>3</b><span>towns" in html and "<b>2</b><span>countries" in html
     assert "<b>July</b><span>busiest month" in html
     assert part(html, "Back again") is None
-    assert "last seen in 2010" in part(show(c, 2015), "Back again")
+    back = show(c, 2015)
+    assert "after 5 years" in part(back, "Back again")
+    then, now = re.findall(r'href="/calendar\?y=(\d+)&person=\d+" title="(?:last seen|back) in \d+"><img loading="lazy" src="/face/(\d+)', back)
+    assert (then[0], now[0]) == ("2010", "2015") and then[1] != now[1]  # a face from each of the two years
     assert part(show(c, 2010), "First photos with") is None  # in the first year everyone is new
 
 
