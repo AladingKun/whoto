@@ -1,6 +1,6 @@
 """The filter of Photos, in the address. The list, the calendar, the map, a person's page and the search all use this one:
 
-who (people, all in the photo), alone, faces | at (places), box (a part of the map), place | when, date | caption | show
+who (people, all in the photo), alone, faces | at (places), box (a part of the map), place | when, date | kind, caption | show
 (what the photo shows: this orders the photos, it doesn't take any out). as: calendar or map (else the list).
 """
 
@@ -13,15 +13,17 @@ from werkzeug.datastructures import MultiDict
 from ..db import face_data
 from ..places import nice_date
 from ..search import Query
+from ..kinds import KINDS
 from .icons import ic
+from .kind import NAMES as KIND_NAMES
 
 # what can be asked besides people, places and dates themselves: {name in the address: {value: what it says}}
 FILTERS = {"faces": {"named": "People you named", "unnamed": "Only people without a name", "any": "Any face", "none": "No faces"},
            "place": {"yes": "With a location", "no": "Without a location"},
            "date": {"yes": "With its own date", "no": "Only the file’s date", "none": "No date"},
-           "caption": {"yes": "With a caption", "no": "Without a caption"}}
+           "caption": {"yes": "With a caption", "no": "Without a caption"}, "kind": KIND_NAMES}
 # the four parts, and what in the address belongs to each
-PARTS = {"people": ("who", "alone", "faces"), "places": ("at", "box", "place"), "dates": ("when", "date"), "more": ("caption",)}
+PARTS = {"people": ("who", "alone", "faces"), "places": ("at", "box", "place"), "dates": ("when", "date"), "more": ("kind", "caption")}
 CHIPS = {"people": ("people", "People"), "places": ("map", "Places"), "dates": ("calendar", "Date"), "more": ("sliders", "Filters")}
 VIEWS = (("grid", "grid", "Grid"), ("calendar", "calendar", "Calendar"), ("map", "map", "Map"))
 BEST = 200  # what a photo shows: this many count when they aren't listed best first (by date, on the calendar or the map)
@@ -105,6 +107,10 @@ def register(app, S):
             self.base = np.isin(self.ids, face_data(d)["photo"][S.state(d)[0] == of]) if of else np.ones(len(self.ids), bool)
             self.masks = {p: self.part(p) for p in PARTS}
 
+        def fit(self, k, v):
+            """Which photos fit one choice of FILTERS. (The kinds only when they're asked for: they need the numbers of every photo.)"""
+            return S.kinds(self.d, self.ids)[0] == KINDS.index(v) if k == "kind" else self.fits[k, v]
+
         def __bool__(self):
             return bool(self.parts)
 
@@ -125,7 +131,7 @@ def register(app, S):
                 m &= np.isin(self.ids, np.array(S.matching(self.d, q), np.int64))
             for k in PARTS[p]:
                 if k in self.now:
-                    m &= self.fits[k, self.now[k]]
+                    m &= self.fit(k, self.now[k])
             return m
 
         def rest(self, *skip):
@@ -276,7 +282,7 @@ def register(app, S):
         """What the filter's windows offer, each with how many photos it would leave."""
         d, of = db(), request.args.get("of", "")
         f = Filter(d, request.args, int(of) if of.isdigit() else None)
-        count = lambda k, p: {v: int((f.rest(p) & f.fits[k, v]).sum()) for v in FILTERS[k]}
+        count = lambda k, p: {v: int((f.rest(p) & f.fit(k, v)).sum()) for v in FILTERS[k]}
         # people: with those picked already
         fd, person, q = face_data(d), S.state(d)[0], Query()
         q.people = f.q.people
@@ -301,4 +307,5 @@ def register(app, S):
                 years[r["taken"][:4]] = years.get(r["taken"][:4], 0) + 1
         return jsonify(total=int(f.rest().sum()), who=who, picked=picked, alone=f.q.only, faces=count("faces", "people"),
                        places=sorted(np_.items(), key=lambda x: (-x[1], x[0])), at=f.q.places, place=count("place", "places"),
-                       years=sorted(years.items(), reverse=True), date=count("date", "dates"), caption=count("caption", "more"), now=f.now)
+                       years=sorted(years.items(), reverse=True), date=count("date", "dates"), caption=count("caption", "more"),
+                       kind=count("kind", "more"), looked=S.kinds(d, f.ids)[1], every=len(f.ids), now=f.now)

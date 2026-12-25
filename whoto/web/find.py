@@ -33,6 +33,8 @@ def register(app, S):
     def look_on(d):
         return (d.execute("SELECT v FROM meta WHERE k='look'").fetchone() or [""])[0] == "on"
 
+    S.look_on = look_on
+
     def run_look():
         con = connect_db(db_path)
         try:

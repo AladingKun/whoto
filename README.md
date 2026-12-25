@@ -393,7 +393,8 @@ Click a section to open it.
 - **What Whoto is doing** shows at the bottom right of every page, with the faces found so far. Click it for details.
 - **Back** takes you to the same photo in a long list. With animations switched off in Windows, Whoto has none either.
 - 🧭 **Grid · Calendar · Map**, at the top right of Photos, show the same photos three ways and keep what you filtered. Pick Anna, open the **Map** to see where she was, zoom in on Japan and click **Open these in Photos**, then the **Calendar** says when. **Calendar** and **Places** in the menu are shortcuts to these. A person's page has the same filter, for their photos.
-- 🔎 **Filter Photos** with the chips above them: **People** (pick faces, or *only people without a name*, *no faces* …), **Places**, **Date** (a year, month, season or range, or photos with *only the file's date*) and **Filters** (caption, what's in the photo). Every choice says how many photos it would leave. An active chip shows what it's set to, and **×** clears it. The line stays while you scroll, with the month you're in. **ⓘ** by the title tells how many photos have no date and which files can't be opened, and why.
+- 🔎 **Filter Photos** with the chips above them: **People** (pick faces, or *only people without a name*, *no faces* …), **Places**, **Date** (a year, month, season or range, or photos with *only the file's date*) and **Filters** (kind of picture, caption, what's in the photo). Every choice says how many photos it would leave. An active chip shows what it's set to, and **×** clears it. The line stays while you scroll, with the month you're in. **ⓘ** by the title tells how many photos have no date and which files can't be opened, and why.
+- 🧾 **Kind of picture:** under **Filters**, show only documents, receipts and bills, cards and IDs, screenshots, whiteboards and slides, or memes. Or only **Photos**, without all of those. It uses the same model as the search by what a photo shows, so that has to be turned on once. It's a guess from how a picture looks (Whoto doesn't read the text), and when it isn't fairly sure, it says photo. Wrong? Right-click › **What is it?**
 - 🖼️ **How photos are shown:** the button at the top right of every list of photos has **Squares**, **Whole photos** (rows, nothing cut off), **Masonry** (columns), **Timeline** (day by day, with the place), **Contact sheet** (very small, hundreds at once) and **Focus** (one large photo at a time, with date, place and names; arrow keys move). The slider, or **+** and **-**, changes the size. Whoto remembers your choice.
 - 🕰️ **Go to any date:** the line at the right of a long list has a bar for every month, longer when it has more photos. Hold and drag along it, and the photos follow; just pointing at it shows the month and a few of its photos. Pull left while dragging to go day by day. **Esc** cancels.
 - ✏️ **Edit when and where a photo was taken, and its caption:** **Edit** in the viewer (**E**) and on a photo's page, or for many at once from the selection bar or by right-clicking.
@@ -730,6 +731,11 @@ one space of 768 dimensions. It was trained on many languages, so a search needn
 There is no threshold: the score orders the photos, it doesn't decide which ones fit. With no beach in the library, the closest photos still come up. The quality of
 this ranking hasn't been measured yet.
 
+**What kind of picture it is** (`kinds.py`) comes from the same vectors. Each photo is compared with short descriptions of documents, receipts, cards, screenshots, whiteboards
+and memes, and with descriptions of ordinary photos. It only gets one of those kinds when the best of the first is at least 0.02 closer than the best of the second;
+the kind is then the one whose two best descriptions fit best on average. The margin was set on a small set of made-up pages, cards and screens, not on labelled photos,
+so how often it's right in a real library hasn't been measured. A file named "Screenshot…" always counts as one, and what you say yourself counts more than any guess.
+
 </details>
 
 <details>
@@ -915,6 +921,7 @@ whoto/
 ├── strangers.py    which unnamed groups are likely strangers
 ├── search.py       understanding a search: names, places and dates in a sentence
 ├── look.py         searching by what a photo shows (SigLIP 2)
+├── kinds.py        photo, document, receipt, screenshot …, from the same numbers
 └── web/            the pages in the browser
     ├── app.py      makes the web app and adds each part below
     ├── shared.py   what the pages share: library connection, page layout, photo grids, background jobs
@@ -927,6 +934,7 @@ whoto/
     ├── browse.py   the calendar, the map and the search box
     ├── find.py     searching with a sentence, and by what a photo shows
     ├── meta.py     changing dates, places and captions
+    ├── kind.py     what kind of picture it is, and correcting it
     ├── gallery.py  how a list of photos is shown: squares, whole, masonry, timeline, contact sheet, focus
     ├── family.py   Family tree and relations
     ├── life.py     someone through the years

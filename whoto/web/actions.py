@@ -10,6 +10,7 @@ from ..db import (
     _face_key, bump_faces_version, bump_photos_version, face_data, face_data_dropped, FACES_COLS, FACES_COLS_ALL, open_db, person_by_name,
 )
 from ..family import REL_GEN
+from ..kinds import put_kinds
 from ..grouping import merge_strays, recluster
 
 
@@ -67,6 +68,7 @@ def register(app, S):
         if s.get("trash"):
             bump_photos_version(d)
         metadata.undo(d, s.get("meta", []))  # dates, places and captions
+        put_kinds(d, s.get("kinds", []))  # what kind of picture
         d.executemany("UPDATE faces SET not_person=NULL WHERE not_person=?", [(p,) for p in created])
         d.executemany("DELETE FROM persons WHERE id=?", [(p,) for p in created])
         both = list(touched) + created

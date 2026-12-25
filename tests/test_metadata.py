@@ -153,7 +153,7 @@ def test_what_can_go_wrong_leaves_the_file_alone(tmp_path):
 def test_the_pages(library, monkeypatch):
     app = whoto.create_app(str(library[0]))
     c, started = app.test_client(), []
-    monkeypatch.setattr("whoto.web.meta.threading.Thread", lambda target, args, daemon: type("T", (), {"start": lambda s: started.append(args[0])})())
+    monkeypatch.setattr("whoto.web.meta.threading.Thread", lambda target, args, daemon: type("T", (), {"start": lambda s: started.append(args[0]) if target.__name__ == "run" else None})())  # (the places are read in the background too)
     j = post(c, "/api/meta/get", {"ids": [1]}).get_json()
     first = j["photos"][0]
     assert j["n"] == 1 and first["taken"] == "2010-06-01 12:00:00" and not first["edited"]

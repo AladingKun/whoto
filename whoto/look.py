@@ -171,17 +171,29 @@ def look_db(db_path):
     con.execute("CREATE TABLE IF NOT EXISTS model(name TEXT)")
     if [r[0] for r in con.execute("SELECT name FROM model")] != [MODEL]:  # numbers of another model can't be compared
         con.execute("DELETE FROM look")
+        con.execute("DROP TABLE IF EXISTS says")  # the descriptions of kinds.py
         con.execute("DELETE FROM model")
         con.execute("INSERT INTO model VALUES(?)", (MODEL,))
     con.commit()
     return con
 
 
+def _which(path, size, mtime):
+    return f"{path.replace(chr(92), '/').rsplit('/', 1)[-1]}|{size}|{int(mtime or 0)}"
+
+
+def look_vector(db, db_path, photo):
+    """One photo's numbers, or None. (Without reading those of all the others.)"""
+    r = db.execute("SELECT path, size, mtime FROM photos WHERE id=?", (photo,)).fetchone()
+    with closing(look_db(db_path)) as con:
+        v = con.execute("SELECT file, v FROM look WHERE photo_id=?", (photo,)).fetchone()
+    return np.frombuffer(v[1], np.float16) if r and v and v[1] and v[0] == _which(*r) else None
+
+
 def _files(db):
     """{photo id: which file it is}: photo numbers are used again after photos go, and a file can change. (Only the file's
     name, so moving a library between Windows and WSL changes nothing.)"""
-    return {r[0]: f"{r[1].replace(chr(92), '/').rsplit('/', 1)[-1]}|{r[2]}|{int(r[3] or 0)}"
-            for r in db.execute("SELECT id, path, size, mtime FROM photos ORDER BY taken IS NULL, taken DESC, id DESC")}
+    return {r[0]: _which(*r[1:]) for r in db.execute("SELECT id, path, size, mtime FROM photos ORDER BY taken IS NULL, taken DESC, id DESC")}
 
 
 def _missing(db):

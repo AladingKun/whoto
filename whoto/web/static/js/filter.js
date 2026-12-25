@@ -1,8 +1,9 @@
 // ---- the filter of Photos, its calendar and map, and a person's page (filters.py): four chips, each opens a small window
 // with what there is to choose and how many photos it would leave. It's all in the address: who, faces, alone | at, box, place |
-// when, date | caption | show (what the photo shows)
+// when, date | kind, caption | show (what the photo shows)
 let FP=null;  // the open window: which part, and what it offers
 const fpIcon=(o,t,n,do_,dis)=>'<button type="button" data-do="'+do_+'" class="'+(o?'on':'')+'"'+(dis?' disabled':'')+'><span>'+t+'</span>'+(n==null?'':'<span class="muted">'+n.toLocaleString()+'</span>')+'</button>';
+const KINDS={photo:'Photos',document:'Documents',receipt:'Receipts and bills',card:'Cards and IDs',screenshot:'Screenshots',board:'Whiteboards, slides, QR codes',meme:'Memes and greeting cards'};
 const fpClose=()=>{const p=document.getElementById('fpop');if(p)p.remove();FP=null;document.querySelectorAll('.fchip.open').forEach(x=>x.classList.remove('open'))};
 function fpPlace(){const p=document.getElementById('fpop'),c=FP&&document.querySelector('.fchip[data-part="'+FP.part+'"]');if(!p)return;if(!c)return fpClose();c.classList.add('open');const r=c.getBoundingClientRect();
  p.style.left=Math.max(8,Math.min(r.left,innerWidth-p.offsetWidth-8))+'px';p.style.top=r.bottom+7+'px'}
@@ -29,7 +30,10 @@ function fpDraw(){const p=document.getElementById('fpop'),{part,j}=FP;if(!p||!j)
   h='<h4>Year</h4><div class="fyears">'+j.years.map(y=>'<button type="button" data-do="year" data-v="'+y[0]+'" class="notr'+(y[0]===FP.year?' on':'')+'">'+y[0]+'<i>'+y[1].toLocaleString()+'</i></button>').join('')+'</div><h4>Month or season</h4><select class="wm"><option value="">All year</option>'+[['spring','Spring'],['summer','Summer'],['autumn','Autumn'],['winter','Winter']].map(k=>'<option value="'+k[0]+'"'+(mo===k[0]?' selected':'')+'>'+k[1]+'</option>').join('')+
    Array.from({length:12},(_,i)=>'<option class="notr" value="'+(i+1)+'"'+(mo===i+1?' selected':'')+'>'+esc(mn(i+1))+'</option>').join('')+'</select><h4>Or between two days</h4><div class="wbox"><input type="date" class="wa" aria-label="From" value="'+a+'"><input type="date" class="wb" aria-label="To" value="'+b+'"></div>'+
    '<h4>Where the date is from</h4><div class="frows">'+fpIcon(j.now.date==='yes','With its own date',j.date.yes,'date:yes')+fpIcon(j.now.date==='no','Only the file’s date',j.date.no,'date:no')+(j.date.none||j.now.date==='none'?fpIcon(j.now.date==='none','No date',j.date.none,'date:none'):'')+'</div>'}
- if(part==='more')h='<h4>Caption</h4><div class="frows">'+fpIcon(j.now.caption==='yes','With a caption',j.caption.yes,'caption:yes')+fpIcon(j.now.caption==='no','Without a caption',j.caption.no,'caption:no')+'</div><h4>What’s in the photo</h4><div class="frows">'+fpIcon(false,'Search by what the photo shows…',null,'text')+'</div>';
+ if(part==='more'){const K=Object.keys(KINDS).map(k=>[k,j.kind[k]]).filter(k=>k[1]||j.now.kind===k[0]),on=j.looked!=null;
+  h='<h4>Kind of picture</h4><div class="frows">'+(on||K.length>1?K.map(k=>fpIcon(j.now.kind===k[0],KINDS[k[0]],k[1],'kind:'+k[0])).join(''):'')+(on?'':fpIcon(false,'Find documents, screenshots …',null,'look'))+'</div>'+
+   (on?'<p class="muted fnote">A best guess. Wrong? Right-click the photo and choose “What is it?”.</p>':'<p class="muted fnote">Whoto has to look at your photos once first.</p>')+(on&&j.looked<j.every?'<p class="muted fnote">'+(j.every-j.looked).toLocaleString()+' photos aren’t looked at yet. They count as photos.</p>':'')+
+   '<h4>Caption</h4><div class="frows">'+fpIcon(j.now.caption==='yes','With a caption',j.caption.yes,'caption:yes')+fpIcon(j.now.caption==='no','Without a caption',j.caption.no,'caption:no')+'</div><h4>What’s in the photo</h4><div class="frows">'+fpIcon(false,'Search by what the photo shows…',null,'text')+'</div>'}
  p.innerHTML=h;[...p.querySelectorAll('.fpeople,.long,.fyears')].forEach((x,i)=>x.scrollTop=keep[i]||0);const i=p.querySelector('input[type=text]');if(i&&foc){i.focus();i.setSelectionRange(i.value.length,i.value.length)}fpPlace()}
 document.addEventListener('click',e=>{const c=e.target.closest('.fchip .fb');if(c&&c.dataset.v){fpClose();fText(c.dataset.v);return}if(c){e.preventDefault();fpOpen(c.closest('.fchip').dataset.part);return}
  const x=e.target.closest('.fchip .x,.pbar .nclr');if(x){e.preventDefault();fpClose();const u=new URL(x.href),o=new URL(location.href).searchParams.get('sort');if(o&&(o==='old'||u.searchParams.get('show')))u.searchParams.set('sort',o);history.replaceState(null,'',u);refresh(null,{top:true});return}
@@ -37,7 +41,7 @@ document.addEventListener('click',e=>{const c=e.target.closest('.fchip .fb');if(
  if(b){const[k,v]=b.dataset.do.split(':'),w=b.dataset.v;
   if(k==='who')fpSet(s=>{const l=s.getAll('who');s.delete('who');s.delete('faces');(l.includes(w)?l.filter(z=>z!==w):[...l,w]).forEach(z=>s.append('who',z));if(!s.get('who')&&!FP.of)s.delete('alone')});
   else if(k==='faces')fpTog('faces',v,'who','alone');else if(k==='alone')fpTog('alone','1');else if(k==='at')fpTog('at',w,'place','box');else if(k==='place')fpTog('place',v,'at','box');
-  else if(k==='year'){FP.year=FP.year===w?'':w;FP.range=false;const n=fpWhen();fpSet(s=>n?s.set('when',n):s.delete('when'))}else if(k==='date')fpTog('date',v);else if(k==='caption')fpTog('caption',v);
+  else if(k==='year'){FP.year=FP.year===w?'':w;FP.range=false;const n=fpWhen();fpSet(s=>n?s.set('when',n):s.delete('when'))}else if(k==='date')fpTog('date',v);else if(k==='caption'||k==='kind')fpTog(k,v);else if(k==='look')location.href='/search';
   else if(k==='text'){fpClose();fText()}
   return}
  if(document.contains(e.target)&&!e.target.closest('#fpop'))fpClose()});
@@ -54,3 +58,8 @@ onPage(()=>{const b=document.querySelector('.pbar'),R=document.documentElement;d
  if(matchMedia('(max-width:760px)').matches){const z=b.querySelector('.gview>.gsize'),m=b.querySelector('.gmenu');if(z&&m)m.append(z)}pMonth();if(FP)fpPlace()});
 // Calendar and Places in the menu are the same views as the ones at the top right: they keep the filter too
 onPage(()=>{const l=[...document.querySelectorAll('.pviews a')];document.querySelectorAll('.side a.sub').forEach(a=>{if(!a.dataset.home)a.dataset.home=a.getAttribute('href');const as=new URL(a.dataset.home,location.href).searchParams.get('as'),v=as&&l.find(x=>new URL(x.href).searchParams.get('as')===as);a.setAttribute('href',v?v.getAttribute('href'):a.dataset.home)})});
+// say what a photo is, when Whoto got it wrong (kind.py)
+async function kindEdit(ids){ids=ids.map(Number);const one=ids.length===1,j=await(await fetch('/api/kind?id='+(one?ids[0]:0))).json(),row=(k,t)=>'<button type="button" data-k="'+k+'" class="'+(one&&j.kind===k?'on':'')+'"><span>'+t+'</span></button>';
+ const[m,close]=fBox('<div class="ptitle">'+(one?'What is it?':'What are these '+ids.length.toLocaleString()+' photos?')+'</div>'+(one&&j.kind?'<p class="muted">'+(j.said?'You said so.':'Whoto’s guess is marked.')+'</p>':'')+
+  '<div class="frows kinds">'+j.kinds.map(k=>row(...k)).join('')+(one&&!j.said?'':row('','Let Whoto guess'))+'</div><div class="bar" style="margin:14px 0 0;justify-content:flex-end"><button class="cno">Cancel</button></div>');
+ m.querySelector('.cno').onclick=close;m.querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{if(one&&j.said&&b.dataset.k===j.kind)return close();const r=await apiq('/api/kind',{ids,kind:b.dataset.k||null});if(!r)return;close();if(!one)psClear();refresh(r.label,{hold:true})});const b=m.querySelector('.on')||m.querySelector('[data-k]');b.focus()}

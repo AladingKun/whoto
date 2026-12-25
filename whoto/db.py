@@ -67,6 +67,8 @@ CREATE TABLE IF NOT EXISTS photo_edits(     -- dates, places and captions you ch
   caption TEXT,
   orig_taken TEXT, orig_lat REAL, orig_lon REAL, orig_place TEXT,  -- what the file said
   written TEXT, time TEXT);                 -- written: what of this is in the file by now (JSON)
+CREATE TABLE IF NOT EXISTS photo_kind(      -- what you said a photo is: a document, a receipt … (kinds.py)
+  photo_id INTEGER PRIMARY KEY REFERENCES photos(id) ON DELETE CASCADE, kind TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS file_originals(  -- how to put a file Whoto wrote to back as it was
   path TEXT PRIMARY KEY, sha TEXT, sha_new TEXT, delta BLOB);
 CREATE INDEX IF NOT EXISTS photos_taken ON photos(taken);
