@@ -236,6 +236,16 @@ A few rules keep one mistake from turning into many:
 **Same person?** questions come from comparing whole groups: Whoto asks about pairs of groups that look alike but never appear in the same
 photo (two people side by side in photos are two different people).
 
+### Searching for photos
+
+A search like *Anna at the beach in 2019* is read in two steps:
+
+1. **Names, places and dates** are picked out with simple rules, and only photos that fit them are kept.
+2. **The rest** ("beach") goes to a second AI model, **SigLIP 2** by Google. It turns every photo, and your words, into 768 numbers, so that a photo of a
+   beach and the word "beach" come out alike. The closest photos come first.
+
+This model is optional: you turn it on in **Settings**. Like the face models, it runs on your computer. [More about it](#searching).
+
 ---
 
 ## Your first hour with Whoto
@@ -607,17 +617,40 @@ Each answer becomes a merge or a cannot-link constraint.
 
 ### Searching
 
-A search is read in two parts. **Names, places and dates** are found with plain rules (`search.py`): the names in the library, place names with their
-other spellings from GeoNames, and date patterns in the languages of the pages. They filter the photos exactly.
+| Part of the search | How it's found | Learned? |
+|---|---|---|
+| Names, places, dates | Rules (`search.py`): names in the library, GeoNames spellings, date patterns | No |
+| What the photo shows | **SigLIP 2** [5], `siglip2-base-patch16-224` (`look.py`) | Pretrained, frozen |
 
-**What's left** goes to SigLIP 2 [5] (ViT-B/16, 224 pixels, frozen), an encoder for pictures and one for text that share a space. A photo *I* and a text *q* are
-compared by cosine similarity, and the filtered photos are ranked by it:
+```mermaid
+flowchart LR
+    Q["Anna at the beach in 2019"] --> R["Rules"]
+    R -- "Anna, 2019" --> F["Filter the photos"]
+    R -- "beach" --> T["Text encoder<br/>SigLIP 2 (frozen)"]
+    P["Every photo, once,<br/>in the background"] --> V["Image encoder<br/>SigLIP 2 (frozen)"]
+    V --> D[("library.look.db<br/>768 numbers a photo")]
+    D --> C["Rank by cosine<br/>similarity"]
+    T --> C
+    F --> C
+    C --> O["Best photos first"]
+```
+
+**Rules first.** Names, places and dates filter the photos exactly; no model is involved.
+
+**Then the model, for what's left.** SigLIP 2 works like CLIP: an image encoder *g* and a text encoder *h*, trained together on pictures and their captions, put both in
+one space of 768 dimensions. It was trained on many languages, so a search needn't be in English. A photo *I* and a text *q* are compared by cosine similarity:
 
 ```math
 \mathrm{score}(I, q) = \frac{g(I)^\top h(q)}{\lVert g(I) \rVert_2 \, \lVert h(q) \rVert_2}
 ```
 
-There is no threshold: the score orders the photos, it doesn't decide which ones fit. The quality of this ranking hasn't been measured on a real library yet.
+- **Photos** are scaled to 224 × 224 pixels and encoded once, in the background. Their vectors are kept in `library.look.db`, so a search only encodes its own text.
+- **Text** is put in small letters and cut to 64 tokens. English text is written as "this is a photo of …", like the captions the model knows.
+- **Versions:** the image encoder runs in 16-bit on a graphics card, or in 8-bit on the processor. The text encoder always runs in 8-bit on the processor.
+- **Check:** before its first use, the model has to match four plain colours with their names. If a graphics card fails that, the processor is used.
+
+There is no threshold: the score orders the photos, it doesn't decide which ones fit. With no beach in the library, the closest photos still come up. The quality of
+this ranking hasn't been measured yet.
 
 ### What was measured
 
