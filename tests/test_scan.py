@@ -65,11 +65,11 @@ def fail_for(monkeypatch, func, bad):
     monkeypatch.setattr(f"whoto.images.os.{func}", fake)
 
 
-def test_deleted_photos_still_go(named):
+def test_deleted_photos_are_missing_and_keep_their_names(named):
     db_path, photos, fid = named
     (photos / "p0_0.jpg").unlink()
     assert scan(db_path, photos)[3] == 1
-    assert name_of(db_path, fid) is None
+    assert name_of(db_path, fid) == "Anna"  # (more in test_missing.py)
 
 
 def test_photos_in_an_unreadable_folder_stay(named, monkeypatch):

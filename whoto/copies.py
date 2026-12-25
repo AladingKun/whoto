@@ -62,6 +62,8 @@ def find_copies(db, progress=None, stop=None):
             a, b = int(ph[x]), int(ph[y])
             cand.setdefault((a, b) if a < b else (b, a), set()).update((x, y))
     pairs = [k for k, v in cand.items() if nf[k[0]] == nf[k[1]] and len(v) == nf[k[0]] * 2]
+    gone = {r[0] for r in db.execute("SELECT id FROM photos WHERE missing_since IS NOT NULL")}  # never "keep" a missing one
+    pairs = [k for k in pairs if not gone.intersection(k)]
     need = sorted({p for k in pairs for p in k})
     have = {}
     for s in range(0, len(need), 500):

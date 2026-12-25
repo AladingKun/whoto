@@ -12,13 +12,13 @@ import numpy as np
 from . import models
 from .common import MIN_FACE_PX
 from .copies import skip_left_out
-from .db import _FACE_CACHE, add_faces, bump_faces_version, emb_matrix, open_db
+from .db import _FACE_CACHE, add_faces, bump_faces_version, bump_photos_version, emb_matrix, open_db
 from .grouping import recluster
 from .images import face_thumb, face_turn, list_images, load_for_scan, load_for_scan_fast
 from .models import (
     _iou, ARCFACE_DST, Detector, Embedder, FINDERS, get_finder, load_models, pick_providers, scan_models,
 )
-from .paths import add_roots
+from .paths import add_roots, scan_roots
 
 
 def drop_face_cache(db):
@@ -29,9 +29,9 @@ def drop_face_cache(db):
 
 
 def _gone_photos(known, files, roots, unread):
-    """Ids of the photos in the library (known: {path: (mtime, size, id)}) that were deleted from disk: inside the
-    scanned folders, but not among `files`. One in a folder that couldn't be read (unread) isn't known to be
-    deleted, so it stays, with its names; a later scan that can read the folder decides."""
+    """Ids of the photos in the library (known: {path: (mtime, size, id, missing since)}) whose file isn't there: inside
+    the scanned folders, but not among `files`. One in a folder that couldn't be read (unread) isn't known to be
+    gone: a later scan that can read the folder decides."""
     seen = {p for p, _, _ in files}
     if unread:
         print(f"Couldn't read {len(unread):,} folders or files (their photos stay in the library): "
@@ -45,29 +45,92 @@ def _gone_photos(known, files, roots, unread):
                 return False
             p = up
         return True
-    return [pid for p, (_, _, pid) in known.items()
+    return [pid for p, (_, _, pid, _) in known.items()
             if p not in seen and p.startswith(inside) and not (bad and unsure(p))]
 
 
+def _moved_photos(db, known, files, roots, gone):
+    """Photos whose file was moved or renamed with its folder: {photo id: (new path, mtime)}. A new file is a photo that
+    isn't in its place any more if its name, size and date are the same (moving keeps them; no need to read the file).
+    The old place may also be in one of the library's other folders, which isn't being scanned now."""
+    new = {}
+    for p, m, s in files:
+        if p not in known and s:
+            new.setdefault((os.path.basename(p), s), []).append((p, m))
+    if not new:
+        return {}
+    seen, gone, scanned = {p for p, _, _ in files}, set(gone), tuple(os.path.join(r, "") for r in roots)
+    others = tuple(os.path.join(r, "") for r in scan_roots(db) if os.path.isdir(r))
+    out = {}
+    for p, (m, s, pid, missing) in sorted(known.items()):
+        fits = [x for x in new.get((os.path.basename(p), s), ()) if abs(x[1] - m) <= 2]  # some drives round to 2 seconds
+        if not fits or p in seen:
+            continue
+        if not (pid in gone if p.startswith(scanned) else missing or (p.startswith(others) and not os.path.exists(p))):
+            continue  # still there, or on a drive that isn't connected: this one is a copy
+        old = p.replace("\\", "/").split("/")
+
+        def alike(x):  # how many folder names from the end are the same (for copies of one photo in several folders)
+            n = 0
+            for a, b in zip(reversed(old), reversed(x[0].replace("\\", "/").split("/"))):
+                if a != b:
+                    break
+                n += 1
+            return n
+        best = max(fits, key=alike)
+        new[(os.path.basename(p), s)].remove(best)
+        out[pid] = best
+    return out
+
+
+def _sort_out(db, files, roots, unread, info=None):
+    """Before new photos are read: which photos came back, moved, or aren't there any more. A photo that isn't there is
+    only marked (missing_since) and hidden: its faces, names and confirmations stay until the user removes it for good
+    (web/missing.py). Returns the photos in the library, by path. info: a dict to fill with the counts."""
+    known = {r["path"]: (r["mtime"], r["size"], r["id"], r["missing_since"])
+             for r in db.execute("SELECT id, path, mtime, size, missing_since FROM photos")}
+    seen = {p for p, _, _ in files}
+    gone = _gone_photos(known, files, roots, unread)
+    moved = _moved_photos(db, known, files, roots, gone)
+    back = [k[2] for p, k in known.items() if k[3] and p in seen]
+    was_missing = {k[2] for k in known.values() if k[3]}
+    lost = [g for g in gone if g not in moved and g not in was_missing]
+    if back or moved or lost:
+        try:  # all of it or nothing
+            db.executemany("UPDATE photos SET missing_since=NULL WHERE id=?", [(i,) for i in back])
+            db.executemany("UPDATE photos SET path=?, mtime=?, missing_since=NULL WHERE id=?", [(p, m, i) for i, (p, m) in moved.items()])
+            now = time.strftime("%Y-%m-%d %H:%M")
+            db.executemany("UPDATE photos SET missing_since=? WHERE id=?", [(now, i) for i in lost])
+            bump_photos_version(db)
+            db.commit()
+        except BaseException:
+            db.rollback()
+            raise
+    if moved:  # at their new place they're known: nothing to read again
+        size = {p: s for p, _, s in files}
+        known = {p: k for p, k in known.items() if k[2] not in moved}
+        known.update({p: (m, size[p], i, None) for i, (p, m) in moved.items()})
+    if info is not None:
+        info.update(missing=len(lost), moved=len(moved), back=len(back))
+    return known
+
+
 def scan_folders(db, roots, models_dir, workers=None, det_size=640, provider="auto", progress=None, stop=None,
-                 full=False, finder=None):
+                 full=False, finder=None, info=None):
     """Find new or changed photos under `roots` and the faces in them (the scan without grouping).
     full: read every photo again, also ones scanned before (see _rescan_photo). finder: the face finder
     (default: the one chosen for this library).
     progress(text, done, total): called now and then. stop(): True to stop early (progress is kept).
-    Returns (photos found, photos scanned, faces found, photos removed)."""
+    Returns (photos found, photos scanned, faces found, photos that went missing). info: a dict to fill with how many
+    went missing, moved and came back."""
     progress = progress or (lambda *a: None)
     stop = stop or (lambda: False)
     workers = workers or min(32, os.cpu_count() or 4)
     progress("Listing photos …", 0, 0)
     unread = []
     files = skip_left_out(db, list_images(roots, workers, unread))
-    known = {r["path"]: (r["mtime"], r["size"], r["id"]) for r in db.execute("SELECT id, path, mtime, size FROM photos")}
-    gone = _gone_photos(known, files, roots, unread)
-    if gone:  # deleted from disk (only inside the scanned folders)
-        bump_faces_version(db, photos=True)
-        db.executemany("DELETE FROM photos WHERE id=?", [(g,) for g in gone])
-        db.commit()
+    info = {} if info is None else info
+    known = _sort_out(db, files, roots, unread, info)
     todo = [(p, m, s) for p, m, s in files
             if full or (k := known.get(p)) is None or abs(k[0] - m) > 1e-3 or k[1] != s]
     finder = finder or get_finder(db)
@@ -125,7 +188,18 @@ def scan_folders(db, roots, models_dir, workers=None, det_size=640, provider="au
         todo = todo[:done]
     if not stop():
         add_roots(db, roots)
-    return len(files), len(todo) - kept, nfaces, len(gone)
+    return len(files), len(todo) - kept, nfaces, info["missing"]
+
+
+def scan_notes(info):
+    """What a scan says about photos that moved, came back or went missing."""
+    out = ""
+    for k, one, many in (("moved", "photo was moved: its names came along.", "photos were moved: their names came along."),
+                         ("back", "missing photo is back, with its names.", "missing photos are back, with their names."),
+                         ("missing", "photo is missing: its names are kept.", "photos are missing: their names are kept.")):
+        if info.get(k):
+            out += f" {info[k]:,} {one if info[k] == 1 else many}"
+    return out
 
 
 def cmd_scan(args):
@@ -150,10 +224,11 @@ def cmd_scan(args):
             rate = done / max(time.time() - started, 1e-6)
             print(f"\r  {text}  {rate:.1f} photos/s  ETA {(total - done) / rate / 60:.0f} min   ", end="", flush=True)
 
-    found, scanned, nfaces, removed = scan_folders(db, roots, Path(args.models), workers=args.workers, det_size=args.det_size,
-                                                   provider=args.provider, progress=progress, finder=finder)
+    info = {}
+    found, scanned, nfaces, _ = scan_folders(db, roots, Path(args.models), workers=args.workers, det_size=args.det_size,
+                                             provider=args.provider, progress=progress, finder=finder, info=info)
     print(f"\nScan done in {(time.time() - t0) / 60:.1f} min: {found:,} photos, {scanned:,} new or changed, {nfaces:,} faces"
-          + (f", {removed:,} gone from disk" if removed else "") + ".")
+          + "." + scan_notes(info))
     if not args.no_cluster:
         recluster(db, verbose=True)
 

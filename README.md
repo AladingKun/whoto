@@ -398,10 +398,14 @@ Click a section to open it.
 <summary><b>Folders and scanning</b></summary>
 
 - **Settings → Folders and scanning** lists the folders Whoto looks in, with how many photos and faces each has.
-  - **Add a folder** and it's scanned right away. **Scan for new photos** finds new, changed and deleted photos.
+  - **Add a folder** and it's scanned right away. **Scan for new photos** finds new, changed and moved photos.
   - Scans run in the background with a progress bar; **Stop** keeps what's done. Groups are updated afterwards.
   - **Something can't be read?** Photos in a folder Whoto can't read stay in the library with their names, and so does a changed
     photo it can't open (half copied, or locked). The next scan tries again. The black window lists what couldn't be read.
+  - **Names are never lost because a file isn't there.** A photo whose file is gone is only hidden, and its faces and names are kept (its faces still
+    help to recognise people). When the file is back, so is the photo. **Missing photos** lists them, and only you can remove them for good.
+  - **Moved or renamed a folder inside your library?** The next scan recognises the photos by name, size and date, and their names come along.
+  - **⋯ → The folder moved…** is for a whole folder in another place, or a drive with another letter. Whoto checks that the photos are there first.
   - **⋯ → Take out of Whoto…** removes a folder's photos and faces from the library (asks first and saves a backup; files aren't touched).
 - **Face finder** (on Settings; scans from the terminal use it too):
   - **Standard** (SCRFD-10G): the fastest.
@@ -473,8 +477,9 @@ Start with the defaults. Name your main people first, then update groups.
   `python -m whoto serve --port 8766` and open that port instead.
 - **"Couldn't read … folders or files"** in the black window: a drive dropped out, or Whoto isn't allowed to open them. Their photos
   stay in the library. Reconnect the drive and scan again.
-- **Photos disappeared after a scan:** Whoto removes photos that are gone from disk. A drive that isn't connected can look like an
-  empty folder, and then its photos count as gone. Connect it, then restore a backup (see **Duplicate photos, Export and Backups**).
+- **Photos disappeared after a scan:** their files weren't there, for example because a drive wasn't connected. Nothing is lost: see
+  **Folders → Missing photos**. Connect the drive and scan again, and they come back with their names.
+- **The drive has another letter, or a folder moved:** on **Folders**, use **⋯ → The folder moved…**.
 - **Something looks wrong after a change:** **↶ Undo** (Ctrl+Z) takes back the last steps. For bigger problems, restore a backup.
 - **"Couldn't open the folder: Exec format error"** (Show in folder, in WSL): WSL can't start Windows programs when systemd is on.
   Fix it once in a WSL terminal: `echo ':WSLInterop:M::MZ::/init:PF' | sudo tee /usr/lib/binfmt.d/WSLInterop.conf`,
@@ -766,6 +771,7 @@ whoto/
     ├── browse.py   Photos together, Calendar, Places, search
     ├── find.py     the Search page
     ├── family.py   Family tree and relations
+    ├── missing.py  Missing photos, folders that moved
     ├── todo.py     To do, Strangers, Unsorted, Duplicate photos
     ├── settings.py Settings, Folders and scanning, Backups, Export
     ├── icons.py    the icons
@@ -812,7 +818,7 @@ pip install -r requirements-dev.txt   # once
 python -m pytest
 ```
 
-They build small made-up libraries in a temporary folder, so your own library is never touched. They check scanning, grouping, searching, `evaluate`, the family rules,
+They build small made-up libraries in a temporary folder, so your own library is never touched. They check scanning, missing and moved photos, grouping, searching, `evaluate`, the family rules,
 security checks, backups, export, and that every page loads in every language. With [Node.js](https://nodejs.org) installed they
 also check the JavaScript on every page.
 

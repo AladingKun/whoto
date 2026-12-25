@@ -183,12 +183,17 @@ def _files(db):
             for r in db.execute("SELECT id, path, size, mtime FROM photos ORDER BY taken IS NULL, taken DESC, id DESC")}
 
 
+def _missing(db):
+    return {r[0] for r in db.execute("SELECT id FROM photos WHERE missing_since IS NOT NULL")}
+
+
 def look_todo(db, db_path):
     """Photos not looked at yet, newest first."""
     files = _files(db)
     with closing(look_db(db_path)) as con:
         have = dict(con.execute("SELECT photo_id, file FROM look").fetchall())
-    return [i for i, f in files.items() if have.get(i) != f], files
+    gone = _missing(db)
+    return [i for i, f in files.items() if have.get(i) != f and i not in gone], files
 
 
 def look_at_photos(db, db_path, models_dir, progress=None, stop=None, workers=8):
@@ -241,7 +246,8 @@ def look_vectors(db, db_path):
                (db.execute("SELECT v FROM meta WHERE k='photos_version'").fetchone() or [0])[0],
                *db.execute("SELECT COUNT(*), IFNULL(MAX(id), 0) FROM photos").fetchone())
         if _VECTORS.get("key") != key:
-            files = _files(db)
+            gone = _missing(db)
+            files = {i: f for i, f in _files(db).items() if i not in gone}
             rows = [r for r in con.execute("SELECT photo_id, file, v FROM look WHERE v IS NOT NULL ORDER BY photo_id") if files.get(r[0]) == r[1]]
             V = np.frombuffer(b"".join(r[2] for r in rows), np.float16).reshape(len(rows), -1) if rows else np.zeros((0, 1), np.float16)
             _VECTORS.update(key=key, v=(np.array([r[0] for r in rows], np.int64), V))

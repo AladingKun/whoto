@@ -14,7 +14,8 @@ from .paths import paths_here
 
 BACKUPS_KEEP = 2  # automatic backups kept (ones made by hand are never deleted automatically)
 BACKUP_WHY = {"daily": "Daily backup", "weekly": "Weekly backup", "folder": "Before taking a folder out", "copies": "Before leaving out copies",
-              "delete": "Before deleting faces of groups", "update": "Before updating groups", "hand": "Made by hand",
+              "delete": "Before deleting faces of groups", "rescan": "Before a full rescan", "missing": "Before removing missing photos",
+              "relocate": "Before relocating a folder", "update": "Before updating groups", "hand": "Made by hand",
               "restore": "Before restoring a backup", "reset": "Before starting over",
               "paths": "Before updating photo paths (WSL / Windows)"}
 

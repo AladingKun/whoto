@@ -831,6 +831,27 @@ function removeFolder(p,n){const m=document.createElement('div');m.className='pm
  inp.addEventListener('input',()=>{yes.disabled=inp.value.trim().toLowerCase()!=='remove'});
  yes.onclick=async()=>{yes.disabled=true;yes.textContent='Saving a backup first… (about a minute)';const j=await apiq('/api/folders/remove',{path:p,expect:n});close();
   if(j){try{sessionStorage.setItem('toast',j.label)}catch(e){}location.reload()}};setTimeout(()=>inp.focus(),0)}
+// a small window that asks for something typed; go(value) returns true to close it
+function askBox(html,btn,o={}){const m=document.createElement('div');m.className='pmodal';
+ m.innerHTML=`<div class="pbox dbox">${html}<input type="text" autocomplete="off" spellcheck="false" placeholder="${esc(o.hint||'')}">`+
+  `<div class="bar" style="margin:14px 0 0;justify-content:flex-end"><button class="cno">Cancel</button><button class="pri dyes">${btn}</button></div></div>`;
+ document.body.appendChild(m);const inp=m.querySelector('input'),yes=m.querySelector('.dyes'),close=()=>m.remove();
+ const ok=()=>o.word?inp.value.trim().toLowerCase()===o.word:!!inp.value.trim(),upd=()=>{yes.disabled=!ok()};upd();
+ m.addEventListener('mousedown',e=>{if(e.target===m)close()});m.querySelector('.cno').onclick=close;inp.addEventListener('input',upd);
+ inp.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Enter'&&!yes.disabled)yes.click()});
+ yes.onclick=async()=>{const t=yes.textContent;yes.disabled=true;yes.textContent='Saving a backup first… (about a minute)';
+  if(await o.go(inp.value.trim()))close();else{yes.textContent=t;upd()}};setTimeout(()=>inp.focus(),0)}
+// a folder that moved, or whose drive has another letter: its photos keep everything
+function moveFolder(p){askBox(`<div class="ptitle">Where is this folder now?</div><p><b class="notr">${esc(p)}</b></p>`+
+  `<p>Whoto checks that the photos are there, then changes where it looks for them. Names, confirmations and everything else stay.</p>`,'Move it',{hint:'F:\\Photos',
+  go:async to=>{const j=await apiq('/api/folders/relocate',{path:p,to});if(!j)return false;try{sessionStorage.setItem('toast',j.label)}catch(e){}
+   await apiq('/api/folders/scan',{folders:[j.path]});location.reload();return true}})}
+// missing photos
+async function missScan(b){b.disabled=true;const j=await apiq('/api/folders/scan',{});if(j)location.href='/folders';else b.disabled=false}
+function forgetMissing(n,folder){askBox(`<div class="ptitle">Remove missing photos for good?</div>${folder?`<p><b class="notr">${esc(folder)}</b></p>`:''}`+
+  `<p>${n.toLocaleString()} photos leave Whoto, with their faces, names and confirmations. If the files are on a drive that isn’t connected, connect it and scan again instead.</p>`+
+  `<p class="muted">A backup is saved first. ↶ Undo can’t bring them back.</p><p>Type <b>remove</b> to confirm</p>`,'Remove for good',{word:'remove',
+  go:async()=>{const j=await apiq('/api/missing/forget',{expect:n,folder});if(!j)return false;try{sessionStorage.setItem('toast',j.label)}catch(e){}location.reload();return true}})}
 // Clean up strangers: the selected groups
 function selGroups(){return [...document.querySelectorAll('.gcard.sel')]}
 function delGroups(){const g=selGroups();if(!g.length)return;const n=g.reduce((a,e)=>a+ +e.dataset.nf,0);

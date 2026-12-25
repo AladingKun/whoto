@@ -256,7 +256,7 @@ def read_locations(db, data_dir, progress=None, stop=None, workers=16):
     """Reads the location of every photo not read yet, then names the places. Returns (read, with a location)."""
     progress = progress or (lambda *a: None)
     rows = db.execute("SELECT p.id, p.path FROM photos p LEFT JOIN photo_gps g ON g.photo_id=p.id "
-                      "WHERE g.photo_id IS NULL ORDER BY p.id").fetchall()
+                      "WHERE g.photo_id IS NULL AND p.missing_since IS NULL ORDER BY p.id").fetchall()
 
     def one(r):
         try:

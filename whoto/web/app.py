@@ -6,9 +6,9 @@ from pathlib import Path
 from ..backups import put_back_pending
 from ..common import APP_DIR
 from ..db import open_db
-from . import actions, browse, family, find, people, photos, security, settings, shared, todo
+from . import actions, browse, family, find, missing, people, photos, security, settings, shared, todo
 
-PARTS = (security, people, actions, family, photos, browse, find, todo, settings)
+PARTS = (security, people, actions, family, photos, browse, find, missing, todo, settings)
 
 
 def create_app(db_path, models_dir=None):

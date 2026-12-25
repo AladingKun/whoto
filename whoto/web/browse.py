@@ -58,7 +58,7 @@ def register(app, S):
             ph = None
             for i in ids:
                 s = np.unique(fd["photo"][person == i])
-                ph = s if ph is None else np.intersect1d(ph, s, assume_unique=True)
+                ph = np.intersect1d(s, po["ids"]) if ph is None else np.intersect1d(ph, s, assume_unique=True)
             if only:  # no faces of anyone else (ungrouped faces count too)
                 ph = np.setdiff1d(ph, np.unique(fd["photo"][~np.isin(person, ids)]), assume_unique=True)
             if len(ph) and len(po["ids"]):
@@ -295,13 +295,13 @@ def register(app, S):
         day = request.args.get("d", "")
         if re.fullmatch(DAY_RE, day):
             ppl = d.execute("SELECT q.id, q.name, COUNT(DISTINCT p.id) FROM photos p JOIN faces f ON f.photo_id=p.id "
-                            "JOIN persons q ON q.id=f.person_id WHERE p.taken >= ? AND p.taken < ? AND q.name IS NOT NULL "
+                            "JOIN persons q ON q.id=f.person_id WHERE p.missing_since IS NULL AND p.taken >= ? AND p.taken < ? AND q.name IS NOT NULL "
                             "AND q.hidden=0" + cal_sql(show, person) + " GROUP BY q.id ORDER BY 3 DESC, q.name", (day, day + "~")).fetchall()
             w = request.args.get("who", "")
             who = int(w) if w.isdigit() and int(w) in {r[0] for r in ppl} else None
             wq = f"&who={who}" if who else ""
             phs = [{"id": r[0], "taken": r[1]} for r in d.execute(
-                "SELECT p.id, p.taken FROM photos p WHERE p.taken >= ? AND p.taken < ?" + cal_sql(show, person)
+                "SELECT p.id, p.taken FROM photos p WHERE p.missing_since IS NULL AND p.taken >= ? AND p.taken < ?" + cal_sql(show, person)
                 + (" AND EXISTS(SELECT 1 FROM faces wf WHERE wf.photo_id=p.id AND wf.person_id=?)" if who else "")
                 + " ORDER BY p.taken DESC, p.id DESC", (day, day + "~") + ((who,) if who else ()))]
             old = request.args.get("sort") == "old"
@@ -573,7 +573,7 @@ def register(app, S):
     def places_points(d, pids, show=""):
         """[photo, lat, lon] of every photo with a location (that these people are all in; or only with people), newest first."""
         def make():
-            q = ("SELECT g.photo_id, g.lat, g.lon FROM photo_gps g JOIN photos p ON p.id=g.photo_id WHERE g.lat IS NOT NULL"
+            q = ("SELECT g.photo_id, g.lat, g.lon FROM photo_gps g JOIN photos p ON p.id=g.photo_id WHERE g.lat IS NOT NULL AND p.missing_since IS NULL"
                  + places_who(pids, show) + " ORDER BY p.taken IS NULL, p.taken DESC, p.id DESC")
             return [[r[0], round(r[1], 5), round(r[2], 5)] for r in d.execute(q)]
         return memo(("places", pids, show), make)

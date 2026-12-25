@@ -31,7 +31,8 @@ BLOBS_TRIGGER = ("CREATE TRIGGER IF NOT EXISTS faces_del AFTER DELETE ON faces "
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS photos(
   id INTEGER PRIMARY KEY, path TEXT UNIQUE NOT NULL, mtime REAL, size INTEGER,
-  width INTEGER, height INTEGER, taken TEXT, nfaces INTEGER DEFAULT 0, error TEXT);
+  width INTEGER, height INTEGER, taken TEXT, nfaces INTEGER DEFAULT 0, error TEXT,
+  missing_since TEXT);                     -- its file wasn't there at a scan: hidden, but its faces and names are kept
 CREATE TABLE IF NOT EXISTS persons(
   id INTEGER PRIMARY KEY, name TEXT, locked INTEGER DEFAULT 0, hidden INTEGER DEFAULT 0);
 """ + FACES_DDL + """
@@ -98,6 +99,10 @@ def open_db(path):
         db.execute("CREATE INDEX IF NOT EXISTS faces_ignored ON faces(id) WHERE ignored=1")
         db.execute(f"CREATE INDEX IF NOT EXISTS faces_side ON faces(id) WHERE turn<{SIDE_TURN}")
         db.commit()
+    if "missing_since" not in {r["name"] for r in db.execute("PRAGMA table_info(photos)")}:
+        db.execute("ALTER TABLE photos ADD COLUMN missing_since TEXT")
+        db.commit()
+    db.execute("CREATE INDEX IF NOT EXISTS photos_missing ON photos(id) WHERE missing_since IS NOT NULL")
     if "cover" not in {r["name"] for r in db.execute("PRAGMA table_info(persons)")}:
         db.execute("ALTER TABLE persons ADD COLUMN cover INTEGER")  # face picked as the group's picture
         db.commit()
@@ -182,6 +187,11 @@ def bump_faces_version(db, photos=False):
     photos=True: photos are added, changed or removed too."""
     for k in ("faces_version",) + (("photos_version",) if photos else ()):
         db.execute("INSERT INTO meta VALUES(?, '1') ON CONFLICT(k) DO UPDATE SET v=CAST(v AS INTEGER)+1", (k,))
+
+
+def bump_photos_version(db):
+    """Photos moved, went missing or came back; their faces are the same."""
+    db.execute("INSERT INTO meta VALUES('photos_version', '1') ON CONFLICT(k) DO UPDATE SET v=CAST(v AS INTEGER)+1")
 
 
 _FACE_CACHE = {}

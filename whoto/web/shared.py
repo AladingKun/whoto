@@ -18,7 +18,7 @@ from ..family import all_relations, REL_GEN, rel_problems, rel_role, relations_o
 from ..grouping import maybe_faces, person_fit, side_faces, UNSURE_MARGIN
 from ..paths import can_pick_folder, scan_roots, shown_path
 from ..places import ensure_map_files, map_offline, read_locations
-from ..scan import scan_folders
+from ..scan import scan_folders, scan_notes
 from .icons import ic
 from .langs import I18N_ZH, LANGS, SERVER_EN
 
@@ -85,14 +85,14 @@ def build(app, db_path, models_dir):
     pmeta = {}
 
     def photo_order(d):
-        """Every photo id (sorted) and its place when sorted newest first (undated last).
+        """Every photo id (sorted; not the missing ones) and its place when sorted newest first (undated last).
         Counting or sorting photos in the database is slow, and photos only change in a scan."""
         key = (d.execute("SELECT IFNULL(MAX(id), 0) FROM photos").fetchone()[0],
                (d.execute("SELECT v FROM meta WHERE k='photos_version'").fetchone() or [0])[0])
         if pmeta.get("v", {}).get("key") != key:
             cur = d.cursor()
             cur.row_factory = None
-            rows = cur.execute("SELECT id, taken, error IS NULL FROM photos ORDER BY id").fetchall()
+            rows = cur.execute("SELECT id, taken, error IS NULL FROM photos WHERE missing_since IS NULL ORDER BY id").fetchall()
             ids = np.array([r[0] for r in rows], np.int64)
             o = sorted(range(len(rows)), key=lambda i: (rows[i][1] is None, rows[i][1] or "", rows[i][0]))
             undated = sum(1 for r in rows if r[1] is None)
@@ -442,7 +442,7 @@ def build(app, db_path, models_dir):
         def make():
             po, fd = photo_order(d), face_data(d)
             m = state(d)[0] == pid
-            u = np.unique(fd["photo"][m])
+            u = np.intersect1d(fd["photo"][m], po["ids"])  # not the missing ones
             pos = np.clip(np.searchsorted(po["ids"], u), 0, max(len(po["ids"]) - 1, 0))
             u = u[np.argsort(po["rank"][pos], kind="stable")] if len(po["ids"]) else u
             return int(m.sum()), [{"id": int(x), "taken": po["taken"].get(int(x))} for x in u]
@@ -665,7 +665,7 @@ def build(app, db_path, models_dir):
                   "<b>Undo can't go back past an update.</b>"),
                  "Update groups", onclick="updateGroups()", done_text="Up to date"),
         ]
-        body = ('<h1>To do</h1>' + new_photos_note(d) + '<p class="muted">Work from the top down. Every step can be undone with ↶ Undo '
+        body = ('<h1>To do</h1>' + S.missing_note(d) + new_photos_note(d) + '<p class="muted">Work from the top down. Every step can be undone with ↶ Undo '
                 '(except updating groups).</p><div class="tasks">' + "".join(tasks) + '</div>'
                 '<script>todoCounts();todoCopies()</script>')
         return page("To do", body, "todo")
@@ -783,19 +783,19 @@ def build(app, db_path, models_dir):
                     if not busy:
                         def prog(text, done_, total):
                             JOB.update(text=text, done=done_, total=total)
-                        found, scanned, nf, removed = scan_folders(con, roots, models_dir, progress=prog, stop=lambda: JOB["stop"])
+                        info = {}
+                        found, scanned, nf, _ = scan_folders(con, roots, models_dir, progress=prog, stop=lambda: JOB["stop"], info=info)
                         con.execute("INSERT OR REPLACE INTO meta VALUES('autoscan_last', ?)", (str(time.time()),))
-                        if scanned or removed:
+                        if scanned:
                             old = con.execute("SELECT v FROM meta WHERE k='autoscan_new'").fetchone()
-                            o = json.loads(old[0]) if old else {"photos": 0, "faces": 0, "removed": 0}
+                            o = json.loads(old[0]) if old else {"photos": 0, "faces": 0}
                             con.execute("INSERT OR REPLACE INTO meta VALUES('autoscan_new', ?)", (json.dumps(
                                 {"time": time.strftime("%Y-%m-%d %H:%M"), "photos": o["photos"] + scanned,
-                                 "faces": o["faces"] + nf, "removed": o.get("removed", 0) + removed}),))
+                                 "faces": o["faces"] + nf}),))
                         con.commit()
                         JOB.update(state="done", text=(f"Looked for new photos: {scanned:,} new or changed, {nf:,} new faces"
-                                                       + (f", {removed:,} gone from disk" if removed else "")
-                                                       + ". Update groups (on To do) sorts the new faces." if scanned or removed
-                                                       else f"Looked for new photos: nothing new in {found:,} photos."))
+                                                       + ". Update groups (on To do) sorts the new faces." if scanned
+                                                       else f"Looked for new photos: nothing new in {found:,} photos.") + scan_notes(info))
                         if scanned:
                             places_start()
             except Exception as e:
@@ -817,8 +817,8 @@ def build(app, db_path, models_dir):
         bits = [f"{n['photos']:,} new photo{'s' if n['photos'] != 1 else ''}"] if n["photos"] else []
         if n["faces"]:
             bits.append(f"{n['faces']:,} new face{'s' if n['faces'] != 1 else ''}")
-        if n.get("removed"):
-            bits.append(f"{n['removed']:,} gone from disk")
+        if not bits:  # noted by an older version: only photos that were gone
+            return ""
         return (f'<div class="newnote">{ic("image", 18)}<span><b>Found {", ".join(bits)}</b> <span class="muted">(last looked {escape(n["time"])})</span>. '
                 + ('The new faces are sorted when you <a href="/todo">update groups</a>.' if n["faces"] else "")
                 + '</span><a class="btn" href="/photos">See the newest</a><button class="x" title="Close" onclick="newSeen(this)">×</button></div>')
@@ -874,7 +874,7 @@ def build(app, db_path, models_dir):
                 if PLACES["key"] == key:
                     return False
                 todo = con.execute("SELECT EXISTS(SELECT 1 FROM photos p LEFT JOIN photo_gps g ON g.photo_id=p.id "
-                                   "WHERE g.photo_id IS NULL) OR EXISTS(SELECT 1 FROM photo_gps WHERE lat IS NOT NULL "
+                                   "WHERE g.photo_id IS NULL AND p.missing_since IS NULL) OR EXISTS(SELECT 1 FROM photo_gps WHERE lat IS NOT NULL "
                                    "AND place IS NULL)").fetchone()[0]
                 if not todo:
                     PLACES["key"] = key
@@ -897,4 +897,5 @@ def build(app, db_path, models_dir):
             print(f"Couldn't read where photos were taken: {e}", flush=True)
     threading.Thread(target=places_at_start, daemon=True).start()
 
-    return SimpleNamespace(**locals())
+    S = SimpleNamespace(**locals())
+    return S

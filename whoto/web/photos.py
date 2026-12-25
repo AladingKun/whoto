@@ -100,7 +100,7 @@ def register(app, S):
         # --- when
         taken = ph["taken"]
         day = taken[:10] if taken and re.match(r"\d{4}-\d\d-\d\d", taken) else None
-        sameday = d.execute("SELECT id, taken FROM photos WHERE taken >= ? AND taken < ? ORDER BY taken, id",
+        sameday = d.execute("SELECT id, taken FROM photos WHERE missing_since IS NULL AND taken >= ? AND taken < ? ORDER BY taken, id",
                             (day, day + "~")).fetchall() if day else []
         when = (f'<section><h3>When</h3><p class="pbig">{escape(nice_date(taken))}</p>'
                 + (f'<a class="plink" href="/calendar?d={day}">{ic("together", 15)}All {len(sameday):,} photos from that day</a>'
@@ -112,7 +112,7 @@ def register(app, S):
         if gp:
             dl, dlo = 0.009, 0.009 / max(0.05, math.cos(math.radians(gp[0])))  # about 1 km
             cand = d.execute("SELECT g.photo_id, p.taken, g.lat, g.lon FROM photo_gps g JOIN photos p ON p.id=g.photo_id "
-                             "WHERE g.lat BETWEEN ? AND ? AND g.lon BETWEEN ? AND ? AND g.photo_id != ?",
+                             "WHERE p.missing_since IS NULL AND g.lat BETWEEN ? AND ? AND g.lon BETWEEN ? AND ? AND g.photo_id != ?",
                              (gp[0] - dl, gp[0] + dl, gp[1] - dlo, gp[1] + dlo, phid)).fetchall()
             near = sorted((r for r in cand if not (day and (r[1] or "").startswith(day))),
                           key=lambda r: (r[2] - gp[0]) ** 2 + ((r[3] - gp[1]) * math.cos(math.radians(gp[0]))) ** 2)
@@ -163,7 +163,11 @@ def register(app, S):
             under += (f'<div class="shead"><h3>Nearby</h3><span class="muted">{len(near):,} photos within 1 km, other days</span>'
                       f'<a href="/places?photo={phid}">Show on the map</a></div>' + photo_strip(near[:30]))
 
-        body = (bar + '<div class="pdet"><div class="pmain">'
+        gone = ""
+        if ph["missing_since"] or not os.path.exists(ph["path"]):
+            gone = ('<div class="newnote">' + ic("shield", 18) + '<span><b>This photo’s file can’t be found right now.</b> <span class="muted">Its faces and names '
+                    'are kept. This is the small picture Whoto saved.</span></span><a class="btn" href="/missing">See what to do</a></div>')
+        body = (bar + gone + '<div class="pdet"><div class="pmain">'
                 f'<div class="zwrap"><div class="stage" data-zoom data-id="{phid}"><img src="/img/{phid}.jpg" draggable="false">{boxes}</div></div>'
                 + ('<div class="boxkey"><span><i class="k-named"></i>named</span><span><i class="k-guess"></i>guessed</span>'
                    '<span><i class="k-unnamed"></i>no name yet</span><span><i class="k-none"></i>no group</span></div>' if faces else '')
@@ -171,7 +175,7 @@ def register(app, S):
                 f'<script>photoNav({phid})</script>')
         return page(os.path.basename(ph["path"]), body)
 
-    NOPEOPLE = "p.nfaces=0 AND p.error IS NULL"
+    NOPEOPLE = "p.nfaces=0 AND p.error IS NULL AND p.missing_since IS NULL"
 
     @app.route("/photos")
     def all_photos():
@@ -256,9 +260,13 @@ def register(app, S):
 
     def _photo_row(phid):
         r = db().execute("SELECT path, mtime, size FROM photos WHERE id=?", (phid,)).fetchone()
-        if not r or not os.path.exists(r["path"]):
+        if not r:
             abort(404)
         return r
+
+    def _thumb_file(r):
+        # named after the file itself (path, time, size), not the photo number, which another library reuses
+        return cache / (hashlib.sha1(f"{wsl_form(r['path'])}|{int(r['mtime'])}|{r['size']}".encode()).hexdigest()[:24] + ".jpg")
 
     def _jpeg(path, side):
         im, _ = open_rgb(path, side)
@@ -287,9 +295,13 @@ def register(app, S):
     @app.route("/thumb/<int:phid>.jpg")
     def thumb(phid):
         r = _photo_row(phid)
-        # named after the file itself (path, time, size), not the photo number, which another library reuses
-        key = hashlib.sha1(f"{wsl_form(r['path'])}|{int(r['mtime'])}|{r['size']}".encode()).hexdigest()[:24]
-        f = cache / f"{key}.jpg"
+        f = _thumb_file(r)
+        if not f.exists() and not os.path.exists(r["path"]):  # a small picture made earlier still shows; else the biggest face
+            t = db().execute("SELECT b.thumb FROM faces f JOIN face_blobs b ON b.id=f.id WHERE f.photo_id=? AND b.thumb IS NOT NULL "
+                             "ORDER BY f.px DESC LIMIT 1", (phid,)).fetchone()
+            if not t:
+                abort(404)
+            return _cached(_tag("tf", phid, int(r["mtime"])), lambda: t[0])
         def make():
             if not f.exists():
                 f.write_bytes(_jpeg(r["path"], 400))
@@ -302,6 +314,9 @@ def register(app, S):
     def img(phid):
         """The photo for the viewer; ?full=1: at full size, for zooming in."""
         r = _photo_row(phid)
+        if not os.path.exists(r["path"]):  # missing, or its drive isn't connected: the small picture, if there is one
+            f = _thumb_file(r)
+            return _cached(_tag("s", phid, int(r["mtime"]), r["size"]), f.read_bytes)
         full = request.args.get("full") == "1"
         tag = _tag("I" if full else "i", phid, int(r["mtime"]), r["size"])
 

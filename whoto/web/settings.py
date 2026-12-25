@@ -14,7 +14,7 @@ from ..grouping import recluster
 from ..models import FINDERS, get_finder
 from ..paths import can_pick_folder, local_path, pick_folder, reveal_in_folder, save_roots, scan_roots, shown_path
 from ..places import map_offline
-from ..scan import scan_folders
+from ..scan import scan_folders, scan_notes
 from .icons import ic
 from .langs import NAMES
 
@@ -38,7 +38,8 @@ def register(app, S):
             if full:
                 prog("Saving a backup first …", 0, 0)
                 make_backup(db_path, "rescan")
-            found, scanned, nf, removed = scan_folders(con, roots, models_dir, progress=prog, stop=lambda: JOB["stop"], full=full)
+            info = {}
+            found, scanned, nf, _ = scan_folders(con, roots, models_dir, progress=prog, stop=lambda: JOB["stop"], full=full, info=info)
             if JOB["stop"]:
                 if full and scanned:
                     JOB.update(text="Updating groups …", done=0, total=0)
@@ -51,16 +52,14 @@ def register(app, S):
             if full:
                 JOB.update(text=f"Updating groups ({nf:,} new faces) …", done=0, total=0)
                 recluster(con, progress=grp)
-                JOB.update(state="done", text=f"Full rescan done: {scanned:,} photos read again, {nf:,} new faces"
-                                              + (f", {removed:,} gone from disk" if removed else "") + ".")
+                JOB.update(state="done", text=f"Full rescan done: {scanned:,} photos read again, {nf:,} new faces." + scan_notes(info))
                 places_start()
                 return
-            if scanned or removed:
+            if scanned:
                 JOB.update(text=f"Updating groups ({nf:,} new faces) …", done=0, total=0)
                 recluster(con, progress=grp)
-            JOB.update(state="done", text=(f"Done: {found:,} photos, {scanned:,} new or changed, {nf:,} new faces"
-                                           + (f", {removed:,} gone from disk" if removed else "") + "."
-                                           if scanned or removed else f"Done: {found:,} photos, nothing new."))
+            JOB.update(state="done", text=(f"Done: {found:,} photos, {scanned:,} new or changed, {nf:,} new faces."
+                                           if scanned else f"Done: {found:,} photos, nothing new.") + scan_notes(info))
             places_start()
         except Exception as e:  # shown on the page
             JOB.update(state="error", text=f"The scan stopped: {type(e).__name__}: {e}")
@@ -156,7 +155,7 @@ def register(app, S):
 
         def make():  # photos and faces per folder, and per folder just below it
             out = {}
-            for path, nf in d.execute("SELECT path, nfaces FROM photos"):
+            for path, nf in d.execute("SELECT path, nfaces FROM photos WHERE missing_since IS NULL"):
                 for r in roots:
                     if path.startswith(os.path.join(r, "")):
                         rest = path[len(r) + 1:]
@@ -169,11 +168,13 @@ def register(app, S):
                         s[1] += nf or 0
                         break
             return out
+        everything = [r[0] for r in d.execute("SELECT path FROM photos")]  # with the missing ones: they'd leave with the folder too
         stats = memo(("folders", json.dumps(sorted(roots))), make)
         cards = []
         for r, info in sorted(roots.items()):
             st = stats.get(r, {"n": 0, "f": 0, "subs": {}})
             here = os.path.isdir(r)
+            in_all = sum(p.startswith(os.path.join(r, "")) for p in everything)
             subs = sorted(st["subs"].items(), key=lambda kv: (kv[0] == "", kv[0].lower()))
             sub_rows = "".join(
                 f'<div class="frow"><span class="fname">{ic("folder", 16)}{escape(s) if s else "<i>Photos directly in this folder</i>"}</span>'
@@ -183,12 +184,14 @@ def register(app, S):
                 f'<div class="ftext"><div class="ftitle">{escape(shown_path(r))}</div>'
                 f'<div class="muted">{st["n"]:,} photos · {st["f"]:,} faces · '
                 + (f'last scanned {escape(info["scanned"])}' if info.get("scanned") else "scanned before Whoto kept track")
-                + ("" if here else ' · <b class="warn">can\'t be found right now (drive not connected?)</b>') + '</div></div>'
+                + ("" if here else ' · <b class="warn">can\'t be found right now (drive not connected?)</b> Its photos and names are kept.') + '</div></div>'
                 f'<div class="fact"><button class="pri" onclick="scanFolders([this.closest(\'.fcard\').dataset.path])" '
-                f'title="Look for new, changed and deleted photos in this folder"{" disabled" if not here else ""}>{ic("refresh", 16)}Scan for new photos</button>'
+                f'title="Look for new, changed and moved photos in this folder"{" disabled" if not here else ""}>{ic("refresh", 16)}Scan for new photos</button>'
                 f'<details class="more"><summary class="btn">{ic("more", 16)}</summary><div class="menu" style="right:0;left:auto">'
                 f'<button onclick="revealFolder(this.closest(\'.fcard\').dataset.path)"><b>Show in folder</b><span>Open it in File Explorer.</span></button>'
-                f'<hr><button class="mdanger" onclick="removeFolder(this.closest(\'.fcard\').dataset.path,{st["n"]})"><b>Take out of Whoto…</b>'
+                f'<button onclick="moveFolder(this.closest(\'.fcard\').dataset.path)"><b>The folder moved…</b>'
+                f'<span>It\'s in another place now, or its drive has another letter. Names are kept.</span></button>'
+                f'<hr><button class="mdanger" onclick="removeFolder(this.closest(\'.fcard\').dataset.path,{in_all})"><b>Take out of Whoto…</b>'
                 f'<span>Its photos and faces leave the library. The files on disk aren\'t touched. Asks first.</span></button>'
                 f'</div></details></div></div>'
                 + (f'<details class="fsubs"><summary>{len(subs):,} folder{"s" if len(subs) != 1 else ""} inside</summary>{sub_rows}</details>' if subs else "")
@@ -197,7 +200,7 @@ def register(app, S):
                 'never changed or moved.</p>'
                 '<div id="scanjob" class="scanjob" style="display:none"><div class="sjtext"></div><div class="prog"><i></i></div>'
                 '<button class="sjstop" onclick="stopScan()">Stop</button></div>'
-                + addf_html() +
+                + addf_html() + S.missing_note(d) +
                 f'<div class="flist">{"".join(cards) or "<p class=muted>No folders yet. Add one above.</p>"}</div>'
                 + (f'<div class="bar" style="margin-top:14px"><button onclick="scanFolders(null)">{ic("refresh", 16)}Scan all folders</button>'
                    f'<span class="muted">New photos are found and grouped; names and everything you sorted are kept.</span></div>' if len(roots) > 1 else "")
