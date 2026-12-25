@@ -356,7 +356,7 @@ Klicke auf einen Abschnitt, um ihn zu öffnen.
 <details>
 <summary>🖼️ <b>Fotos, die Bildansicht und die Seite eines Fotos</b></summary>
 
-- **Fotos:** alle Fotos in einer langen Liste, die neuesten zuerst (oder **Älteste zuerst**), nach Monaten gruppiert, mit **Springen zu…** einem Jahr.
+- **Fotos:** alle Fotos in einer langen Liste, die neuesten zuerst (oder **Älteste zuerst**), nach Monaten gruppiert, mit einer Leiste am Rand, um zu jedem Datum zu gehen.
   Beim Scrollen werden weitere Fotos geladen.
 - **Die Bildansicht:** klicke auf ein Foto, um es im Vollbild zu sehen.
   - **← →** (oder Wischen) für das vorige oder nächste Foto, **F** zeigt oder verbirgt Namen auf Gesichtern, **Esc** schließt.
@@ -385,6 +385,7 @@ Klicke auf einen Abschnitt, um ihn zu öffnen.
 - **Was Whoto gerade tut,** steht unten rechts auf jeder Seite, mit den bisher gefundenen Gesichtern. Klicken zeigt mehr.
 - **Zurück** führt zum selben Foto in einer langen Liste. Sind in Windows die Animationen aus, hat auch Whoto keine.
 - 🖼️ **Wie Fotos gezeigt werden:** Der Knopf oben rechts an jeder Fotoliste bietet **Quadrate**, **Ganze Fotos** (Reihen, nichts abgeschnitten), **Mauerwerk** (Spalten), **Zeitleiste** (Tag für Tag, mit dem Ort), **Kontaktabzug** (sehr klein, Hunderte auf einmal) und **Fokus** (ein großes Foto nach dem anderen, mit Datum, Ort und Namen; weiter mit den Pfeiltasten). Der Regler oder **+** und **-** ändern die Größe. **▶** oder **P** startet eine Diashow. Whoto merkt sich deine Wahl.
+- 🕰️ **Zu jedem Datum:** Die Leiste rechts an einer langen Liste hat für jeden Monat einen Balken, länger bei mehr Fotos. Beim Ziehen erscheinen daneben der Monat und ein paar seiner Fotos; Loslassen bringt dich hin. Nach links ziehen geht Tag für Tag. **Esc** bricht ab.
 - 🔍 **Die Teile einer Suche** stehen als Felder unter dem Suchfeld. Ein Klick darauf ändert sie, **＋ Filter** fügt eine Person, einen Ort, ein Datum, den Bildinhalt oder *niemand sonst* hinzu. Auch Jahreszeiten gehen: *Anna im Sommer 2022*, *im Winter* (Winter 2022 ist Dezember 2022 bis Februar 2023; stammen die meisten Fotos von südlich des Äquators, sind die Jahreszeiten umgekehrt).
 - 🔍 Passt nichts, schlägt Whoto die Suche ohne einen ihrer Teile vor und sagt, wie viele Fotos das findet; **×** an einem Teil lässt ihn weg.
 - **Kalender:** deine Fotos nach Datum, in vier Ebenen (**Kalender › 2018 › September › 2. September**).

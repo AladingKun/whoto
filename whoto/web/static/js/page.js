@@ -14,7 +14,7 @@ const BUILT=/placesMap|placesPoll|copiesPoll|peopleMap|familyTree|ftWho|checkIni
 const AGAIN=/^(scanPoll|devCheck|calKeys|todoKeys|relInit|todoCounts|photoNav)\b/;  // scripts in the page that run again after an update
 let REFRESH=0;
 // show the page as it is now, without loading it again: only what changed is touched, and you stay where you are.
-// msg: shown for a moment. o.top: go to the top. o.back: light up what came back (Undo). o.hold: keep this element where it is
+// msg: shown for a moment. o.top: go to the top. o.to: a function that scrolls to where you want to be. o.back: light up what came back (Undo). o.hold: keep this element where it is
 async function refresh(msg,o={}){const my=++REFRESH,main=document.querySelector('main');let doc;
  const full=()=>{if(msg)try{sessionStorage.setItem('toast',msg)}catch(e){}if(o.top){try{history.scrollRestoration='manual';history.replaceState(null,'',location.href)}catch(e){}scrollTo(0,0)}location.reload()};
  if(!main||[...main.querySelectorAll('script')].some(s=>BUILT.test(s.textContent)))return full();
@@ -34,7 +34,7 @@ async function refresh(msg,o={}){const my=++REFRESH,main=document.querySelector(
   sel.clear();LASTF=LASTG=null;KEYS={};PEOPLE=null;upd();if(document.getElementById('gselc'))gupd();
   for(const s of doc.querySelectorAll('main script')){const t=s.textContent.trim();if(AGAIN.test(t))new Function(t)()}
   PAGE.forEach(f=>f());psMark();
-  if(o.top)scrollTo({top:0,behavior:'instant'});
+  if(o.top)scrollTo({top:0,behavior:'instant'});else if(o.to)o.to();
   else{const e=o.hold?document.querySelector(o.hold):at&&document.getElementById(at.id);if(e)scrollTo({top:scrollY+e.getBoundingClientRect().top-top,behavior:'instant'})}
   if(o.back)for(const e of came.slice(0,200)){e.classList.add('cameback');setTimeout(()=>e.classList.remove('cameback'),1400)}};
  keyed(main);keyed(nm);fuseEnd();

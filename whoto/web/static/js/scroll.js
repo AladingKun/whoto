@@ -52,7 +52,10 @@ function infInit(){if(INF)return;const pg=document.querySelector('.pager[data-in
   history.replaceState({at:[e.dataset.view?'view':'pid',e.dataset.view||e.dataset.pid,Math.round(e.getBoundingClientRect().top)]},'',u)};
  const moved=()=>{check();clearTimeout(T);T=setTimeout(place,200)};
  INF={can:d=>!failed&&!!(d>0?next:prev),more:d=>load(d>0?next:prev,d),check,moved,first:()=>first,end:()=>{over=true;clearTimeout(T);up.remove();sk.remove();pg.classList.remove('infon','inffail','loading');msg.textContent='';INF=null}};show();check()}
-addEventListener('scroll',()=>{if(INF)INF.moved()},{passive:true});addEventListener('resize',()=>{if(INF)INF.check()});
+let LASTY=0;
+addEventListener('scroll',()=>{const up=scrollY<LASTY-2;LASTY=scrollY;if(!INF)return;INF.moved();
+ if(up&&!SCRUB&&INF.can(-1)){const b=document.querySelector('.infup');if(b&&b.getBoundingClientRect().bottom>-900)INF.more(-1)}},{passive:true});  // going up in the middle of a list: the photos before
+addEventListener('resize',()=>{if(INF)INF.check()});
 onPage(infInit);
 addEventListener('DOMContentLoaded',()=>{const nav=performance.getEntriesByType('navigation')[0],at=history.state&&history.state.at;
  if(!at||!nav||nav.type==='navigate')return;const e=document.querySelector('[data-'+at[0]+'="'+at[1]+'"]');if(!e)return;

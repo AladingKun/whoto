@@ -1436,6 +1436,9 @@
   "For example “beach at sunset” or “birthday cake”.": "例：「夕暮れのビーチ」「誕生日ケーキ」。",
   "What the photo shows": "写っているもの",
   "click to select": "クリックで選択",
-  "Type part of a name · ↑↓ to choose · Enter to pick · Esc to cancel": "名前の一部を入力 · ↑↓ で選択 · Enter で決定 · Esc でキャンセル"
+  "Type part of a name · ↑↓ to choose · Enter to pick · Esc to cancel": "名前の一部を入力 · ↑↓ で選択 · Enter で決定 · Esc でキャンセル",
+  "Go to a date": "日付へ移動",
+  "Pull left to go day by day": "左へ引くと 1 日ずつ",
+  "Day by day": "1 日ずつ"
  }
 }

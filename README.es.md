@@ -356,7 +356,7 @@ Haz clic en una sección para abrirla.
 <details>
 <summary>🖼️ <b>Fotos, el visor y la página de una foto</b></summary>
 
-- **Fotos:** todas las fotos en una lista larga, las más nuevas primero (o **Más antiguas primero**), agrupadas por mes, con **Ir a…** un año.
+- **Fotos:** todas las fotos en una lista larga, las más nuevas primero (o **Más antiguas primero**), agrupadas por mes, con una línea al lado para ir a cualquier fecha.
   Se cargan más fotos al desplazarte.
 - **El visor:** haz clic en cualquier foto para verla a pantalla completa.
   - **← →** (o deslizar) para la foto anterior o siguiente, **F** muestra u oculta los nombres en las caras, **Esc** cierra.
@@ -385,6 +385,7 @@ Haz clic en una sección para abrirla.
 - **Lo que hace Whoto** aparece abajo a la derecha en todas las páginas, con las caras encontradas hasta ahora. Haz clic para ver más.
 - **Atrás** te devuelve a la misma foto en una lista larga. Si en Windows desactivas las animaciones, Whoto tampoco las tiene.
 - 🖼️ **Cómo se muestran las fotos:** el botón de arriba a la derecha de cada lista de fotos ofrece **Cuadrados**, **Fotos enteras** (filas, sin recortar), **Mosaico** (columnas), **Cronología** (día a día, con el lugar), **Hoja de contactos** (muy pequeñas, cientos a la vez) y **Enfoque** (una foto grande cada vez, con fecha, lugar y nombres; se avanza con las flechas). El control deslizante, o **+** y **-**, cambia el tamaño. **▶** o **P** inicia una presentación. Whoto recuerda tu elección.
+- 🕰️ **Ir a cualquier fecha:** la línea a la derecha de una lista larga tiene una barra por mes, más larga cuantas más fotos. Al arrastrar se ven al lado el mes y algunas de sus fotos; al soltar, vas allí. Tira a la izquierda mientras arrastras para ir día a día. **Esc** cancela.
 - 🔍 **Las partes de una búsqueda** aparecen como etiquetas bajo el cuadro de búsqueda. Haz clic en una para cambiarla, o en **＋ Filtro** para añadir una persona, un lugar, una fecha, lo que muestra la foto o *nadie más*. También entiende las estaciones: *Anna en verano 2022*, *en invierno* (el invierno de 2022 va de diciembre de 2022 a febrero de 2023; si la mayoría de tus fotos son del sur del ecuador, las estaciones se invierten).
 - 🔍 Si nada coincide, Whoto propone la búsqueda sin una de sus partes y dice cuántas fotos encuentra; **×** en una parte la quita.
 - **Calendario:** tus fotos por fecha, en cuatro niveles (**Calendario › 2018 › septiembre › 2 de septiembre**).

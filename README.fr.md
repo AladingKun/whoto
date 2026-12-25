@@ -356,7 +356,7 @@ Cliquez sur une section pour l’ouvrir.
 <details>
 <summary>🖼️ <b>Photos, la visionneuse et la page d’une photo</b></summary>
 
-- **Photos :** toutes les photos dans une longue liste, les plus récentes d’abord (ou **Les plus anciennes d’abord**), groupées par mois, avec **Aller à…** une année.
+- **Photos :** toutes les photos dans une longue liste, les plus récentes d’abord (ou **Les plus anciennes d’abord**), groupées par mois, avec une ligne sur le côté pour aller à n’importe quelle date.
   D’autres photos se chargent quand vous faites défiler.
 - **La visionneuse :** cliquez sur n’importe quelle photo pour la voir en plein écran.
   - **← →** (ou balayer) pour la photo précédente ou suivante, **F** affiche ou masque les noms sur les visages, **Échap** ferme.
@@ -385,6 +385,7 @@ Cliquez sur une section pour l’ouvrir.
 - **Ce que fait Whoto** s’affiche en bas à droite de chaque page, avec les visages trouvés jusque-là. Cliquez pour les détails.
 - **Retour** ramène à la même photo dans une longue liste. Si les animations sont désactivées dans Windows, Whoto n’en a pas non plus.
 - 🖼️ **Affichage des photos :** le bouton en haut à droite de chaque liste de photos propose **Carrés**, **Photos entières** (en lignes, rien n’est coupé), **Mosaïque** (en colonnes), **Chronologie** (jour par jour, avec le lieu), **Planche-contact** (très petites, des centaines à la fois) et **Focus** (une grande photo à la fois, avec date, lieu et noms ; flèches pour avancer). Le curseur, ou **+** et **-**, change la taille. **▶** ou **P** lance un diaporama. Whoto retient votre choix.
+- 🕰️ **Aller à n’importe quelle date :** la ligne à droite d’une longue liste a une barre par mois, plus longue quand il y a plus de photos. En la faisant glisser, le mois et quelques photos s’affichent à côté ; relâchez pour y aller. Tirez vers la gauche pour avancer jour par jour. **Échap** annule.
 - 🔍 **Les éléments d’une recherche** s’affichent en étiquettes sous le champ de recherche. Cliquez sur l’une pour la modifier, ou sur **＋ Filtre** pour ajouter une personne, un lieu, une date, ce que montre la photo ou *personne d’autre*. Les saisons marchent aussi : *Anna été 2022*, *en hiver* (l’hiver 2022 va de décembre 2022 à février 2023 ; si la plupart de vos photos viennent du sud de l’équateur, les saisons sont inversées).
 - 🔍 Quand rien ne correspond, Whoto propose la recherche sans l’un de ses éléments, avec le nombre de photos trouvées ; **×** sur un élément le retire.
 - **Calendrier :** vos photos par date, sur quatre niveaux (**Calendrier › 2018 › septembre › 2 septembre**).

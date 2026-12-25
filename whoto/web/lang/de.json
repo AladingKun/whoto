@@ -1436,6 +1436,9 @@
   "For example “beach at sunset” or “birthday cake”.": "Zum Beispiel „Strand bei Sonnenuntergang“ oder „Geburtstagskuchen“.",
   "What the photo shows": "Was das Foto zeigt",
   "click to select": "klicken zum Auswählen",
-  "Type part of a name · ↑↓ to choose · Enter to pick · Esc to cancel": "Teil eines Namens eingeben · ↑↓ zum Auswählen · Enter zum Übernehmen · Esc zum Abbrechen"
+  "Type part of a name · ↑↓ to choose · Enter to pick · Esc to cancel": "Teil eines Namens eingeben · ↑↓ zum Auswählen · Enter zum Übernehmen · Esc zum Abbrechen",
+  "Go to a date": "Zu einem Datum gehen",
+  "Pull left to go day by day": "Nach links ziehen für einzelne Tage",
+  "Day by day": "Tag für Tag"
  }
 }

@@ -6,6 +6,8 @@ import cv2
 import numpy as np
 import pytest
 
+import whoto
+
 from conftest import client_for, get
 from whoto.search import parse
 from whoto.web import gallery
@@ -93,3 +95,32 @@ def test_filters_added_by_hand(family_library):
     # an odd text stays text
     assert "<script>x" not in main(c, "/search?q=&show=<script>x")
     assert get(c, "/api/search/places").get_json() == []
+
+
+def test_the_line_at_the_side(library, monkeypatch):
+    """Its months and days are those of the list, in the same order, so that each one's first photo is where it says."""
+    import json
+    db = whoto.open_db(library[0])
+    db.execute("DELETE FROM faces")
+    db.execute("DELETE FROM photos")
+    for i in range(70):
+        db.execute("INSERT INTO photos(path, mtime, size, width, height, taken, nfaces) VALUES(?,1,1,4,3,?,0)",
+                   (f"/x/{i}.jpg", None if i % 10 == 9 else f"{2000 + i // 12}-{i % 12 + 1:02d}-{i % 3 + 1:02d} 10:00:00"))
+    db.commit()
+    db.close()
+    c = client_for(library[0])
+    for u in ("/photos", "/photos?sort=old", "/nopeople"):
+        html = main(c, u)
+        ids = [int(x) for x in re.findall(r'data-view="(\d+)"', html)]
+        d = json.loads(re.search(r'id="raild">(.*?)</script>', html)[1])
+        days = get(c, u + ("&" if "?" in u else "?") + "rail=1").get_json()
+        assert sum(n for _, n in d["months"]) == sum(x[1] for x in days) == len(ids) == 70
+        at = 0
+        for k, n, some in days:
+            assert some[0] == ids[at] and set(some) <= set(ids[at:at + n]) and len(some) == min(n, 4)
+            at += n
+        months = {}
+        for k, n, _ in days:
+            months[k[:7]] = months.get(k[:7], 0) + n
+        assert list(months.items()) == [tuple(x) for x in d["months"]] and days[-1][0] == ""  # without a date: last
+        assert 'class="jump"' not in html

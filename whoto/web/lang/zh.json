@@ -1427,6 +1427,9 @@
   "For example “beach at sunset” or “birthday cake”.": "例如“海边日落”或“生日蛋糕”。",
   "What the photo shows": "照片里的内容",
   "click to select": "点击选择",
-  "Type part of a name · ↑↓ to choose · Enter to pick · Esc to cancel": "输入名字的一部分 · ↑↓ 选择 · Enter 确定 · Esc 取消"
+  "Type part of a name · ↑↓ to choose · Enter to pick · Esc to cancel": "输入名字的一部分 · ↑↓ 选择 · Enter 确定 · Esc 取消",
+  "Go to a date": "跳到某个日期",
+  "Pull left to go day by day": "向左拖可以一天一天地看",
+  "Day by day": "一天一天"
  }
 }

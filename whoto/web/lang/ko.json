@@ -1436,6 +1436,9 @@
   "For example “beach at sunset” or “birthday cake”.": "예: “해 질 녘 해변” 또는 “생일 케이크”.",
   "What the photo shows": "사진에 담긴 것",
   "click to select": "클릭하여 선택",
-  "Type part of a name · ↑↓ to choose · Enter to pick · Esc to cancel": "이름의 일부를 입력 · ↑↓ 선택 · Enter 확인 · Esc 취소"
+  "Type part of a name · ↑↓ to choose · Enter to pick · Esc to cancel": "이름의 일부를 입력 · ↑↓ 선택 · Enter 확인 · Esc 취소",
+  "Go to a date": "날짜로 이동",
+  "Pull left to go day by day": "왼쪽으로 당기면 하루씩 이동",
+  "Day by day": "하루씩"
  }
 }

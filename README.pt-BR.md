@@ -356,7 +356,7 @@ Clique numa seção para abri-la.
 <details>
 <summary>🖼️ <b>Fotos, o visualizador e a página de uma foto</b></summary>
 
-- **Fotos:** todas as fotos numa lista longa, as mais novas primeiro (ou **Mais antigas primeiro**), agrupadas por mês, com **Ir para…** um ano.
+- **Fotos:** todas as fotos numa lista longa, as mais novas primeiro (ou **Mais antigas primeiro**), agrupadas por mês, com uma linha ao lado para ir a qualquer data.
   Mais fotos carregam conforme você rola.
 - **O visualizador:** clique em qualquer foto para vê-la em tela cheia.
   - **← →** (ou deslizar) para a foto anterior ou seguinte, **F** mostra ou esconde nomes nos rostos, **Esc** fecha.
@@ -385,6 +385,7 @@ Clique numa seção para abri-la.
 - **O que o Whoto está fazendo** aparece embaixo à direita em todas as páginas, com os rostos encontrados até agora. Clique para ver mais.
 - **Voltar** leva à mesma foto em uma lista longa. Se as animações estiverem desligadas no Windows, o Whoto também não tem.
 - 🖼️ **Como as fotos são mostradas:** o botão no canto superior direito de cada lista de fotos oferece **Quadrados**, **Fotos inteiras** (linhas, sem cortes), **Mosaico** (colunas), **Linha do tempo** (dia a dia, com o lugar), **Folha de contatos** (bem pequenas, centenas de uma vez) e **Foco** (uma foto grande por vez, com data, lugar e nomes; avance com as setas). O controle deslizante, ou **+** e **-**, muda o tamanho. **▶** ou **P** inicia uma apresentação. O Whoto lembra sua escolha.
+- 🕰️ **Ir para qualquer data:** a linha à direita de uma lista longa tem uma barra por mês, maior quando há mais fotos. Ao arrastar, o mês e algumas fotos aparecem ao lado; ao soltar, você vai até lá. Puxe para a esquerda ao arrastar para ir dia a dia. **Esc** cancela.
 - 🔍 **As partes de uma pesquisa** aparecem como etiquetas abaixo da caixa de pesquisa. Clique em uma para alterá-la, ou em **＋ Filtro** para adicionar uma pessoa, um lugar, uma data, o que a foto mostra ou *mais ninguém*. As estações também funcionam: *Anna no verão 2022*, *no inverno* (o inverno de 2022 vai de dezembro de 2022 a fevereiro de 2023; se a maioria das suas fotos for do sul do equador, as estações se invertem).
 - 🔍 Quando nada combina, o Whoto sugere a pesquisa sem uma das partes e diz quantas fotos isso encontra; **×** em uma parte a retira.
 - **Calendário:** suas fotos por data, em quatro níveis (**Calendário › 2018 › setembro › 2 de setembro**).

@@ -359,7 +359,7 @@ Click a section to open it.
 <details>
 <summary>🖼️ <b>Photos, the viewer and a photo's page</b></summary>
 
-- **Photos:** every photo in one long list, newest first (or **Oldest first**), grouped by month, with **Jump to…** a year.
+- **Photos:** every photo in one long list, newest first (or **Oldest first**), grouped by month, with a line at the side to go to any date.
   More photos load as you scroll.
 - **The viewer:** click any photo to see it full screen.
   - **← →** (or swipe) for the previous or next photo, **F** shows or hides names on faces, **Esc** closes.
@@ -388,6 +388,7 @@ Click a section to open it.
 - **What Whoto is doing** shows at the bottom right of every page, with the faces found so far. Click it for details.
 - **Back** takes you to the same photo in a long list. With animations switched off in Windows, Whoto has none either.
 - 🖼️ **How photos are shown:** the button at the top right of every list of photos has **Squares**, **Whole photos** (rows, nothing cut off), **Masonry** (columns), **Timeline** (day by day, with the place), **Contact sheet** (very small, hundreds at once) and **Focus** (one large photo at a time, with date, place and names; arrow keys move). The slider, or **+** and **-**, changes the size. **▶** or **P** starts a slideshow. Whoto remembers your choice.
+- 🕰️ **Go to any date:** the line at the right of a long list has a bar for every month, longer when it has more photos. Drag along it: the month and a few of its photos show beside it, and letting go takes you there. Pull left while dragging to go day by day. **Esc** cancels.
 - 🔍 **The parts of a search** show as chips under the search box. Click one to change it, or **＋ Filter** to add a person, a place, a date, what's in the photo, or *no one else*. Seasons work too: *Anna in summer 2022*, *every winter* (winter 2022 is December 2022 to February 2023; if most of your photos are from south of the equator, the seasons are turned around).
 - 🔍 When nothing fits, Whoto offers the search without one of its parts, with how many photos that finds; **×** on a part leaves it out.
 - **Calendar:** your photos by date, in four levels (**Calendar › 2018 › September › 2 September**).
