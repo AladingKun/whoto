@@ -38,6 +38,6 @@ function delConfirm(title,n,payload,after){const m=document.createElement('div')
  const close=()=>{m.remove();removeEventListener('keydown',key,true)},key=e=>{if(e.key==='Escape'){e.stopImmediatePropagation();close()}};
  addEventListener('keydown',key,true);m.addEventListener('mousedown',e=>{if(e.target===m)close()});no.onclick=close;
  yes.onclick=async()=>{yes.disabled=true;no.disabled=true;yes.textContent='Deleting…';const j=await apiq('/api/faces/delete',Object.assign({expect:n},payload));
-  if(!j){close();return}try{sessionStorage.setItem('toast',j.label)}catch(e){}if(j.go)goAway(j.go);else refresh(j.label)};
+  close();if(!j)return;if(j.go&&!payload.persons){try{sessionStorage.setItem('toast',j.label)}catch(e){}goAway(j.go)}else{undoShow(j.label);refresh(j.label)}};
  setTimeout(()=>no.focus(),0)}
 function delGroup(pid,who,n){delConfirm('Delete all '+n.toLocaleString()+' faces of '+who+'?',n,{person:pid})}

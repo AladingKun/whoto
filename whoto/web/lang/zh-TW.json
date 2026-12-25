@@ -1402,7 +1402,6 @@
   "How the photos are shown": "照片的顯示方式",
   "Size of the photos": "照片大小",
   "Size of the photos (+ and - keys)": "照片大小（+ 和 - 鍵）",
-  "Slideshow: one photo after another (P)": "幻燈片：一張接一張（P）",
   "Filter": "篩選",
   "Change": "變更",
   "Person": "人物",
@@ -1608,6 +1607,12 @@
   "forward": "往後",
   "back": "往前",
   "For example your Pictures folder: the folders inside it are included too. Whoto never moves, deletes or uploads your photos, and only changes a file when you ask it to write a date, place or caption into it.": "例如你的「圖片」資料夾：裡面的資料夾也會包括在內。Whoto 從不移動、刪除或上傳你的照片；只有當你要求把日期、地點或說明寫進檔案時，才會更動檔案。",
-  "The folders Whoto looks in for photos. Your photos are never moved or deleted, and a file only changes when you write a date, place or caption into it.": "Whoto 尋找照片的資料夾。你的照片從不會被移動或刪除；只有當你把日期、地點或說明寫進檔案時，檔案才會改變。"
+  "The folders Whoto looks in for photos. Your photos are never moved or deleted, and a file only changes when you write a date, place or caption into it.": "Whoto 尋找照片的資料夾。你的照片從不會被移動或刪除；只有當你把日期、地點或說明寫進檔案時，檔案才會改變。",
+  "Deleted {n} face of {n} groups": "已刪除 {2} 個組的 {1} 張人臉",
+  "Deleted {n} faces of {n} groups": "已刪除 {2} 個組的 {1} 張人臉",
+  "Deleted {n} face, kept {n}": "已刪除 {1} 張人臉，保留 {2} 張",
+  "Deleted {n} faces, kept {n}": "已刪除 {1} 張人臉，保留 {2} 張",
+  "Deleted all {n} face of {x}": "已刪除{x}的全部 {n} 張人臉",
+  "Deleted all {n} face of an unnamed group": "已刪除一個未命名組的全部 {n} 張人臉"
  }
 }

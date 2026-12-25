@@ -31,7 +31,7 @@ Un organizador de fotos privado con IA que funciona por completo en tu ordenador
 | 💬 | **Buscar con una frase** | «Anna y Ben en Pekín en 2019»: nombres, lugares y fechas, en varios idiomas |
 | 🌅 | **Buscar por lo que hay en la foto** | «Playa al atardecer», «tarta de cumpleaños». Un modelo de IA en tu ordenador mira las fotos |
 | 📅 | **Fotos y Calendario** | Todas las fotos por fecha, un calendario más oscuro donde hay más, y **Tal día como hoy** |
-| 🖼️ | **Seis formas de ver** | Cuadrados, fotos enteras, mosaico, una cronología por días, una hoja de contactos o una foto grande cada vez, en cualquier tamaño, y una presentación |
+| 🖼️ | **Seis formas de ver** | Cuadrados, fotos enteras, mosaico, una cronología por días, una hoja de contactos o una foto grande cada vez, en cualquier tamaño |
 | ✏️ | **Editar fechas, lugares y descripciones** | Corrige el reloj de la cámara de todo un viaje a la vez, pon fecha a fotos escaneadas, añade lugares. En Whoto, o en los archivos para que otras apps también lo vean |
 | 🗺️ | **Lugares** | Un mapa de dónde hiciste tus fotos, también sin internet |
 | 🤝 | **Fotos juntos** | Fotos en las que salen dos o más personas a la vez, con la primera y la última |
@@ -388,7 +388,7 @@ Haz clic en una sección para abrirla.
 - **Clic derecho en una foto:** ábrela, muéstrala en su carpeta, cópiala o ve las fotos del mismo día.
 - **Lo que hace Whoto** aparece abajo a la derecha en todas las páginas, con las caras encontradas hasta ahora. Haz clic para ver más.
 - **Atrás** te devuelve a la misma foto en una lista larga. Si en Windows desactivas las animaciones, Whoto tampoco las tiene.
-- 🖼️ **Cómo se muestran las fotos:** el botón de arriba a la derecha de cada lista de fotos ofrece **Cuadrados**, **Fotos enteras** (filas, sin recortar), **Mosaico** (columnas), **Cronología** (día a día, con el lugar), **Hoja de contactos** (muy pequeñas, cientos a la vez) y **Enfoque** (una foto grande cada vez, con fecha, lugar y nombres; se avanza con las flechas). El control deslizante, o **+** y **-**, cambia el tamaño. **▶** o **P** inicia una presentación. Whoto recuerda tu elección.
+- 🖼️ **Cómo se muestran las fotos:** el botón de arriba a la derecha de cada lista de fotos ofrece **Cuadrados**, **Fotos enteras** (filas, sin recortar), **Mosaico** (columnas), **Cronología** (día a día, con el lugar), **Hoja de contactos** (muy pequeñas, cientos a la vez) y **Enfoque** (una foto grande cada vez, con fecha, lugar y nombres; se avanza con las flechas). El control deslizante, o **+** y **-**, cambia el tamaño. Whoto recuerda tu elección.
 - 🕰️ **Ir a cualquier fecha:** la línea a la derecha de una lista larga tiene una barra por mes, más larga cuantas más fotos. Al arrastrar se ven al lado el mes y algunas de sus fotos; al soltar, vas allí. Tira a la izquierda mientras arrastras para ir día a día. **Esc** cancela.
 - ✏️ **Editar cuándo y dónde se hizo una foto, y su descripción:** **Editar** en el visor (**E**) y en la página de una foto, o para muchas a la vez desde la barra de selección o con clic derecho.
   - **Cuándo:** fecha y hora, solo mes o año (*Hacia 1998*, para copias escaneadas), o **Mover …** días, horas y minutos si el reloj de la cámara iba mal. Ves antes → después.

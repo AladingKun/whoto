@@ -132,7 +132,6 @@ def make(db, _in, pager, months, month_of):
                        for k, (i, n, t, *_) in VIEWS.items() if timeline or k != "timeline")
         per = json.dumps({k: v[5] for k, v in VIEWS.items() if v[5]})  # (others: the usual)
         return (f'<div class="gview" data-per="{escape(per)}">'
-                f'<button class="gplay" title="Slideshow: one photo after another (P)" onclick="vplayHere()">{ic("play", 15)}</button>'
                 f'<details class="more"><summary class="btn" title="How the photos are shown">{ic(icon, 18)}<span>{name}</span></summary>'
                 f'<div class="menu gmenu">{menu}</div></details>'
                 + (f'<label class="gsize" title="Size of the photos (+ and - keys)">{ic("image", 13)}<input type="range" min="{span[0]}" max="{span[1]}" value="{size or usual}" '

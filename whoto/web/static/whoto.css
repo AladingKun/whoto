@@ -563,7 +563,7 @@ button.sm{height:28px;padding:0 9px;font-size:12.5px}.pok{font-size:12.5px;color
 /* how photos are shown (gallery.py). --gs: the size chosen; --r: width / height of a photo */
 /* the view and size stay in the corner while you scroll */
 .gview{position:sticky;top:calc(var(--hh,63px) + 4px);z-index:4;display:flex;align-items:center;gap:10px;width:fit-content;height:36px;margin:0 0 -36px auto;padding-left:10px;border-radius:10px;background:var(--bg)}.gview:has(~.v-focus):not(:hover):not(:has([open])){opacity:.6}
-.withview{min-height:36px;margin-bottom:12px;padding-right:330px}.gview summary.btn{display:inline-flex;align-items:center;gap:7px}.gview .gplay{display:inline-flex;align-items:center;justify-content:center;padding:0 10px}
+.withview{min-height:36px;margin-bottom:12px;padding-right:285px}.gview summary.btn{display:inline-flex;align-items:center;gap:7px}
 .gview details.more .gmenu{left:auto;right:0;width:290px}.gview details.more .gmenu button{display:flex;align-items:center;justify-content:flex-start;gap:11px}.gmenu button svg{flex:none;color:var(--mute)}.gmenu button.on{background:var(--sel)}.gmenu button.on svg{color:var(--acc)}
 .gview details.more .gmenu button span{font-size:14px;color:var(--ink);margin:0}.gmenu button i{display:block;font-style:normal;font-size:12.5px;color:var(--mute)}
 .gsize{display:inline-flex;align-items:center;gap:6px;color:var(--mute)}.gsize input{width:120px;accent-color:var(--acc);margin:0}
@@ -580,7 +580,6 @@ button.sm{height:28px;padding:0 9px;font-size:12.5px}.pok{font-size:12.5px;color
 .gal.v-focus{display:block}.gal.v-focus>a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;height:calc(100vh - var(--hh,63px) - 12px);margin-bottom:12px;background:none;border-radius:0;scroll-margin-top:calc(var(--hh,63px) + 6px);scroll-snap-align:start;color:var(--ink);text-decoration:none}
 .gal.v-focus>a img{width:auto;max-width:100%;min-height:0;max-height:calc(100% - 34px);aspect-ratio:var(--r);object-fit:contain;border-radius:10px;flex:0 1 auto;height:min(calc(100% - 34px),calc((100vw - 60px)/var(--r)))}.gal.v-focus>a:hover img{transform:none}.gal .cap{color:var(--mute);font-size:14px;text-align:center}
 html:has(.gal.v-focus){scroll-snap-type:y proximity}
-#viewer.playing .varrow,#viewer.playing #vboxes,#viewer.playing .vtop>:not(#vplay):not(.sp):not(#vcount):not(#vdate){visibility:hidden}
 @media (max-width:640px){.gal{--gs:110px}.gal.v-whole{--gs:120px}.gal.v-masonry{--gs:150px}.gal.v-timeline{--gs:90px}.gal.v-contact{--gs:40px}.gsize input{width:90px}.gview{padding-left:6px}.withview{padding:0;margin-top:44px}div.withview:empty{margin:0 0 8px}.gview .btn span{display:none}}
 /* the parts of a search */
 .found .chip .cb{border:0;background:none;box-shadow:none;padding:0;height:auto;font:inherit;font-weight:600;color:inherit;display:inline-flex;align-items:center;gap:6px;cursor:pointer}.found .chip:hover{background:color-mix(in srgb,var(--acc) 16%,var(--sel))}.found{align-items:center}

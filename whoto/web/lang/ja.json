@@ -1400,7 +1400,6 @@
   "How the photos are shown": "写真の表示方法",
   "Size of the photos": "写真の大きさ",
   "Size of the photos (+ and - keys)": "写真の大きさ（+ と - キー）",
-  "Slideshow: one photo after another (P)": "スライドショー：1 枚ずつ順に（P）",
   "Filter": "絞り込み",
   "Change": "変更",
   "Person": "人物",
@@ -1606,6 +1605,12 @@
   "forward": "後へ",
   "back": "前へ",
   "For example your Pictures folder: the folders inside it are included too. Whoto never moves, deletes or uploads your photos, and only changes a file when you ask it to write a date, place or caption into it.": "たとえば「ピクチャ」フォルダー：中のフォルダーも含まれます。Whoto が写真を移動、削除、アップロードすることはありません。ファイルを変更するのは、日付、場所、説明の書き込みを頼んだときだけです。",
-  "The folders Whoto looks in for photos. Your photos are never moved or deleted, and a file only changes when you write a date, place or caption into it.": "Whoto が写真を探すフォルダーです。写真が移動や削除されることはなく、ファイルが変わるのは日付、場所、説明を書き込んだときだけです。"
+  "The folders Whoto looks in for photos. Your photos are never moved or deleted, and a file only changes when you write a date, place or caption into it.": "Whoto が写真を探すフォルダーです。写真が移動や削除されることはなく、ファイルが変わるのは日付、場所、説明を書き込んだときだけです。",
+  "Deleted {n} face of {n} groups": "{2} グループの顔 {1} 個を削除しました",
+  "Deleted {n} faces of {n} groups": "{2} グループの顔 {1} 個を削除しました",
+  "Deleted {n} face, kept {n}": "顔 {1} 個を削除し、{2} 個を残しました",
+  "Deleted {n} faces, kept {n}": "顔 {1} 個を削除し、{2} 個を残しました",
+  "Deleted all {n} face of {x}": "{x}の顔 {n} 個をすべて削除しました",
+  "Deleted all {n} face of an unnamed group": "名前のないグループの顔 {n} 個をすべて削除しました"
  }
 }

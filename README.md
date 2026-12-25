@@ -31,7 +31,7 @@ A private, AI-powered photo organiser that runs entirely on your computer. No cl
 | 💬 | **Search with a sentence** | “Anna and Ben in Beijing in 2019”: names, places and dates, in several languages |
 | 🌅 | **Search by what's in the photo** | “Beach at sunset”, “birthday cake”. An AI model on your computer looks at the pictures |
 | 📅 | **Photos and Calendar** | Every photo by date, a calendar shaded by how many, and **On this day** |
-| 🖼️ | **Six ways to look** | Squares, whole photos, masonry, a timeline by day, a contact sheet or one large photo at a time, in any size, and a slideshow |
+| 🖼️ | **Six ways to look** | Squares, whole photos, masonry, a timeline by day, a contact sheet or one large photo at a time, in any size |
 | ✏️ | **Edit dates, places and captions** | Fix a wrong camera clock for a whole trip at once, date old scans, add places. In Whoto, or written into the files so other apps see it too |
 | 🗺️ | **Places** | A map of where your photos were taken, also without internet |
 | 🤝 | **Photos together** | Photos that two or more people are all in, with their first and latest |
@@ -392,7 +392,7 @@ Click a section to open it.
 - **Right-click a photo:** open it, show it in its folder, copy it, or see the photos from the same day.
 - **What Whoto is doing** shows at the bottom right of every page, with the faces found so far. Click it for details.
 - **Back** takes you to the same photo in a long list. With animations switched off in Windows, Whoto has none either.
-- 🖼️ **How photos are shown:** the button at the top right of every list of photos has **Squares**, **Whole photos** (rows, nothing cut off), **Masonry** (columns), **Timeline** (day by day, with the place), **Contact sheet** (very small, hundreds at once) and **Focus** (one large photo at a time, with date, place and names; arrow keys move). The slider, or **+** and **-**, changes the size. **▶** or **P** starts a slideshow. Whoto remembers your choice.
+- 🖼️ **How photos are shown:** the button at the top right of every list of photos has **Squares**, **Whole photos** (rows, nothing cut off), **Masonry** (columns), **Timeline** (day by day, with the place), **Contact sheet** (very small, hundreds at once) and **Focus** (one large photo at a time, with date, place and names; arrow keys move). The slider, or **+** and **-**, changes the size. Whoto remembers your choice.
 - 🕰️ **Go to any date:** the line at the right of a long list has a bar for every month, longer when it has more photos. Drag along it: the month and a few of its photos show beside it, and letting go takes you there. Pull left while dragging to go day by day. **Esc** cancels.
 - ✏️ **Edit when and where a photo was taken, and its caption:** **Edit** in the viewer (**E**) and on a photo's page, or for many at once from the selection bar or by right-clicking.
   - **When:** a date and time, only a month or year (*About 1998*, for scanned prints), or **Move by …** days, hours and minutes for a camera whose clock was wrong. You see before → after.

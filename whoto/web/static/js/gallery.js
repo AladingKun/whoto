@@ -36,10 +36,7 @@ let GRES=0;addEventListener('resize',()=>{cancelAnimationFrame(GRES);GRES=reques
 document.addEventListener('keydown',e=>{if((typeof VI!=='undefined'&&VI>=0)||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('.pmodal,#fmenu'))return;
  const g=document.querySelector('.photos.gal');if(!g)return;const i=document.querySelector('.gsize input');
  if(i&&(e.key==='+'||e.key==='='||e.key==='-')){i.value=Math.round(+i.value*(e.key==='-'?1/1.2:1.2));i.dispatchEvent(new Event('change',{bubbles:true}));return}
- if((e.key==='p'||e.key==='P')&&!PSEL.size){vplayHere();return}
  if(gtype(g)==='focus'){const d={ArrowDown:1,ArrowRight:1,PageDown:1,ArrowUp:-1,ArrowLeft:-1,PageUp:-1}[e.key];if(!d||(KEYS.cal&&/Left|Right/.test(e.key)))return;
   const l=[...g.querySelectorAll(':scope>[data-view]')],top=galHh(),r=l.map(a=>a.getBoundingClientRect().top);let k=d>0?r.findIndex(y=>y>top+30):r.findLastIndex(y=>y<top-30);
   if(k<0)return;e.preventDefault();l[k].scrollIntoView({block:'start',behavior:MOTION()?'smooth':'instant'})}});
-// slideshow, from the photo you're at
-function vplayHere(){const g=document.querySelector('.photos.gal'),t=g&&galTop(g);if(!t)return;vopen([...document.querySelectorAll('[data-view]')].indexOf(t[0]));vplay(true)}
 document.addEventListener('click',e=>{for(const d of document.querySelectorAll('.gview details[open]'))if(!d.contains(e.target))d.open=false});

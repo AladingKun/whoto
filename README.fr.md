@@ -31,7 +31,7 @@ Un classeur de photos privé, avec IA, qui fonctionne entièrement sur votre ord
 | 💬 | **Chercher avec une phrase** | « Anna et Ben à Pékin en 2019 » : noms, lieux et dates, en plusieurs langues |
 | 🌅 | **Chercher par le contenu** | « Plage au coucher du soleil », « gâteau d’anniversaire ». Un modèle d’IA sur votre ordinateur regarde les photos |
 | 📅 | **Photos et Calendrier** | Toutes les photos par date, un calendrier plus foncé quand il y en a plus, et **Ce jour-là** |
-| 🖼️ | **Six façons de regarder** | Carrés, photos entières, mosaïque, chronologie par jour, planche-contact ou une grande photo à la fois, à la taille voulue, et un diaporama |
+| 🖼️ | **Six façons de regarder** | Carrés, photos entières, mosaïque, chronologie par jour, planche-contact ou une grande photo à la fois, à la taille voulue |
 | ✏️ | **Modifier dates, lieux et légendes** | Corriger l’horloge de l’appareil pour tout un voyage, dater de vieux scans, ajouter des lieux. Dans Whoto, ou dans les fichiers pour que d’autres applis le voient aussi |
 | 🗺️ | **Lieux** | Une carte des endroits où vos photos ont été prises, même sans internet |
 | 🤝 | **Photos ensemble** | Les photos où deux personnes ou plus sont toutes présentes, avec la première et la dernière |
@@ -388,7 +388,7 @@ Cliquez sur une section pour l’ouvrir.
 - **Clic droit sur une photo :** l’ouvrir, la montrer dans son dossier, la copier, ou voir les photos du même jour.
 - **Ce que fait Whoto** s’affiche en bas à droite de chaque page, avec les visages trouvés jusque-là. Cliquez pour les détails.
 - **Retour** ramène à la même photo dans une longue liste. Si les animations sont désactivées dans Windows, Whoto n’en a pas non plus.
-- 🖼️ **Affichage des photos :** le bouton en haut à droite de chaque liste de photos propose **Carrés**, **Photos entières** (en lignes, rien n’est coupé), **Mosaïque** (en colonnes), **Chronologie** (jour par jour, avec le lieu), **Planche-contact** (très petites, des centaines à la fois) et **Focus** (une grande photo à la fois, avec date, lieu et noms ; flèches pour avancer). Le curseur, ou **+** et **-**, change la taille. **▶** ou **P** lance un diaporama. Whoto retient votre choix.
+- 🖼️ **Affichage des photos :** le bouton en haut à droite de chaque liste de photos propose **Carrés**, **Photos entières** (en lignes, rien n’est coupé), **Mosaïque** (en colonnes), **Chronologie** (jour par jour, avec le lieu), **Planche-contact** (très petites, des centaines à la fois) et **Focus** (une grande photo à la fois, avec date, lieu et noms ; flèches pour avancer). Le curseur, ou **+** et **-**, change la taille. Whoto retient votre choix.
 - 🕰️ **Aller à n’importe quelle date :** la ligne à droite d’une longue liste a une barre par mois, plus longue quand il y a plus de photos. En la faisant glisser, le mois et quelques photos s’affichent à côté ; relâchez pour y aller. Tirez vers la gauche pour avancer jour par jour. **Échap** annule.
 - ✏️ **Modifier quand et où une photo a été prise, et sa légende :** **Modifier** dans la visionneuse (**E**) et sur la page d’une photo, ou pour plusieurs à la fois depuis la barre de sélection ou par clic droit.
   - **Quand :** une date et une heure, seulement un mois ou une année (*Vers 1998*, pour les tirages scannés), ou **Décaler de …** jours, heures et minutes si l’horloge de l’appareil était fausse. Vous voyez avant → après.

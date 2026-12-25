@@ -1400,7 +1400,6 @@
   "How the photos are shown": "사진 표시 방법",
   "Size of the photos": "사진 크기",
   "Size of the photos (+ and - keys)": "사진 크기(+ 및 - 키)",
-  "Slideshow: one photo after another (P)": "슬라이드쇼: 한 장씩 차례로(P)",
   "Filter": "필터",
   "Change": "변경",
   "Person": "인물",
@@ -1606,6 +1605,12 @@
   "forward": "뒤로",
   "back": "앞으로",
   "For example your Pictures folder: the folders inside it are included too. Whoto never moves, deletes or uploads your photos, and only changes a file when you ask it to write a date, place or caption into it.": "예를 들어 사진 폴더: 안에 있는 폴더도 포함됩니다. Whoto는 사진을 옮기거나 지우거나 업로드하지 않으며, 날짜, 장소, 설명을 파일에 쓰라고 할 때만 파일을 바꿉니다.",
-  "The folders Whoto looks in for photos. Your photos are never moved or deleted, and a file only changes when you write a date, place or caption into it.": "Whoto가 사진을 찾는 폴더입니다. 사진은 옮겨지거나 지워지지 않으며, 날짜, 장소, 설명을 쓸 때만 파일이 바뀝니다."
+  "The folders Whoto looks in for photos. Your photos are never moved or deleted, and a file only changes when you write a date, place or caption into it.": "Whoto가 사진을 찾는 폴더입니다. 사진은 옮겨지거나 지워지지 않으며, 날짜, 장소, 설명을 쓸 때만 파일이 바뀝니다.",
+  "Deleted {n} face of {n} groups": "그룹 {2}개의 얼굴 {1}개를 삭제했습니다",
+  "Deleted {n} faces of {n} groups": "그룹 {2}개의 얼굴 {1}개를 삭제했습니다",
+  "Deleted {n} face, kept {n}": "얼굴 {1}개를 삭제하고 {2}개를 남겼습니다",
+  "Deleted {n} faces, kept {n}": "얼굴 {1}개를 삭제하고 {2}개를 남겼습니다",
+  "Deleted all {n} face of {x}": "{x}의 얼굴 {n}개를 모두 삭제했습니다",
+  "Deleted all {n} face of an unnamed group": "이름 없는 그룹의 얼굴 {n}개를 모두 삭제했습니다"
  }
 }

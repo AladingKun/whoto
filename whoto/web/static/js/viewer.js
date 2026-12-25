@@ -4,7 +4,7 @@ function vel(id){return document.getElementById(id)}
 function vbuild(){if(vel('viewer'))return;const o=document.createElement('div');o.id='viewer';
  o.innerHTML='<div class="vtop"><span id="vcount"></span><span id="vdate"></span><span id="vfile" class="vfile"></span><span class="sp"></span>'+
  '<span id="vzoom"></span><span id="vselbar" class="fselbar"></span><button title="Look at this photo again, more closely, for faces the scan missed" onclick="findFaces(VL[VI].dataset.view,this)">Find faces</button><button title="Drag a box around a face Whoto missed (A)" onclick="drawFace(vel(\'vstage\'))">Add face</button><button id="vdel" class="danger" title="Click faces to pick some, or delete every face (for photos of people you don\'t know). Delete key; Undo brings them back" onclick="fdel(VL[VI].dataset.view)">Delete all faces</button>'+
- '<button id="vplay" title="Slideshow: one photo after another (P)" onclick="vplay()">▶</button><button title="Change when and where it was taken, or add a caption (E)" onclick="metaEdit([VL[VI].dataset.view])">Edit</button><button id="vfbtn" title="Show names on faces (F)">Faces</button><button id="vreveal" title="Open the folder with this photo selected (O)" onclick="reveal(VL[VI].dataset.view,this)">Show in folder</button><a id="vopen" class="btn" title="Open the photo page">Details</a><button title="Close (Esc)" onclick="vclose()">✕</button></div>'+
+ '<button title="Change when and where it was taken, or add a caption (E)" onclick="metaEdit([VL[VI].dataset.view])">Edit</button><button id="vfbtn" title="Show names on faces (F)">Faces</button><button id="vreveal" title="Open the folder with this photo selected (O)" onclick="reveal(VL[VI].dataset.view,this)">Show in folder</button><a id="vopen" class="btn" title="Open the photo page">Details</a><button title="Close (Esc)" onclick="vclose()">✕</button></div>'+
  '<button class="varrow l" title="Previous (←)" onclick="vstep(-1)">‹</button><div class="vwrap"><div class="vstage" id="vstage" data-zoom><img id="vimg" alt="" draggable="false"><div id="vboxes"></div></div></div>'+
  '<button class="varrow r" title="Next (→)" onclick="vstep(1)">›</button>';
  document.body.appendChild(o);vel('vfbtn').onclick=()=>{VFACES=!VFACES;vfaces()};
@@ -13,13 +13,7 @@ function vbuild(){if(vel('viewer'))return;const o=document.createElement('div');
  o.addEventListener('touchend',e=>{if(VTX===null||zget(vel('vstage')).s>1)return;const dx=e.changedTouches[0].clientX-VTX;VTX=null;if(Math.abs(dx)>50)vstep(dx<0?1:-1)})}
 function vopen(i){VL=[...document.querySelectorAll('[data-view]')];if(!VL.length)return;vbuild();VI=Math.max(0,Math.min(i,VL.length-1));
  vel('viewer').classList.add('on');document.body.style.overflow='hidden';vshow()}
-// slideshow: the next photo every few seconds; any key, a click or the last photo ends it
-let VPLAY=0;
-function vplay(on){on=on??!VPLAY;clearInterval(VPLAY);VPLAY=0;const o=vel('viewer');o.classList.toggle('playing',on);vel('vplay').textContent=on?'❚❚':'▶';
- if(on)VPLAY=setInterval(()=>{if(VI<0)return vplay(false);if(vel('vstage').classList.contains('loading')||document.hidden)return;
-  if(VI+1<VL.length||(INF&&INF.can(1)))vstep(1);else vplay(false)},4000)}
-document.addEventListener('pointerdown',e=>{if(VPLAY&&!e.target.closest('#vplay'))vplay(false)},true);
-function vclose(){if(VPLAY)vplay(false);const o=vel('viewer');if(o)o.classList.remove('on');document.body.style.overflow='';if(FSEL)fselMode(false);
+function vclose(){const o=vel('viewer');if(o)o.classList.remove('on');document.body.style.overflow='';if(FSEL)fselMode(false);
  const cur=VI>=0&&VL[VI]&&VL[VI].isConnected?VL[VI]:null;VI=-1;
  if(VDIRTY){VDIRTY=false;const ed=[...VED];VED.clear();vrefresh(ed)}  // faces changed in the viewer: the page follows
  if(VMETA){VMETA=false;refresh()}
@@ -72,8 +66,6 @@ function vstep(d){const j=VI+d;if(j>=0&&j<VL.length){VI=j;vshow();return}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-view]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.button)return;
  e.preventDefault();e.stopPropagation();vopen([...document.querySelectorAll('[data-view]')].indexOf(a))},true);
 document.addEventListener('keydown',e=>{if(VI<0||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||document.querySelector('.pmodal'))return;
- if((e.key==='p'||e.key==='P')&&!e.ctrlKey&&!e.metaKey){vplay();return}
- if(VPLAY&&!/^(Shift|Control|Alt|Meta)$/.test(e.key)){vplay(false);if(e.key===' '){e.preventDefault();return}}
  if(e.key==='ArrowRight'){vstep(1);e.preventDefault()}else if(e.key==='ArrowLeft'){vstep(-1);e.preventDefault()}
  else if(e.key==='Escape'){if(FSEL||fselIds(vel('vstage')).length)fselMode(false);else vclose()}
  else if((e.key==='e'||e.key==='E')&&!e.ctrlKey&&!e.metaKey){e.preventDefault();metaEdit([VL[VI].dataset.view])}

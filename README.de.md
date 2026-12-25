@@ -31,7 +31,7 @@ Ein privater Foto-Organizer mit KI, der komplett auf deinem Computer läuft. Kei
 | 💬 | **Suchen mit einem Satz** | „Anna und Ben in Peking 2019“: Namen, Orte und Daten, in mehreren Sprachen |
 | 🌅 | **Suchen nach dem Bildinhalt** | „Strand bei Sonnenuntergang“, „Geburtstagstorte“. Ein KI-Modell auf deinem Computer sieht sich die Fotos an |
 | 📅 | **Fotos und Kalender** | Alle Fotos nach Datum, ein Kalender, der bei mehr Fotos dunkler wird, und **An diesem Tag** |
-| 🖼️ | **Sechs Ansichten** | Quadrate, ganze Fotos, Mauerwerk, eine Zeitleiste nach Tagen, ein Kontaktabzug oder ein großes Foto nach dem anderen, in jeder Größe, dazu eine Diashow |
+| 🖼️ | **Sechs Ansichten** | Quadrate, ganze Fotos, Mauerwerk, eine Zeitleiste nach Tagen, ein Kontaktabzug oder ein großes Foto nach dem anderen, in jeder Größe |
 | ✏️ | **Datum, Ort und Beschreibung bearbeiten** | Eine falsche Kamerauhr für eine ganze Reise korrigieren, alte Scans datieren, Orte ergänzen. In Whoto oder in den Dateien, damit andere Apps es auch sehen |
 | 🗺️ | **Orte** | Eine Karte, wo deine Fotos entstanden sind, auch ohne Internet |
 | 🤝 | **Gemeinsame Fotos** | Fotos, auf denen zwei oder mehr Personen alle sind, mit dem ersten und dem neuesten |
@@ -388,7 +388,7 @@ Klicke auf einen Abschnitt, um ihn zu öffnen.
 - **Rechtsklick auf ein Foto:** öffnen, im Ordner zeigen, kopieren oder die Fotos vom selben Tag sehen.
 - **Was Whoto gerade tut,** steht unten rechts auf jeder Seite, mit den bisher gefundenen Gesichtern. Klicken zeigt mehr.
 - **Zurück** führt zum selben Foto in einer langen Liste. Sind in Windows die Animationen aus, hat auch Whoto keine.
-- 🖼️ **Wie Fotos gezeigt werden:** Der Knopf oben rechts an jeder Fotoliste bietet **Quadrate**, **Ganze Fotos** (Reihen, nichts abgeschnitten), **Mauerwerk** (Spalten), **Zeitleiste** (Tag für Tag, mit dem Ort), **Kontaktabzug** (sehr klein, Hunderte auf einmal) und **Fokus** (ein großes Foto nach dem anderen, mit Datum, Ort und Namen; weiter mit den Pfeiltasten). Der Regler oder **+** und **-** ändern die Größe. **▶** oder **P** startet eine Diashow. Whoto merkt sich deine Wahl.
+- 🖼️ **Wie Fotos gezeigt werden:** Der Knopf oben rechts an jeder Fotoliste bietet **Quadrate**, **Ganze Fotos** (Reihen, nichts abgeschnitten), **Mauerwerk** (Spalten), **Zeitleiste** (Tag für Tag, mit dem Ort), **Kontaktabzug** (sehr klein, Hunderte auf einmal) und **Fokus** (ein großes Foto nach dem anderen, mit Datum, Ort und Namen; weiter mit den Pfeiltasten). Der Regler oder **+** und **-** ändern die Größe. Whoto merkt sich deine Wahl.
 - 🕰️ **Zu jedem Datum:** Die Leiste rechts an einer langen Liste hat für jeden Monat einen Balken, länger bei mehr Fotos. Beim Ziehen erscheinen daneben der Monat und ein paar seiner Fotos; Loslassen bringt dich hin. Nach links ziehen geht Tag für Tag. **Esc** bricht ab.
 - ✏️ **Bearbeiten, wann und wo ein Foto entstand, und seine Beschreibung:** **Bearbeiten** in der Ansicht (**E**) und auf der Seite eines Fotos, oder für viele auf einmal über die Auswahlleiste oder mit Rechtsklick.
   - **Wann:** Datum und Uhrzeit, nur Monat oder Jahr (*Etwa 1998*, für eingescannte Abzüge) oder **Verschieben um …** Tage, Stunden und Minuten bei falsch gestellter Kamerauhr. Du siehst vorher → nachher.

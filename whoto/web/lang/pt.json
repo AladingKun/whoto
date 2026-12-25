@@ -1400,7 +1400,6 @@
   "How the photos are shown": "Como as fotos são mostradas",
   "Size of the photos": "Tamanho das fotos",
   "Size of the photos (+ and - keys)": "Tamanho das fotos (teclas + e -)",
-  "Slideshow: one photo after another (P)": "Apresentação: uma foto após a outra (P)",
   "Filter": "Filtro",
   "Change": "Alterar",
   "Person": "Pessoa",
@@ -1606,6 +1605,12 @@
   "forward": "para frente",
   "back": "para trás",
   "For example your Pictures folder: the folders inside it are included too. Whoto never moves, deletes or uploads your photos, and only changes a file when you ask it to write a date, place or caption into it.": "Por exemplo, sua pasta Imagens: as pastas dentro dela também entram. O Whoto nunca move, apaga nem envia suas fotos, e só altera um arquivo quando você pede para gravar nele uma data, um lugar ou uma legenda.",
-  "The folders Whoto looks in for photos. Your photos are never moved or deleted, and a file only changes when you write a date, place or caption into it.": "As pastas onde o Whoto procura fotos. Suas fotos nunca são movidas nem apagadas, e um arquivo só muda quando você grava nele uma data, um lugar ou uma legenda."
+  "The folders Whoto looks in for photos. Your photos are never moved or deleted, and a file only changes when you write a date, place or caption into it.": "As pastas onde o Whoto procura fotos. Suas fotos nunca são movidas nem apagadas, e um arquivo só muda quando você grava nele uma data, um lugar ou uma legenda.",
+  "Deleted {n} face of {n} groups": "{1} rosto de {2} grupos excluído",
+  "Deleted {n} faces of {n} groups": "{1} rostos de {2} grupos excluídos",
+  "Deleted {n} face, kept {n}": "{1} rosto excluído, {2} mantidos",
+  "Deleted {n} faces, kept {n}": "{1} rostos excluídos, {2} mantidos",
+  "Deleted all {n} face of {x}": "Todos os {n} rostos de {x} excluídos",
+  "Deleted all {n} face of an unnamed group": "Todos os {n} rostos de um grupo sem nome excluídos"
  }
 }
