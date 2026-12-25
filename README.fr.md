@@ -36,7 +36,7 @@ Un classeur de photos privé, avec IA, qui fonctionne entièrement sur votre ord
 | 🗺️ | **Lieux** | Une carte des endroits où vos photos ont été prises, même sans internet |
 | 🤝 | **Photos ensemble** | Les photos où deux personnes ou plus sont toutes présentes, avec la première et la dernière |
 | 🌳 | **Famille** | Indiquez quelques liens : Whoto dessine l’arbre familial et déduit le reste |
-| 🧩 | **Photos en double** | Trouve les copies, garde la meilleure et ne touche pas à vos fichiers |
+| 🗑️ | **Corbeille** | Les photos supprimées y attendent d’abord. Les fichiers ne vont dans la Corbeille de Windows que si vous le dites |
 | 🛟 | **Les noms ne se perdent pas** | Disque non connecté, dossier déplacé ou renommé : les noms restent et reviennent avec les photos |
 | 💾 | **Sauvegardes et Annuler** | Une sauvegarde par jour et avant les grandes étapes. **Annuler** pour presque tout |
 | 📤 | **Exporter** | Un dossier de photos par personne, ou juste une liste |
@@ -289,7 +289,7 @@ Ce modèle est facultatif : on l’active dans **Réglages**. Comme ceux des vis
    - **Groupes à nommer :** commencez ici. Nommez d’abord les plus grands : environ 25 noms, puis **Mettre à jour les groupes**, trient l’essentiel d’une photothèque.
    - **La même personne ?** Ce groupe est-il la même personne que celui-là ? Un clic les fusionne.
    - **Visages à vérifier :** des visages de vos personnes nommées dont Whoto n’est pas sûr.
-   - **Photos en double**, **Inconnus à trier** et **Visages non triés** (facultatif).
+   - **Inconnus à trier** et **Visages non triés** (facultatif).
    - **Mettre à jour les groupes :** à lancer après une série de changements. Les personnes nommées attirent les bons visages, donc la qualité s’améliore au fil du temps.
 3. **Une erreur ?** Appuyez sur **↶ Annuler** (ou Ctrl+Z).
 
@@ -368,7 +368,7 @@ Cliquez sur une section pour l’ouvrir.
   - **Zoom :** molette ou pincement pour zoomer là où se trouve le pointeur, glisser pour se déplacer, double-clic pour zoomer et encore (ou **0**) pour ajuster.
 - **La page d’une photo** (**Détails** dans la visionneuse) montre la photo et un panneau à côté :
   - **Personnes :** chaque visage avec son nom, **Nom…** pour les visages sans nom, **✓ Oui** pour les noms devinés par Whoto, **Pas cette personne ?** pour en corriger un.
-  - **Quand**, **Où** (lieu et petite carte), **Appareil** (appareil, objectif, exposition, taille) et **Fichier** (dossier, copies de cette photo).
+  - **Quand**, **Où** (lieu et petite carte), **Appareil** (appareil, objectif, exposition, taille) et **Fichier** (dossier).
   - Sous la photo : des photos du **Même jour** et **À proximité** (à moins de 1 km).
 - **Clic droit sur le cadre d’un visage** pour ne corriger que ce visage : **Nommez ce visage…**, **✓ Oui, c’est …**, **Retirer de …** ou **Supprimer ce visage**
   (pour ce qui n’est pas un visage ; il ne revient pas lors d’une nouvelle analyse).
@@ -470,14 +470,8 @@ Cliquez sur une section pour l’ouvrir.
 </details>
 
 <details>
-<summary>💾 <b>Photos en double, Export et Sauvegardes</b></summary>
+<summary>💾 <b>Export et Sauvegardes</b></summary>
 
-- **Photos en double** (dans À faire) : la même photo dans plusieurs dossiers compte deux fois tous ceux qui y figurent.
-  Whoto trouve les copies en comparant les visages puis la photo entière, si bien que des clichés pris à une seconde d’écart ne sont pas confondus avec des copies.
-  - **Copies** affiche chaque série avec la meilleure marquée **Garder** (la plus grande ; cliquez sur une autre pour garder celle-là).
-  - **Écarter les autres** reporte les noms et confirmations sur la photo gardée. **Vos fichiers ne sont pas touchés**, et Annuler les fait revenir.
-  - **Presque le même cliché** liste des photos qui sont peut-être des prises différentes : regardez avant d’en écarter.
-  - **Pas des copies** empêche une série de réapparaître ; **Écartées** liste toutes les copies, avec **Faire revenir**.
 - **Export** (**Exporter…** sur Personnes, ou **⋯ Plus → Exporter ses photos…** sur la page d’une personne) : tapez un dossier, puis
   **Copier les photos** (un dossier par personne), **Lier les photos** (ne prend pas de place, même disque seulement) ou **Juste une liste** (`people.csv`).
   Exporter à nouveau n’ajoute que les nouveautés.

@@ -36,7 +36,7 @@ Ein privater Foto-Organizer mit KI, der komplett auf deinem Computer läuft. Kei
 | 🗺️ | **Orte** | Eine Karte, wo deine Fotos entstanden sind, auch ohne Internet |
 | 🤝 | **Gemeinsame Fotos** | Fotos, auf denen zwei oder mehr Personen alle sind, mit dem ersten und dem neuesten |
 | 🌳 | **Familie** | Gib ein paar Beziehungen an: Whoto zeichnet den Stammbaum und ergänzt den Rest |
-| 🧩 | **Doppelte Fotos** | Findet Kopien, behält die beste und lässt deine Dateien in Ruhe |
+| 🗑️ | **Papierkorb** | Gelöschte Fotos warten erst hier. Die Dateien gehen nur, wenn du es sagst, in den Windows-Papierkorb |
 | 🛟 | **Namen gehen nicht verloren** | Laufwerk nicht verbunden, Ordner verschoben oder umbenannt: Namen bleiben und kommen mit den Fotos zurück |
 | 💾 | **Sicherungen und Rückgängig** | Jeden Tag und vor großen Schritten eine Sicherung. **Rückgängig** für fast alles |
 | 📤 | **Exportieren** | Ein Fotoordner pro Person, oder nur eine Liste |
@@ -289,7 +289,7 @@ Dieses Modell ist freiwillig: Du schaltest es in den **Einstellungen** ein. Wie 
    - **Gruppen benennen:** Fang hier an. Benenne zuerst die größten: Etwa 25 Namen, dann **Gruppen aktualisieren**, sortieren den größten Teil einer Sammlung.
    - **Dieselbe Person?** Ist diese Gruppe dieselbe Person wie jene? Ein Klick führt sie zusammen.
    - **Gesichter prüfen:** Gesichter deiner benannten Personen, bei denen Whoto unsicher ist.
-   - **Doppelte Fotos**, **Unbekannte aufräumen** und **Unsortierte Gesichter** (optional).
+   - **Unbekannte aufräumen** und **Unsortierte Gesichter** (optional).
    - **Gruppen aktualisieren:** nach einer Reihe von Änderungen ausführen. Benannte Personen ziehen die richtigen Gesichter an, so wird es mit der Zeit besser.
 3. **Einen Fehler gemacht?** Drücke **↶ Rückgängig** (oder Strg+Z).
 
@@ -368,7 +368,7 @@ Klicke auf einen Abschnitt, um ihn zu öffnen.
   - **Zoom:** Mausrad oder Zwei-Finger-Geste zoomt dort, wo der Zeiger ist, Ziehen verschiebt, Doppelklick zoomt hinein und noch einmal (oder **0**) passt an.
 - **Die Seite eines Fotos** (**Details** in der Bildansicht) zeigt das Foto und daneben eine Leiste:
   - **Personen:** jedes Gesicht mit seinem Namen, **Name…** für Gesichter ohne Namen, **✓ Ja** für Namen, die Whoto geraten hat, **Nicht diese Person?** zum Korrigieren.
-  - **Wann**, **Wo** (Ort und kleine Karte), **Kamera** (Kamera, Objektiv, Belichtung, Größe) und **Datei** (Ordner, Kopien dieses Fotos).
+  - **Wann**, **Wo** (Ort und kleine Karte), **Kamera** (Kamera, Objektiv, Belichtung, Größe) und **Datei** (Ordner).
   - Unter dem Foto: Fotos **Am selben Tag** und **In der Nähe** (im Umkreis von 1 km).
 - **Rechtsklick auf einen Gesichtsrahmen**, um nur dieses Gesicht zu korrigieren: **Diesem Gesicht einen Namen geben…**, **✓ Ja, das ist …**, **Aus … entfernen** oder **Dieses Gesicht löschen**
   (für Dinge, die keine Gesichter sind; es kommt beim Neuscan nicht zurück).
@@ -470,14 +470,8 @@ Klicke auf einen Abschnitt, um ihn zu öffnen.
 </details>
 
 <details>
-<summary>💾 <b>Doppelte Fotos, Export und Sicherungen</b></summary>
+<summary>💾 <b>Export und Sicherungen</b></summary>
 
-- **Doppelte Fotos** (unter Zu tun): Dasselbe Foto in mehr als einem Ordner zählt jeden darauf doppelt.
-  Whoto findet Kopien, indem es die Gesichter und dann das ganze Foto vergleicht, so werden Aufnahmen im Abstand einer Sekunde nicht mit Kopien verwechselt.
-  - **Kopien** zeigt jeden Satz, das beste Foto mit **Behalten** markiert (das größte; klicke ein anderes an, um stattdessen dieses zu behalten).
-  - **Die anderen weglassen** überträgt Namen und Bestätigungen auf das behaltene Foto. **Deine Dateien bleiben unberührt**, und Rückgängig holt sie zurück.
-  - **Fast dieselbe Aufnahme** listet Fotos, die verschiedene Aufnahmen sein könnten: sieh hin, bevor du etwas weglässt.
-  - **Keine Kopien** verhindert, dass ein Satz wieder erscheint; **Weggelassen** listet jede Kopie, mit **Zurückholen**.
 - **Export** (**Exportieren…** unter Personen oder **⋯ Mehr → Ihre Fotos exportieren…** auf der Seite einer Person): gib einen Ordner ein, dann
   **Die Fotos kopieren** (ein Ordner pro Person), **Die Fotos verknüpfen** (braucht keinen Platz, nur auf demselben Laufwerk) oder **Nur eine Liste** (`people.csv`).
   Erneutes Exportieren fügt nur Neues hinzu.

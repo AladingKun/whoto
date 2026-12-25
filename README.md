@@ -36,7 +36,7 @@ A private, AI-powered photo organiser that runs entirely on your computer. No cl
 | 🗺️ | **Places** | A map of where your photos were taken, also without internet |
 | 🤝 | **Photos together** | Photos that two or more people are all in, with their first and latest |
 | 🌳 | **Family** | Set a few relations. Whoto draws the family tree and works out the rest |
-| 🧩 | **Duplicate photos** | Finds copies, keeps the best one and leaves your files alone |
+| 🗑️ | **Trash** | Deleted photos wait there first. The files only go when you say so, into the Windows Recycle Bin |
 | 🛟 | **Names are never lost** | A drive that's away, a moved or renamed folder: names stay, and come back with the photos |
 | 💾 | **Backups and Undo** | A backup every day and before big steps. **Undo** for almost everything |
 | 📤 | **Export** | A folder of photos for each person, or just a list |
@@ -292,7 +292,7 @@ This model is optional: you turn it on in **Settings**. Like the face models, it
    - **Groups to name:** start here. Name the biggest groups first: about 25 names, then **Update groups**, sort most of a library.
    - **Same person?** Is this group the same person as that one? Same, different, or not sure.
    - **Faces to check:** faces in your named people that Whoto is unsure about.
-   - **Duplicate photos**, **Strangers to clean up** and **Unsorted faces** (optional).
+   - **Strangers to clean up** and **Unsorted faces** (optional).
    - **Update groups:** run it after a batch of changes. Named people pull the right faces towards them, so quality improves as you go.
 3. **Made a mistake?** Press **↶ Undo** (or Ctrl+Z).
 
@@ -372,7 +372,7 @@ Click a section to open it.
   - **Zoom:** mouse wheel or pinch to zoom where the pointer is, drag to move, double-click to zoom in and again (or **0**) to fit.
 - **A photo's page** (**Details** in the viewer) has the photo and a panel beside it:
   - **People:** every face with its name, **Name…** for faces without one, **✓ Yes** for names Whoto guessed, **Not them?** to fix one.
-  - **When**, **Where** (place and a small map), **Camera** (camera, lens, exposure, size) and **File** (folder, copies of this photo).
+  - **When**, **Where** (place and a small map), **Camera** (camera, lens, exposure, size) and **File** (folder).
   - Under the photo: photos from the **Same day** and **Nearby** (within 1 km).
 - **Right-click a face box** to fix just that face: **Name this face…**, **✓ Yes, this is …**, **Remove from …** or **Delete this face**
   (for things that aren't faces; it doesn't come back on a rescan).
@@ -483,14 +483,8 @@ Click a section to open it.
 </details>
 
 <details>
-<summary>💾 <b>Duplicate photos, Export and Backups</b></summary>
+<summary>💾 <b>Export and Backups</b></summary>
 
-- **Duplicate photos** (on To do): the same photo in more than one folder counts everyone in it twice.
-  Whoto finds copies by comparing the faces and then the whole photo, so shots taken a second apart aren't mixed up with copies.
-  - **Copies** shows each set with the best one marked **Keep** (the biggest; click another to keep that instead).
-  - **Leave out the others** moves names and confirmations to the photo you keep. **Your files aren't touched**, and Undo brings them back.
-  - **Nearly the same shot** lists photos that may be different shots: look before leaving any out.
-  - **Not copies** stops a set showing again; **Left out** lists every copy, with **Bring back**.
 - **Export** (**Export…** on People, or **⋯ More → Export their photos…** on a person's page): type a folder, then
   **Copy the photos** (a folder per person), **Link the photos** (takes no space, same drive only) or **Just a list** (`people.csv`).
   Exporting again only adds what's new.
@@ -909,7 +903,7 @@ whoto/
 ├── scan.py         scanning folders for new and changed photos
 ├── grouping.py     grouping faces into people (Chinese whispers, Update groups)
 ├── family.py       relations between people
-├── copies.py       copies of the same photo
+├── copies.py       finding copies of the same photo (no page uses it for now)
 ├── backups.py      backups of the library
 ├── export.py       a folder per person
 ├── places.py       where photos were taken
@@ -939,7 +933,7 @@ whoto/
     ├── year.py     Year in photos
     ├── missing.py  Missing photos, folders that moved
     ├── trash.py    Trash: photos waiting to be deleted
-    ├── todo.py     To do, Unnamed people, Unsorted, Duplicate photos
+    ├── todo.py     To do, Unnamed people, Unsorted
     ├── settings.py Settings, Folders and scanning, Backups, Export
     ├── about.py    About Whoto
     ├── icons.py    the icons

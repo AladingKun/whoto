@@ -18,7 +18,7 @@ def register(app, S):
     """Add these pages to the app. S: what the pages share (shared.build)."""
     from flask import jsonify
     from markupsafe import escape
-    _in, body, COPIES, copies_key, db, db_path, done, JOB = S._in, S.body, S.COPIES, S.copies_key, S.db, S.db_path, S.done, S.JOB
+    _in, body, db, db_path, done, JOB = S._in, S.body, S.db, S.db_path, S.done, S.JOB
     memo, page, snapshot = S.memo, S.page, S.snapshot
     TRASH = {"state": "idle", "text": "", "done": 0, "total": 0, "stop": False}
     S.TRASH = TRASH
@@ -39,17 +39,11 @@ def register(app, S):
 
     def move(d, ids, when, label):
         """Put photos into Trash (when: now) or take them out (None)."""
-        fresh = COPIES["state"] == "done" and COPIES["key"] == copies_key(d)
         snap = snapshot(d)
         snap["trash"] = [[r[0], r[1]] for r in _in(d, "SELECT id, trashed FROM photos WHERE id IN (?)", ids)]
         bump_photos_version(d)
         d.executemany("UPDATE photos SET trashed=?, missing_since=? WHERE id=?", [(when, when, i) for i in ids])
-        resp = done(d, snap, label)
-        if fresh and when:  # no need to look for copies again
-            gone = set(ids)
-            COPIES["pairs"] = [x for x in COPIES["pairs"] if x[0] not in gone and x[1] not in gone]
-            COPIES["key"] = copies_key(d)
-        return resp
+        return done(d, snap, label)
 
     @app.post("/api/trash/add")
     def trash_add():

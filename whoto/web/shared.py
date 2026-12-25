@@ -33,7 +33,7 @@ I18N_JS, CSS = ((_STATIC / f).read_text(encoding="utf-8") for f in ("i18n.js", "
 # the pages' script, put together from its parts. Page.js comes first (what the others use); photo-select.js must hear a click
 # before viewer.js, and face-menu.js closes an open menu before photo-select.js opens one
 JS_PARTS = ("idiomorph.min", "page", "motion", "people-cards", "page-parts", "family", "gallery", "scroll", "rail", "meta", "faces", "names", "face-menu", "photo-select", "trash", "same-person",
-            "viewer", "pictures", "todo", "add-face", "folders", "strangers", "photo-page", "zoom", "chips", "filter", "places", "copies", "export", "progress")
+            "viewer", "pictures", "todo", "add-face", "folders", "strangers", "photo-page", "zoom", "chips", "filter", "places", "export", "progress")
 JS = "\n".join((_STATIC / "js" / f"{f}.js").read_text(encoding="utf-8") for f in JS_PARTS)
 
 
@@ -126,7 +126,7 @@ def build(app, db_path, models_dir):
                 ("peoplemap", "/peoplemap", "Family", "network"), ("todo", "/todo", "To do", "todo"),
                 ("settings", "/settings", "Settings", "sliders")]
         nav = {"hidden": "people", "folders": "settings"}.get(nav, nav)  # where they live now
-        if nav in ("suggest", "unsorted", "strangers", "copies", "edits"):  # the To do jobs: show where you came from
+        if nav in ("suggest", "unsorted", "strangers", "edits"):  # the To do jobs: show where you came from
             nav = "todo"
             body = '<a class="crumb" href="/todo">← To do</a>' + body
         navh = "".join(f'<a href="{u}" class="{"sub" if "?as=" in u or k == "trash" else ""}{" on" if nav == k else ""}">{ic(i, 18 if "?as=" in u or k == "trash" else 20)}<span>{t}</span></a>' for k, u, t, i in tabs)
@@ -616,7 +616,7 @@ def build(app, db_path, models_dir):
         lr = d.execute("SELECT v FROM meta WHERE k='last_regroup'").fetchone()
         last = json.loads(lr[0])["time"] if lr else None
 
-        TICON = {"copies": "copy", "q": "merge", "check": "scan", "name": "pen", "strangers": "userx", "unsorted": "inbox", "edits": "pen"}
+        TICON = {"q": "merge", "check": "scan", "name": "pen", "strangers": "userx", "unsorted": "inbox", "edits": "pen"}
 
         def task(key, num, title, text, href=None, onclick=None):
             n = '<i class="wait"></i>' if num is None else f"{num:,}"
@@ -627,7 +627,6 @@ def build(app, db_path, models_dir):
             task("q", None, "Same person?", "Groups that may be someone you named.", "/suggest"),
             task("check", None, "Faces to check", "Faces that may be with the wrong person.", "/check"),
             task("name", big, "Groups to name", "People you may know, still without a name.", "/strangers?tab=name"),
-            task("copies", None, "Duplicate photos", "The same photo in more than one folder.", "/copies"),
             task("strangers", small, "Strangers to clean up", "People you probably don’t know. Hide them.", "/strangers"),
             task("unsorted", unsorted_n, "Unsorted faces", "Single faces, for when you feel like it.", "/unsorted"),
             task("edits", len(S.edits_waiting(d)), "Changes only Whoto knows", "Dates, places and captions not in your photo files yet.", "/edits"),
@@ -645,7 +644,7 @@ def build(app, db_path, models_dir):
         data = {"first": first, "lib": lib_tag(d), "name": [r["cover"] for r in U["name"][:5] if r.get("cover")], "strangers": [r["cover"] for r in U["likely"][:5] if r.get("cover")]}
         body = ('<h1>To do</h1><p class="muted">Pick something and stop whenever you like. Nothing here has to be finished.</p>' + start + S.missing_note(d) + new_photos_note(d)
                 + '<div id="tnext" class="tnext"><i class="wait"></i></div><h2 class="toth">Everything else</h2><div class="tasks">' + "".join(tasks) + "</div>" + upd
-                + f'<script type="application/json" id="todod">{json.dumps(data)}</script><script>todoCounts();todoCopies()</script>')
+                + f'<script type="application/json" id="todod">{json.dumps(data)}</script><script>todoCounts()</script>')
         return page("To do", body, "todo")
 
     # ---- Folders: what's scanned, add folders, scan for new photos (in the background, one at a time)
@@ -840,12 +839,6 @@ def build(app, db_path, models_dir):
                 print(f"Couldn't save the automatic backup: {e}", flush=True)
             time.sleep(3600)
     threading.Thread(target=daily_backup, daemon=True).start()
-
-    # ---- Duplicate photos: found in the background (the first time reads the candidate photos)
-    COPIES = {"state": "idle", "text": "", "done": 0, "total": 0, "stop": False, "key": None, "pairs": []}
-
-    def copies_key(d):
-        return [(d.execute("SELECT v FROM meta WHERE k=?", (k,)).fetchone() or [0])[0] for k in ("faces_version", "photos_version")]
 
     # ---- Places: where photos were taken (read in the background; the map itself comes from OpenStreetMap)
     PLACES = {"state": "idle", "text": "", "done": 0, "total": 0, "stop": False, "key": None}

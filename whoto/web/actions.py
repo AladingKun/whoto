@@ -17,7 +17,7 @@ def register(app, S):
     """Add these pages to the app. S: what the pages share (shared.build)."""
     from flask import jsonify, request
     import threading
-    _in, body, chosen_covers, COPIES, db, db_path, done = S._in, S.body, S.chosen_covers, S.COPIES, S.db, S.db_path, S.done
+    _in, body, chosen_covers, db, db_path, done = S._in, S.body, S.chosen_covers, S.db, S.db_path, S.done
     JOB, job_lock, nfaces, pname, snapshot = S.JOB, S.job_lock, S.nfaces, S.pname, S.snapshot
 
     @app.post("/api/undo")
@@ -39,12 +39,11 @@ def register(app, S):
                 d.execute("INSERT INTO persons(id, name, locked, hidden, cover, fav, sex, no_year, mark) VALUES(?,?,?,?,?,?,?,?,?)",
                           (pid, name, locked, hidden, cover, fav, sex, no_year, mark))
         pc = s.get("photo_cols")
-        for row in s.get("photos", []):  # photos left out as copies come back (their faces below)
+        for row in s.get("photos", []):  # copies hidden in an older version come back (their faces below)
             d.execute(f"INSERT OR IGNORE INTO photos({','.join(pc)}) VALUES({','.join('?' * len(pc))})", row)
             d.execute("DELETE FROM left_out WHERE path=?", (row[pc.index("path")],))
         if s.get("photos"):
             bump_faces_version(d, photos=True)
-            COPIES["key"] = None  # look for copies again
         for f in s.get("deleted", []):  # deleted faces come back, with their thumbnails
             row = f["row"]
             if not d.execute("SELECT 1 FROM photos WHERE id=?", (row[1],)).fetchone():

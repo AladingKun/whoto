@@ -8,7 +8,6 @@ import re
 from contextlib import closing
 
 from .. import metadata
-from ..copies import copy_sets
 from ..db import open_db, person_by_name
 from ..images import open_rgb
 from ..paths import reveal_in_folder, shown_path, wsl_form
@@ -24,7 +23,7 @@ def register(app, S):
     from markupsafe import escape
     import threading
     from collections import OrderedDict
-    _in, body, cache, COPIES, copies_key, db, db_path = S._in, S.body, S.cache, S.COPIES, S.copies_key, S.db, S.db_path
+    body, cache, db, db_path = S.body, S.cache, S.db, S.db_path
     LEAFLET, models_dir, page = S.LEAFLET, S.models_dir, S.page
 
     with closing(open_db(db_path)) as d0:
@@ -141,22 +140,8 @@ def register(app, S):
         sp = shown_path(ph["path"])
         cut = max(sp.rfind("/"), sp.rfind(chr(92)))  # D:\Photos\a.jpg or /home/me/a.jpg
         folder, fname = sp[:cut], sp[cut + 1:]
-        copies = ""
-        if COPIES["state"] == "done" and COPIES["key"] == copies_key(d):
-            skip = {tuple(r) for r in d.execute("SELECT a, b FROM not_copies")}
-            for kind, ms in copy_sets(COPIES["pairs"], skip):
-                if phid in ms:
-                    others = _in(d, "SELECT id, path, width, height FROM photos WHERE id IN (?)", [m for m in ms if m != phid])
-                    copies = (f'<div class="pcopies"><b>{"Copies" if kind == "same" else "Nearly the same shot"} elsewhere:</b>'
-                              + "".join(f'<div class="pcopy"><a href="/photo/{o["id"]}"><img src="/thumb/{o["id"]}.jpg" alt=""></a>'
-                                        f'<span class="path">{escape(shown_path(o["path"]))}</span>'
-                                        f'<button class="sm" onclick="api(\'/api/copies/leaveout\',{{sets:[{{keep:{phid},drop:[{o["id"]}]}}]}})" '
-                                        f'title="Keep this photo; leave that one out of Whoto (the file isn\'t touched; Undo brings it back)">'
-                                        f'Leave out that one</button></div>' for o in others) + '</div>')
-                    break
         filesec = (f'<section><h3>File</h3><p class="pfile"><b>{escape(fname)}</b><br><span class="path">{escape(folder)}</span></p>'
-                   f'<button onclick="reveal({phid},this)" title="Open the folder with this photo selected">Show in folder</button>'
-                   f'{copies}</section>')
+                   f'<button onclick="reveal({phid},this)" title="Open the folder with this photo selected">Show in folder</button></section>')
 
         # --- strips under the photo
         under = ""

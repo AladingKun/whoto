@@ -1,19 +1,13 @@
-"""To do, Unnamed people (strangers), Unsorted faces and Duplicate photos."""
+"""To do, Unnamed people (strangers) and Unsorted faces."""
 
-import base64
 import calendar
 import json
-import os
 import re
-import time
 
 import numpy as np
 
-from ..backups import backup_if_old
-from ..copies import best_copy, copy_sets, find_copies
-from ..db import bump_faces_version, connect_db, face_data, FACES_COLS_ALL, get_settings
+from ..db import face_data, get_settings
 from ..grouping import person_fit, side_faces
-from ..paths import shown_path
 from ..places import nice_date
 from ..strangers import ENOUGH_NAMES
 from .icons import ic
@@ -23,10 +17,8 @@ def register(app, S):
     """Add these pages to the app. S: what the pages share (shared.build)."""
     from flask import jsonify, request
     from markupsafe import escape
-    import threading
-    _in, body, COPIES, copies_key, db, db_path, done, faces_grid = S._in, S.body, S.COPIES, S.copies_key, S.db, S.db_path, S.done, S.faces_grid
-    job_lock, memo, page, pager, people_summary = S.job_lock, S.memo, S.page, S.pager, S.people_summary
-    per_arg, per_select, pg_arg, snapshot, state = S.per_arg, S.per_select, S.pg_arg, S.snapshot, S.state
+    _in, db, faces_grid, memo, page, pager = S._in, S.db, S.faces_grid, S.memo, S.page, S.pager
+    per_arg, per_select, pg_arg, state = S.per_arg, S.per_select, S.pg_arg, S.state
     unnamed, unsorted_sets = S.unnamed, S.unsorted_sets
 
     UTABS = (("worth", "Worth a look", "Clear faces in photos where people you named are: often relatives and friends."),
@@ -275,211 +267,3 @@ def register(app, S):
         i = l.index(phid) if phid in l else 0
         a = max(0, min(i - 4, len(l) - 9))
         return jsonify(l[a:a + 9] if len(l) > 1 else [])
-
-    def run_copies(key):
-        con = connect_db(db_path)
-        try:
-            def prog(text, done, total):
-                COPIES.update(text=text, done=done, total=total)
-            pairs = find_copies(con, prog, lambda: COPIES["stop"])
-            if COPIES["stop"]:
-                COPIES.update(state="stopped", text="Stopped. Open the page again to carry on.")
-            else:
-                COPIES.update(state="done", key=key, pairs=pairs, text="")
-        except Exception as e:
-            COPIES.update(state="error", text=f"Couldn't look for copies: {type(e).__name__}: {e}")
-        finally:
-            con.close()
-
-    def copies_ready(d, start=True):
-        """The pairs of copies if they're up to date; else None (and the search is started)."""
-        key = copies_key(d)
-        if COPIES["key"] == key and COPIES["state"] == "done":
-            return COPIES["pairs"]
-        if start:
-            with job_lock:
-                if COPIES["state"] != "running":
-                    COPIES.update(state="running", text="Starting …", done=0, total=0, stop=False)
-                    threading.Thread(target=run_copies, args=(key,), daemon=True).start()
-        return None
-
-    def copies_now(d):
-        """Sets of copies: [(kind, [photo rows], suggested keeper id)], biggest groups of copies first."""
-        pairs = copies_ready(d, start=False) or []
-        skip = {tuple(r) for r in d.execute("SELECT a, b FROM not_copies")}
-        sets = copy_sets(pairs, skip)
-        ids = sorted({p for _, ms in sets for p in ms})
-        info = {r["id"]: r for r in _in(d, "SELECT id, path, width, height, size, taken, nfaces FROM photos WHERE id IN (?)", ids)}
-        out = []
-        for kind, ms in sets:
-            rows = [info[m] for m in ms if m in info]
-            if len(rows) > 1:
-                out.append((kind, rows, best_copy(rows)))
-        out.sort(key=lambda s: (s[0] != "same", -len(s[1]), s[1][0]["path"]))
-        return out
-
-    @app.route("/api/copies/status")
-    def copies_status():
-        return jsonify({k: v for k, v in COPIES.items() if k not in ("stop", "pairs", "key")})
-
-    @app.route("/copies")
-    def copies_page():
-        d = db()
-        tab = request.args.get("tab", "same")
-        nleft = d.execute("SELECT COUNT(*) FROM left_out").fetchone()[0]
-        intro = ('<h1>Duplicate photos</h1><p class="muted">The same photo in more than one place: copied into another folder, '
-                 'or saved again smaller. Each copy counts the people in it again (in photo counts, Together and the groups). '
-                 '<b>Leave out</b> the extra copies: Whoto keeps the best one (the biggest), moves names and confirmations '
-                 'to it, and won\'t scan the copies again. <b>Your files aren\'t touched.</b> ↶ Undo brings copies back.</p>')
-        if tab == "left":
-            rows = d.execute("SELECT path, kept, time FROM left_out ORDER BY time DESC, path").fetchall()
-            items = "".join(
-                f'<div class="frow" data-path="{escape(r["path"])}"><span class="fname">{escape(shown_path(r["path"]))}'
-                f'<span class="muted"> · copy of {escape(shown_path(r["kept"] or ""))} · {escape(r["time"] or "")}</span></span>'
-                f'<button onclick="unleave(this)">Bring back</button></div>' for r in rows)
-            body = (intro + copies_tabs(tab, None, None, nleft)
-                    + (f'<p class="muted">Bring back: the next scan of its folder adds the photo again (as new: its faces '
-                       f'aren\'t named).</p><div class="fcard">{items}</div>' if rows else '<p class="muted">No copies left out yet.</p>'))
-            return page("Duplicate photos", body, "copies")
-        if copies_ready(d) is None:
-            body = (intro + '<div id="cpjob" class="scanjob"><div class="sjtext">Looking for copies …</div><div class="prog"><i></i></div>'
-                    '<button class="sjstop" onclick="apiq(\'/api/copies/stop\',{})">Stop</button></div>'
-                    '<p class="muted">The first time this reads the photos that look alike (about a minute for every 10,000); '
-                    'after that it\'s quick.</p><script>copiesPoll()</script>')
-            return page("Duplicate photos", body, "copies")
-        sets = copies_now(d)
-        same = [s for s in sets if s[0] == "same"]
-        near = [s for s in sets if s[0] == "near"]
-        show = same if tab == "same" else near
-        pg, per = pg_arg(), per_arg("groups")
-        rows = show[(pg - 1) * per: pg * per]
-
-        def card(kind, phs, keep):
-            k0 = next(r for r in phs if r["id"] == keep)
-            tiles = []
-            for r in phs:
-                same_file = r["id"] != keep and r["size"] == k0["size"] and r["width"] == k0["width"]
-                what = ("Identical file" if same_file else
-                        f'Smaller ({r["width"]}×{r["height"]})' if (r["width"] or 0) * (r["height"] or 0) < (k0["width"] or 0) * (k0["height"] or 0)
-                        else "Same size" if (r["width"], r["height"]) == (k0["width"], k0["height"]) else f'Bigger ({r["width"]}×{r["height"]})')
-                tiles.append(
-                    f'<label class="ctile{" keep" if r["id"] == keep else ""}" data-id="{r["id"]}">'
-                    f'<a class="cimg" href="/photo/{r["id"]}" data-view="{r["id"]}" title="View photo"><img loading="lazy" src="/thumb/{r["id"]}.jpg"></a>'
-                    f'<span class="crad"><input type="radio" name="k{phs[0]["id"]}" value="{r["id"]}"{" checked" if r["id"] == keep else ""} '
-                    f'onchange="ckeep(this)"><b>Keep</b><i class="cwhat" data-what="{escape(what)}">{"Keep this one" if r["id"] == keep else escape(what)}</i></span>'
-                    f'<span class="cpath" title="{escape(shown_path(r["path"]))}">{escape(shown_path(os.path.dirname(r["path"])))}'
-                    f'<b>{escape(os.path.basename(r["path"]))}</b></span>'
-                    f'<span class="muted cmeta">{r["width"]}×{r["height"]} · {(r["size"] or 0) / 1e6:.1f} MB · {r["nfaces"]} face{"s" if r["nfaces"] != 1 else ""}</span></label>')
-            return (f'<div class="cset" data-kind="{kind}">{"".join(tiles)}<div class="cact">'
-                    f'<button class="pri" onclick="leaveOut([this.closest(\'.cset\')])">Leave out the other{"s" if len(phs) > 2 else ""}</button>'
-                    f'<button onclick="notCopies(this.closest(\'.cset\'))" title="They\'re different photos: don\'t show them here again">Not copies</button></div></div>')
-        cards = "".join(card(*s) for s in rows)
-        nout = sum(len(s[1]) - 1 for s in rows)
-        bar = ""
-        if tab == "same" and rows:
-            bar = (f'<div class="bar sticky"><button class="pri" onclick="leaveOut([...document.querySelectorAll(\'.cset\')])">'
-                   f'Leave out all {nout:,} copies on this page</button><span class="muted">keeps the one marked <b>Keep</b> in each</span>'
-                   f'{per_select("groups", per, len(show))}</div>')
-        elif rows:
-            bar = ('<p class="note">These look almost the same but may be different shots taken a second apart. '
-                   'Look at each (click to see it big) and only leave out real copies.</p>')
-        empty = ('<p class="muted">No copies found. 🎉</p>' if tab == "same" else '<p class="muted">Nothing here.</p>')
-        body = (intro + copies_tabs(tab, len(same), len(near), nleft) + bar
-                + (f'<div class="csets">{cards}</div>' if rows else empty)
-                + pager(pg, len(show), per, f"/copies?tab={tab}", "groups"))
-        return page("Duplicate photos", body, "copies")
-
-    def copies_tabs(tab, ns, nn, nl):
-        t = lambda k, label, n: f'<a href="/copies?tab={k}" class="{"on" if tab == k else ""}">{label}{f" <span class=muted>{n:,}</span>" if n is not None else ""}</a>'
-        return '<div class="tabs">' + t("same", "Copies", ns) + t("near", "Nearly the same shot", nn) + t("left", "Left out", nl) + '</div><br>'
-
-    @app.post("/api/copies/stop")
-    def copies_stop():
-        COPIES["stop"] = True
-        return jsonify(ok=True)
-
-    @app.post("/api/copies/notcopies")
-    def not_copies():
-        d = db()
-        ids = sorted({int(i) for i in body().get("photos", [])})
-        d.executemany("INSERT OR IGNORE INTO not_copies(a, b) VALUES(?,?)", [(a, b) for i, a in enumerate(ids) for b in ids[i + 1:]])
-        d.commit()
-        return jsonify(ok=True, label="Won't show these as copies again")
-
-    @app.post("/api/copies/bringback")
-    def copies_bringback():
-        d = db()
-        d.execute("DELETE FROM left_out WHERE path=?", (body().get("path", ""),))
-        d.commit()
-        return jsonify(ok=True, label="The next scan of its folder adds it again")
-
-    @app.post("/api/copies/leaveout")
-    def copies_leaveout():
-        """Leave out copies: each set is {keep: photo, drop: [photos]}. Names and confirmations of the
-        dropped copies' faces move to the matching faces of the photo kept; the copies leave the library
-        and scans skip them. Undo puts them back."""
-        d = db()
-        fresh = COPIES["state"] == "done" and COPIES["key"] == copies_key(d)
-        sets = []
-        for s in body().get("sets", []):
-            keep, drop = int(s["keep"]), sorted({int(x) for x in s.get("drop", [])} - {int(s["keep"])})
-            if drop:
-                sets.append((keep, drop))
-        allp = [p for k, dr in sets for p in [k] + dr]
-        have = {r[0]: r for r in _in(d, "SELECT * FROM photos WHERE id IN (?)", allp)}
-        if not sets or any(p not in have for p in allp):
-            return jsonify(error="Some of these photos are already gone. Reload the page.")
-        ndrop = sum(len(dr) for _, dr in sets)
-        if ndrop >= 20:
-            try:
-                backup_if_old(db_path, "copies", 3600)
-            except Exception as e:
-                return jsonify(error=f"Couldn't save a backup first, so nothing was changed: {e}")
-        fd = face_data(d)
-        pos = {int(f): i for i, f in enumerate(fd["ids"].tolist())}
-        cols = [c.strip() for c in FACES_COLS_ALL.split(",")]
-        fsel = ", ".join("f." + c for c in cols)
-        faces = {}
-        for r in _in(d, f"SELECT {fsel}, b.emb, b.thumb FROM faces f JOIN face_blobs b ON b.id=f.id WHERE f.photo_id IN (?)", allp):
-            faces.setdefault(r[1], []).append(r)
-        kept_faces = [r[0] for k, _ in sets for r in faces.get(k, [])]
-        snap = snapshot(d, (), kept_faces)
-        n = len(cols)
-        snap["deleted"] = [{"row": list(r)[:n], "emb": base64.b64encode(r[n]).decode(),
-                            "thumb": base64.b64encode(r[n + 1]).decode() if r[n + 1] else None}
-                           for _, dr in sets for p in dr for r in faces.get(p, [])]
-        pcols = [k for k in have[allp[0]].keys()]
-        snap["photos"] = [[(0 if c == "nfaces" else have[p][c]) for c in pcols] for _, dr in sets for p in dr]
-        snap["photo_cols"] = pcols
-        rank = lambda r: 0 if r[8] is None else 3 if r[9] else 1 if r[11] else 2  # confirmed > came with the group > auto
-        moved = 0
-        now = time.strftime("%Y-%m-%d %H:%M")
-        bump_faces_version(d, photos=True)
-        for keep, drop in sets:
-            kf = faces.get(keep, [])
-            for p in drop:
-                for r in faces.get(p, []):
-                    if r[8] is None or r[0] not in pos or not kf:
-                        continue
-                    best = max(kf, key=lambda k: float(fd["E"][pos[r[0]]] @ fd["E"][pos[k[0]]]) if k[0] in pos else -2)
-                    if best[0] in pos and float(fd["E"][pos[r[0]]] @ fd["E"][pos[best[0]]]) > 0.8 and rank(r) > rank(best):
-                        d.execute("UPDATE faces SET person_id=?, pinned=?, auto=? WHERE id=?", (r[8], r[9], r[11], best[0]))
-                        kf = [k if k[0] != best[0] else tuple(list(k[:8]) + [r[8], r[9], k[10], r[11]] + list(k[12:])) for k in kf]
-                        moved += 1
-                d.execute("INSERT OR REPLACE INTO left_out(path, kept, time) VALUES(?,?,?)", (have[p]["path"], have[keep]["path"], now))
-                d.execute("DELETE FROM photos WHERE id=?", (p,))  # its faces go with it
-        dropped = {p for _, dr in sets for p in dr}
-        COPIES["pairs"] = [x for x in COPIES["pairs"] if x[0] not in dropped and x[1] not in dropped]
-        label = (f"Left out {ndrop:,} cop{'ies' if ndrop != 1 else 'y'}" + (f", kept {len(sets):,} photos" if len(sets) > 1 else "")
-                 + (f" ({moved:,} names moved to the photo kept)" if moved else ""))
-        resp = done(d, snap, label)
-        if fresh:
-            COPIES["key"] = copies_key(d)  # the list above is already up to date: no need to look again
-        return resp
-
-    @app.route("/api/copies/count")
-    def copies_count():
-        d = db()
-        if copies_ready(d) is None:
-            return jsonify(n=None)
-        return jsonify(n=sum(len(phs) - 1 for kind, phs, _ in copies_now(d) if kind == "same"))

@@ -36,7 +36,7 @@ Um organizador de fotos privado com IA que roda inteiramente no seu computador. 
 | 🗺️ | **Lugares** | Um mapa de onde suas fotos foram tiradas, também sem internet |
 | 🤝 | **Fotos juntos** | Fotos em que duas ou mais pessoas aparecem, com a primeira e a mais recente |
 | 🌳 | **Família** | Defina algumas relações e o Whoto desenha a árvore e descobre o resto |
-| 🧩 | **Fotos duplicadas** | Encontra cópias, mantém a melhor e não mexe nos seus arquivos |
+| 🗑️ | **Lixeira** | As fotos excluídas esperam ali primeiro. Os arquivos só vão para a Lixeira do Windows quando você manda |
 | 🛟 | **Os nomes não se perdem** | Disco desconectado, pasta movida ou renomeada: os nomes ficam e voltam com as fotos |
 | 💾 | **Backups e Desfazer** | Um backup por dia e antes de passos grandes. **Desfazer** para quase tudo |
 | 📤 | **Exportar** | Uma pasta de fotos por pessoa, ou só uma lista |
@@ -289,7 +289,7 @@ Esse modelo é opcional: você o ativa em **Configurações**. Como os de rosto,
    - **Grupos para dar nome:** comece aqui. Dê nome primeiro aos maiores: uns 25 nomes, e depois **Atualizar grupos**, organizam a maior parte de uma biblioteca.
    - **A mesma pessoa?** Este grupo é a mesma pessoa que aquele? Um clique junta os dois.
    - **Rostos para verificar:** rostos das suas pessoas com nome sobre os quais o Whoto não tem certeza.
-   - **Fotos duplicadas**, **Desconhecidos para limpar** e **Rostos não organizados** (opcional).
+   - **Desconhecidos para limpar** e **Rostos não organizados** (opcional).
    - **Atualizar grupos:** rode depois de um lote de mudanças. Pessoas com nome puxam os rostos certos, então a qualidade melhora com o uso.
 3. **Errou?** Pressione **↶ Desfazer** (ou Ctrl+Z).
 
@@ -368,7 +368,7 @@ Clique numa seção para abri-la.
   - **Zoom:** roda do mouse ou pinça para ampliar onde está o ponteiro, arrastar para mover, clique duplo para ampliar e de novo (ou **0**) para ajustar.
 - **A página de uma foto** (**Detalhes** no visualizador) tem a foto e um painel ao lado:
   - **Pessoas:** cada rosto com seu nome, **Nome…** para rostos sem nome, **✓ Sim** para nomes que o Whoto adivinhou, **Não é esta pessoa?** para corrigir um.
-  - **Quando**, **Onde** (lugar e um mapa pequeno), **Câmera** (câmera, lente, exposição, tamanho) e **Arquivo** (pasta, cópias desta foto).
+  - **Quando**, **Onde** (lugar e um mapa pequeno), **Câmera** (câmera, lente, exposição, tamanho) e **Arquivo** (pasta).
   - Abaixo da foto: fotos **No mesmo dia** e **Perto** (num raio de 1 km).
 - **Clique com o botão direito num quadro de rosto** para corrigir só esse rosto: **Dê um nome a este rosto…**, **✓ Sim, é …**, **Remover de …** ou **Excluir este rosto**
   (para coisas que não são rostos; não volta numa nova análise).
@@ -470,14 +470,8 @@ Clique numa seção para abri-la.
 </details>
 
 <details>
-<summary>💾 <b>Fotos duplicadas, Exportar e Backups</b></summary>
+<summary>💾 <b>Exportar e Backups</b></summary>
 
-- **Fotos duplicadas** (em Pendências): a mesma foto em mais de uma pasta conta duas vezes todo mundo que aparece nela.
-  O Whoto encontra cópias comparando os rostos e depois a foto inteira, então fotos tiradas com um segundo de diferença não se confundem com cópias.
-  - **Cópias** mostra cada conjunto com a melhor marcada **Manter** (a maior; clique em outra para manter essa).
-  - **Deixar as outras de fora** passa nomes e confirmações para a foto mantida. **Seus arquivos não são tocados**, e Desfazer traz de volta.
-  - **Quase a mesma foto** lista fotos que podem ser cliques diferentes: olhe antes de deixar alguma de fora.
-  - **Não são cópias** impede que um conjunto apareça de novo; **Deixadas de fora** lista todas as cópias, com **Trazer de volta**.
 - **Exportar** (**Exportar…** em Pessoas, ou **⋯ Mais → Exportar as fotos…** na página de uma pessoa): digite uma pasta, depois
   **Copiar as fotos** (uma pasta por pessoa), **Vincular as fotos** (não ocupa espaço, só no mesmo disco) ou **Só uma lista** (`people.csv`).
   Exportar de novo só adiciona o que é novo.

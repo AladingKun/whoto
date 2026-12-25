@@ -208,7 +208,6 @@ def register(app, S):
                 + (f'<div class="bar" style="margin-top:14px"><button onclick="scanFolders(null)">{ic("refresh", 16)}Scan all folders</button>'
                    f'<span class="muted">New photos are found and grouped; names and everything you sorted are kept.</span></div>' if len(roots) > 1 else "")
                 + finder_html(d)
-                + '<p class="muted" style="margin-top:14px">Same photo in several folders? See <a href="/copies">Duplicate photos</a>.</p>'
                 + backups_html() + '<script>scanPoll()</script>')
         return page("Folders", body, "folders")
 
@@ -263,7 +262,7 @@ def register(app, S):
                          '<div><b>Offline only</b> <span class="muted">A plainer map (countries, regions, towns) drawn on this computer. '
                          'Nothing goes over the internet.</span></div></div>')
                 + card("shield", "Backups", "A copy of the library (names, confirmations, everything you sorted; not your photos). "
-                       "A backup is also saved before big steps: taking a folder out, leaving out copies, deleting faces of groups, updating groups."
+                       "A backup is also saved before big steps: taking a folder out, deleting photos, deleting faces of groups, updating groups."
                        + (f' Each one is about {bs[0]["size"] / 1e9:.1f} GB.' if bs else ""),
                        '<div class="setl"><span class="tlbl">How often</span>'
                        + seg("backup_every", every, [(k, v[0]) for k, v in BACKUP_EVERY.items()]) + '</div>'
@@ -387,7 +386,7 @@ def register(app, S):
         return (f'<h2 class="fh2">Backups</h2>{pending}<div class="fcard"><div class="fhead"><div class="ficon">{ic("shield", 22)}</div>'
                 f'<div class="ftext"><div class="ftitle">{len(bs):,} backup{"s" if len(bs) != 1 else ""} of your library</div>'
                 f'<div class="muted">Whoto saves a copy of everything you sorted once a day and before big steps '
-                f'(taking a folder out, leaving out copies, deleting faces of groups, updating groups). '
+                f'(taking a folder out, deleting photos, deleting faces of groups, updating groups). '
                 f'The newest {backup_conf(db_path)[1]} are kept (<a href="/settings">Settings</a>), plus the ones you make yourself. Your photos aren\'t in them, only the library.</div></div>'
                 f'<div class="fact"><button onclick="backupNow(this)">{ic("shield", 16)}Back up now</button>'
                 + (f'<button onclick="apiq(\'/api/backup/reveal\',{{}})" title="Open the backups folder">{ic("folder", 16)}</button>' if bs else "")

@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS removed_faces(  -- faces the user deleted: not found 
 CREATE INDEX IF NOT EXISTS removed_faces_photo ON removed_faces(photo_id);
 CREATE TABLE IF NOT EXISTS photo_sig(       -- a tiny fingerprint of the whole photo, to tell copies from similar shots
   photo_id INTEGER PRIMARY KEY REFERENCES photos(id) ON DELETE CASCADE, sig BLOB);
-CREATE TABLE IF NOT EXISTS left_out(       -- copies of photos the user left out: scans skip them
+CREATE TABLE IF NOT EXISTS left_out(       -- copies hidden in an older version: scans skip them
   path TEXT PRIMARY KEY, kept TEXT, time TEXT);
 CREATE TABLE IF NOT EXISTS not_copies(     -- user said these two photos aren't copies (a < b)
   a INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,

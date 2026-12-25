@@ -1,4 +1,5 @@
-"""Copies of the same photo (copied to another folder, or saved smaller)."""
+"""Finding copies of the same photo (copied to another folder, or saved smaller). No page uses this now: it's kept for one that helps
+to clean up (copies, blurry photos, smaller versions). Copies that were hidden in an older version (left_out) stay hidden."""
 
 from concurrent.futures import ThreadPoolExecutor
 
@@ -10,7 +11,7 @@ from .grouping import knn
 
 
 COPY_SAME = 0.015  # fingerprints this close: the same photo (maybe resized or saved again)
-COPY_NEAR = 0.035  # this close: nearly the same shot (taken a second apart on a tripod): shown, never left out in bulk
+COPY_NEAR = 0.035  # this close: nearly the same shot (taken a second apart on a tripod): maybe another shot
 
 
 def photo_fingerprint(path):
@@ -137,6 +138,6 @@ def best_copy(rows):
 
 
 def skip_left_out(db, files):
-    """Scans skip photos the user left out as copies."""
+    """Scans skip copies that were hidden in an older version."""
     left = {r[0] for r in db.execute("SELECT path FROM left_out")}
     return [f for f in files if f[0] not in left] if left else files

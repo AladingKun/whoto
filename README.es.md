@@ -36,7 +36,7 @@ Un organizador de fotos privado con IA que funciona por completo en tu ordenador
 | 🗺️ | **Lugares** | Un mapa de dónde hiciste tus fotos, también sin internet |
 | 🤝 | **Fotos juntos** | Fotos en las que salen dos o más personas a la vez, con la primera y la última |
 | 🌳 | **Familia** | Indica unas relaciones y Whoto dibuja el árbol familiar y deduce el resto |
-| 🧩 | **Fotos duplicadas** | Encuentra copias, conserva la mejor y no toca tus archivos |
+| 🗑️ | **Papelera** | Las fotos eliminadas esperan aquí primero. Los archivos solo van a la Papelera de reciclaje de Windows cuando tú lo dices |
 | 🛟 | **Los nombres no se pierden** | Un disco sin conectar, una carpeta movida o renombrada: los nombres se quedan y vuelven con las fotos |
 | 💾 | **Copias de seguridad y Deshacer** | Una copia al día y antes de los pasos grandes. **Deshacer** para casi todo |
 | 📤 | **Exportar** | Una carpeta de fotos por persona, o solo una lista |
@@ -289,7 +289,7 @@ Este modelo es opcional: se activa en **Ajustes**. Como los de caras, funciona e
    - **Grupos a los que poner nombre:** empieza aquí. Pon nombre primero a los más grandes: unos 25 nombres y luego **Actualizar grupos** ordenan la mayor parte de una biblioteca.
    - **¿La misma persona?** ¿Este grupo es la misma persona que aquel? Un clic los une.
    - **Caras que revisar:** caras de tus personas con nombre de las que Whoto no está seguro.
-   - **Fotos duplicadas**, **Desconocidos que limpiar** y **Caras sin ordenar** (opcional).
+   - **Desconocidos que limpiar** y **Caras sin ordenar** (opcional).
    - **Actualizar grupos:** úsalo tras una tanda de cambios. Las personas con nombre atraen las caras correctas, así que la calidad mejora sobre la marcha.
 3. **¿Te has equivocado?** Pulsa **↶ Deshacer** (o Ctrl+Z).
 
@@ -368,7 +368,7 @@ Haz clic en una sección para abrirla.
   - **Zoom:** rueda del ratón o pellizco para ampliar donde está el puntero, arrastra para moverte, doble clic para ampliar y otro (o **0**) para ajustar.
 - **La página de una foto** (**Detalles** en el visor) tiene la foto y un panel al lado:
   - **Personas:** cada cara con su nombre, **Nombre…** para las caras sin nombre, **✓ Sí** para los nombres que adivinó Whoto, **¿No es esta persona?** para corregir uno.
-  - **Cuándo**, **Dónde** (lugar y un mapa pequeño), **Cámara** (cámara, objetivo, exposición, tamaño) y **Archivo** (carpeta, copias de esta foto).
+  - **Cuándo**, **Dónde** (lugar y un mapa pequeño), **Cámara** (cámara, objetivo, exposición, tamaño) y **Archivo** (carpeta).
   - Bajo la foto: fotos de **El mismo día** y de **Cerca** (a menos de 1 km).
 - **Haz clic derecho en el recuadro de una cara** para corregir solo esa cara: **Pon nombre a esta cara…**, **✓ Sí, es …**, **Quitar de …** o **Eliminar esta cara**
   (para cosas que no son caras; no vuelve al reescanear).
@@ -470,14 +470,8 @@ Haz clic en una sección para abrirla.
 </details>
 
 <details>
-<summary>💾 <b>Fotos duplicadas, Exportar y Copias de seguridad</b></summary>
+<summary>💾 <b>Exportar y Copias de seguridad</b></summary>
 
-- **Fotos duplicadas** (en Pendientes): la misma foto en más de una carpeta cuenta dos veces a todos los que salen.
-  Whoto encuentra las copias comparando las caras y luego la foto entera, así que fotos hechas con un segundo de diferencia no se confunden con copias.
-  - **Copias** muestra cada grupo con la mejor marcada **Conservar** (la más grande; haz clic en otra para conservar esa).
-  - **Excluir las demás** pasa los nombres y confirmaciones a la foto que conservas. **Tus archivos no se tocan**, y Deshacer las recupera.
-  - **Casi la misma foto** lista fotos que pueden ser tomas distintas: míralas antes de excluir ninguna.
-  - **No son copias** evita que un grupo vuelva a salir; **Excluidas** lista todas las copias, con **Recuperar**.
 - **Exportar** (**Exportar…** en Personas, o **⋯ Más → Exportar sus fotos…** en la página de una persona): escribe una carpeta y luego
   **Copiar las fotos** (una carpeta por persona), **Enlazar las fotos** (no ocupa espacio, solo en la misma unidad) o **Solo una lista** (`people.csv`).
   Exportar otra vez solo añade lo nuevo.

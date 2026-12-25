@@ -1,9 +1,9 @@
 // ---- what Whoto is doing now, on every page: a small button at the bottom right (scans with the faces found so far, updating
-// groups, the search model, places, copies, exports, NVIDIA's files). Click it for the page it belongs to
+// groups, the search model, places, exports, NVIDIA's files). Click it for the page it belongs to
 let JT=0,JWAS={};
 function jobsSoon(){clearTimeout(JT);JT=setTimeout(jobsPoll,250)}
 async function jobsPoll(){clearTimeout(JT);let j=null;try{j=await (await fetch('/api/jobs')).json()}catch(e){}
- if(j){const on=j.jobs,own=document.querySelector('#scanjob:not([style*="none"]),.rgtext,#pljob,#cpjob'),p=on.find(x=>!(own&&(x.k==='scan'||x.k==='places'||x.k==='copies')));
+ if(j){const on=j.jobs,own=document.querySelector('#scanjob:not([style*="none"]),.rgtext,#pljob'),p=on.find(x=>!(own&&(x.k==='scan'||x.k==='places')));
   if(p)jobShow(p,on.length);else{const was=Object.keys(JWAS).find(k=>!on.some(x=>x.k===k));
    if(was&&!own&&j.ended[was])jobDone(was,j.ended[was]);else if(!document.querySelector('#jobpill.fin'))jobHide()}
   JWAS=Object.fromEntries(on.map(x=>[x.k,1]));try{sessionStorage.setItem('jobs',JSON.stringify(JWAS))}catch(e){}}
