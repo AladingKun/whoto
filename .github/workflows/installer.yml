@@ -20,8 +20,8 @@ jobs:
     env:
       PYTHONUTF8: "1"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install what Whoto needs
@@ -29,8 +29,15 @@ jobs:
           python -m pip install -r installer/requirements.txt pytest
           if ($LASTEXITCODE) { throw "pip failed" }
       - name: Tests
-        continue-on-error: true  # shown in the log; the installed app itself is tried below
-        run: python -m pytest -q
+        continue-on-error: true  # the installed app itself is tried below; what failed is shown on the run's page
+        run: |
+          python -m pytest -q --tb=short -rfE 2>&1 | Tee-Object -Variable out
+          if ($LASTEXITCODE) {
+            $t = ($out | Out-String)
+            $t = $t.Substring([Math]::Max(0, $t.Length - 6000)).Replace('%', '%25').Replace("`r", '').Replace("`n", '%0A')
+            Write-Output "::error title=Tests::$t"
+            exit 1
+          }
       - name: Version
         run: |
           $v = python -c "from whoto.common import VERSION; print(VERSION)"
@@ -69,7 +76,7 @@ jobs:
           if ($second.ExitCode) { throw "Opening it twice doesn't work" }
           if ($w.HasExited) { throw "It stopped by itself" }
           Stop-Process $w.Id
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: WhotoSetup
           path: dist/WhotoSetup.exe
