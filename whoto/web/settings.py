@@ -199,8 +199,8 @@ def register(app, S):
                 f'</div></details></div></div>'
                 + (f'<details class="fsubs"><summary>{len(subs):,} folder{"s" if len(subs) != 1 else ""} inside</summary>{sub_rows}</details>' if subs else "")
                 + '</div>')
-        body = ('<a class="crumb" href="/settings">← Settings</a><h1>Folders</h1><p class="muted">The folders Whoto looks in for photos. Your photos are only read, '
-                'never changed or moved.</p>'
+        body = ('<a class="crumb" href="/settings">← Settings</a><h1>Folders</h1><p class="muted">The folders Whoto looks in for photos. Your photos are never moved or deleted, '
+                'and a file only changes when you write a date, place or caption into it.</p>'
                 '<div id="scanjob" class="scanjob" style="display:none"><div class="sjtext"></div><div class="prog"><i></i></div>'
                 '<button class="sjstop" onclick="stopScan()">Stop</button></div>'
                 + addf_html() + S.missing_note(d) +

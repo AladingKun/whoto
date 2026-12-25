@@ -32,6 +32,7 @@ A private, AI-powered photo organiser that runs entirely on your computer. No cl
 | 🌅 | **Search by what's in the photo** | “Beach at sunset”, “birthday cake”. An AI model on your computer looks at the pictures |
 | 📅 | **Photos and Calendar** | Every photo by date, a calendar shaded by how many, and **On this day** |
 | 🖼️ | **Six ways to look** | Squares, whole photos, masonry, a timeline by day, a contact sheet or one large photo at a time, in any size, and a slideshow |
+| ✏️ | **Edit dates, places and captions** | Fix a wrong camera clock for a whole trip at once, date old scans, add places. In Whoto, or written into the files so other apps see it too |
 | 🗺️ | **Places** | A map of where your photos were taken, also without internet |
 | 🤝 | **Photos together** | Photos that two or more people are all in, with their first and latest |
 | 🌳 | **Family** | Set a few relations. Whoto draws the family tree and works out the rest |
@@ -39,7 +40,7 @@ A private, AI-powered photo organiser that runs entirely on your computer. No cl
 | 🛟 | **Names are never lost** | A drive that's away, a moved or renamed folder: names stay, and come back with the photos |
 | 💾 | **Backups and Undo** | A backup every day and before big steps. **Undo** for almost everything |
 | 📤 | **Export** | A folder of photos for each person, or just a list |
-| 🔒 | **Private** | Everything runs on your computer. Your photos are only read, never changed or uploaded |
+| 🔒 | **Private** | Everything runs on your computer. Your photos are never uploaded, moved or deleted, and a file only changes when you ask for it |
 | 🌍 | **Nine languages** | English, 简体中文, 繁體中文, Español, Français, Deutsch, Português, 日本語, 한국어. Light and dark |
 
 | 🎞️ Through the years | 💬 Search | 🌳 Family |
@@ -51,7 +52,7 @@ A private, AI-powered photo organiser that runs entirely on your computer. No cl
 ## 🔒 Private by design
 
 - **Everything runs on your computer.** Your photos, faces and names are never uploaded.
-- **Your photos are only ever read:** never changed, moved or deleted.
+- **Your photos are never moved or deleted.** Whoto only reads them, unless you choose to write a date, place or caption into the files.
 - **What does use the internet:** downloading the AI models and a list of towns, once each, and the map pictures on Places. The map server sees which part of the map you look at,
   not your photos. **Settings → Map: Offline only** turns that off.
 
@@ -393,6 +394,14 @@ Click a section to open it.
 - **Back** takes you to the same photo in a long list. With animations switched off in Windows, Whoto has none either.
 - 🖼️ **How photos are shown:** the button at the top right of every list of photos has **Squares**, **Whole photos** (rows, nothing cut off), **Masonry** (columns), **Timeline** (day by day, with the place), **Contact sheet** (very small, hundreds at once) and **Focus** (one large photo at a time, with date, place and names; arrow keys move). The slider, or **+** and **-**, changes the size. **▶** or **P** starts a slideshow. Whoto remembers your choice.
 - 🕰️ **Go to any date:** the line at the right of a long list has a bar for every month, longer when it has more photos. Drag along it: the month and a few of its photos show beside it, and letting go takes you there. Pull left while dragging to go day by day. **Esc** cancels.
+- ✏️ **Edit when and where a photo was taken, and its caption:** **Edit** in the viewer (**E**) and on a photo's page, or for many at once from the selection bar or by right-clicking.
+  - **When:** a date and time, only a month or year (*About 1998*, for scanned prints), or **Move by …** days, hours and minutes for a camera whose clock was wrong. You see before → after.
+  - **Where:** search for a town, type coordinates, click the map, or take the place of a photo from the same day.
+  - **Caption:** search finds it.
+  - Whoto uses the change everywhere and keeps it when photos are scanned again. **Undo** and **Back to the original** take it back.
+- 💾 **Write into the photo files**, so Google Photos, Lightroom, your phone and other programs see it too: tick the box in the edit window, or use **To do › Changes only Whoto knows**.
+  - It's done with [ExifTool](https://exiftool.org), downloaded once. Only these details change. Whoto compares the picture data before and after and keeps what it needs to make the file exactly what it was: **Back to the original**, then write once more.
+  - JPEG, PNG, TIFF, HEIC and WebP. BMP files can't hold these details.
 - 🔍 **The parts of a search** show as chips under the search box. Click one to change it, or **＋ Filter** to add a person, a place, a date, what's in the photo, or *no one else*. Seasons work too: *Anna in summer 2022*, *every winter* (winter 2022 is December 2022 to February 2023; if most of your photos are from south of the equator, the seasons are turned around).
 - 🔍 When nothing fits, Whoto offers the search without one of its parts, with how many photos that finds; **×** on a part leaves it out.
 - **Calendar:** your photos by date, in four levels (**Calendar › 2018 › September › 2 September**).
@@ -868,7 +877,7 @@ Everything is kept in the Whoto folder (the one holding `Start Whoto.bat`), so m
 | `places/` | The list of towns, for place names, and the offline map |
 | `cache/` | Thumbnails |
 
-Use `--db path\to\other.db` to keep separate libraries. Your photos are never modified, moved or uploaded.
+Use `--db path\to\other.db` to keep separate libraries. Your photos are never moved or uploaded, and only modified when you write details into them.
 The only things Whoto fetches from the internet are the face models and the list of towns (once each), the search model if you turn on searching
 by what's in the photo (once), and the map pictures on Places.
 
@@ -900,6 +909,8 @@ whoto/
 ├── backups.py      backups of the library
 ├── export.py       a folder per person
 ├── places.py       where photos were taken
+├── metadata.py     dates, places and captions you change, and writing them into the files
+├── exiftool.py     getting and running ExifTool
 ├── stats.py        library statistics
 ├── evaluate.py     testing how well grouping works, on confirmed faces
 ├── strangers.py    which unnamed groups are likely strangers
@@ -914,6 +925,7 @@ whoto/
     ├── photos.py   Photos, a photo's page, thumbnails and face pictures
     ├── browse.py   Photos together, Calendar, Places, search
     ├── find.py     the Search page
+    ├── meta.py     changing dates, places and captions
     ├── gallery.py  how a list of photos is shown: squares, whole, masonry, timeline, contact sheet, focus
     ├── family.py   Family tree and relations
     ├── life.py     someone through the years
@@ -984,7 +996,7 @@ From this source folder Whoto stays in the browser (`Start Whoto.bat`). For the 
 What's different in the installed app (`whoto/desktop.py`):
 
 - **Data** is in `%LOCALAPPDATA%\Whoto`, not in the program's folder, so updating keeps it. What goes wrong is written to `whoto.log` there.
-- **Uninstalling** removes the program and what can be downloaded or made again (models, NVIDIA's files, thumbnails). It asks before deleting the library
+- **Uninstalling** removes the program and what can be downloaded or made again (models, NVIDIA's files, ExifTool, thumbnails). It asks before deleting the library
   (names, faces, backups), and keeps it unless you say yes. Photos are never touched.
 - **Its own window,** like any other app, instead of the browser: the same pages, shown with Microsoft's WebView2 (part of Windows 11 and of nearly every Windows 10).
   **←**, Alt+← and F5 work as in a browser, and links to other sites open in the browser. Closing the window quits Whoto; during a scan it asks first.
@@ -1008,6 +1020,7 @@ What's different in the installed app (`whoto/desktop.py`):
 - **Search model:** [SigLIP 2](https://huggingface.co/google/siglip2-base-patch16-224) by Google (Apache 2.0), in the ONNX version by the
   [ONNX Community](https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX), downloaded if you turn on searching by what's in the photo.
 - **Place names:** [GeoNames](https://www.geonames.org) (CC BY 4.0).
+- **Writing into photo files:** [ExifTool](https://exiftool.org) by Phil Harvey (Artistic License or GPL), downloaded when you first write into a file.
 - **Maps:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, drawn with [Leaflet](https://leafletjs.com).
 
 ---

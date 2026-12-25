@@ -60,6 +60,15 @@ CREATE TABLE IF NOT EXISTS not_copies(     -- user said these two photos aren't 
   b INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE, PRIMARY KEY(a, b));
 CREATE TABLE IF NOT EXISTS photo_gps(       -- where the photo was taken (lat NULL: it has no location)
   photo_id INTEGER PRIMARY KEY REFERENCES photos(id) ON DELETE CASCADE, lat REAL, lon REAL, place TEXT);
+CREATE TABLE IF NOT EXISTS photo_edits(     -- dates, places and captions you changed (metadata.py)
+  photo_id INTEGER PRIMARY KEY REFERENCES photos(id) ON DELETE CASCADE,
+  taken TEXT, prec TEXT DEFAULT '',         -- NULL: not changed; prec 'month' or 'year': only that much is known
+  place_set INTEGER DEFAULT 0, lat REAL, lon REAL, place TEXT,  -- 1: this place, 2: taken away
+  caption TEXT,
+  orig_taken TEXT, orig_lat REAL, orig_lon REAL, orig_place TEXT,  -- what the file said
+  written TEXT, time TEXT);                 -- written: what of this is in the file by now (JSON)
+CREATE TABLE IF NOT EXISTS file_originals(  -- how to put a file Whoto wrote to back as it was
+  path TEXT PRIMARY KEY, sha TEXT, sha_new TEXT, delta BLOB);
 CREATE INDEX IF NOT EXISTS photos_taken ON photos(taken);
 CREATE INDEX IF NOT EXISTS photo_gps_lat ON photo_gps(lat) WHERE lat IS NOT NULL;
 CREATE TABLE IF NOT EXISTS relations(      -- family: a is the parent / grandparent / aunt or uncle of b;

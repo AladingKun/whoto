@@ -32,6 +32,7 @@ Um organizador de fotos privado com IA que roda inteiramente no seu computador. 
 | 🌅 | **Pesquisar pelo que há na foto** | “Praia ao pôr do sol”, “bolo de aniversário”. Um modelo de IA no seu computador olha as fotos |
 | 📅 | **Fotos e Calendário** | Todas as fotos por data, um calendário mais escuro onde há mais, e **Neste dia** |
 | 🖼️ | **Seis formas de ver** | Quadrados, fotos inteiras, mosaico, linha do tempo por dia, folha de contatos ou uma foto grande por vez, em qualquer tamanho, e uma apresentação |
+| ✏️ | **Editar datas, lugares e legendas** | Corrija o relógio da câmera de uma viagem inteira de uma vez, date fotos escaneadas, adicione lugares. No Whoto, ou nos arquivos para outros apps verem também |
 | 🗺️ | **Lugares** | Um mapa de onde suas fotos foram tiradas, também sem internet |
 | 🤝 | **Fotos juntos** | Fotos em que duas ou mais pessoas aparecem, com a primeira e a mais recente |
 | 🌳 | **Família** | Defina algumas relações e o Whoto desenha a árvore e descobre o resto |
@@ -39,7 +40,7 @@ Um organizador de fotos privado com IA que roda inteiramente no seu computador. 
 | 🛟 | **Os nomes não se perdem** | Disco desconectado, pasta movida ou renomeada: os nomes ficam e voltam com as fotos |
 | 💾 | **Backups e Desfazer** | Um backup por dia e antes de passos grandes. **Desfazer** para quase tudo |
 | 📤 | **Exportar** | Uma pasta de fotos por pessoa, ou só uma lista |
-| 🔒 | **Privado** | Tudo roda no seu computador. As fotos só são lidas, nunca alteradas nem enviadas |
+| 🔒 | **Privado** | Tudo roda no seu computador. As fotos nunca são enviadas, movidas nem apagadas, e um arquivo só muda se você pedir |
 | 🌍 | **Nove idiomas** | English, 简体中文, 繁體中文, Español, Français, Deutsch, Português, 日本語, 한국어. Claro e escuro |
 
 | 🎞️ Ao longo dos anos | 💬 Pesquisa | 🌳 Família |
@@ -51,7 +52,7 @@ Um organizador de fotos privado com IA que roda inteiramente no seu computador. 
 ## 🔒 Privado desde o projeto
 
 - **Tudo roda no seu computador.** Suas fotos, rostos e nomes nunca são enviados.
-- **Suas fotos só são lidas:** nunca alteradas, movidas nem apagadas.
+- **Suas fotos nunca são movidas nem apagadas.** O Whoto só as lê, a menos que você escolha gravar uma data, um lugar ou uma legenda nos arquivos.
 - **O que usa a internet:** baixar os modelos de IA e uma lista de cidades, uma vez cada, e as imagens do mapa em Lugares. O servidor do mapa vê a parte do mapa que você olha, não suas fotos. **Configurações → Mapa: Só offline** desliga isso.
 
 ## 📖 Conteúdo
@@ -389,6 +390,14 @@ Clique numa seção para abri-la.
 - **Voltar** leva à mesma foto em uma lista longa. Se as animações estiverem desligadas no Windows, o Whoto também não tem.
 - 🖼️ **Como as fotos são mostradas:** o botão no canto superior direito de cada lista de fotos oferece **Quadrados**, **Fotos inteiras** (linhas, sem cortes), **Mosaico** (colunas), **Linha do tempo** (dia a dia, com o lugar), **Folha de contatos** (bem pequenas, centenas de uma vez) e **Foco** (uma foto grande por vez, com data, lugar e nomes; avance com as setas). O controle deslizante, ou **+** e **-**, muda o tamanho. **▶** ou **P** inicia uma apresentação. O Whoto lembra sua escolha.
 - 🕰️ **Ir para qualquer data:** a linha à direita de uma lista longa tem uma barra por mês, maior quando há mais fotos. Ao arrastar, o mês e algumas fotos aparecem ao lado; ao soltar, você vai até lá. Puxe para a esquerda ao arrastar para ir dia a dia. **Esc** cancela.
+- ✏️ **Editar quando e onde uma foto foi tirada, e a legenda:** **Editar** no visualizador (**E**) e na página de uma foto, ou para muitas de uma vez pela barra de seleção ou com o botão direito.
+  - **Quando:** data e hora, só mês ou ano (*Por volta de 1998*, para fotos escaneadas), ou **Mover …** dias, horas e minutos se o relógio da câmera estava errado. Você vê antes → depois.
+  - **Onde:** busque uma cidade, digite coordenadas, clique no mapa ou use o lugar de uma foto do mesmo dia.
+  - **Legenda:** a pesquisa encontra.
+  - O Whoto usa a mudança em todo lugar e a mantém ao escanear de novo. **Desfazer** e **Voltar ao original** a retiram.
+- 💾 **Gravar nos arquivos das fotos**, para Google Fotos, Lightroom, o celular e outros programas verem também: marque a caixa ao editar, ou use **A fazer › Mudanças que só o Whoto conhece**.
+  - Quem faz isso é o [ExifTool](https://exiftool.org), baixado uma vez. Só estes dados mudam. O Whoto compara a imagem antes e depois e guarda o necessário para deixar o arquivo exatamente como era: **Voltar ao original** e gravar mais uma vez.
+  - JPEG, PNG, TIFF, HEIC e WebP. Arquivos BMP não podem guardar estes dados.
 - 🔍 **As partes de uma pesquisa** aparecem como etiquetas abaixo da caixa de pesquisa. Clique em uma para alterá-la, ou em **＋ Filtro** para adicionar uma pessoa, um lugar, uma data, o que a foto mostra ou *mais ninguém*. As estações também funcionam: *Anna no verão 2022*, *no inverno* (o inverno de 2022 vai de dezembro de 2022 a fevereiro de 2023; se a maioria das suas fotos for do sul do equador, as estações se invertem).
 - 🔍 Quando nada combina, o Whoto sugere a pesquisa sem uma das partes e diz quantas fotos isso encontra; **×** em uma parte a retira.
 - **Calendário:** suas fotos por data, em quatro níveis (**Calendário › 2018 › setembro › 2 de setembro**).
@@ -673,7 +682,7 @@ Tudo fica na pasta do Whoto (a que tem o `Start Whoto.bat`), então mover ou faz
 | `places/` | A lista de cidades, para os nomes de lugares, e o mapa offline |
 | `cache/` | Miniaturas |
 
-Use `--db path\to\other.db` para manter bibliotecas separadas. Suas fotos nunca são alteradas, movidas ou enviadas para a internet.
+Use `--db path\to\other.db` para manter bibliotecas separadas. Suas fotos nunca são movidas ou enviadas para a internet, e só são alteradas quando você grava dados nelas.
 As únicas coisas que o Whoto busca na internet são os modelos de rosto e a lista de cidades (uma vez cada), e as imagens do mapa em Lugares.
 Se você ativar a pesquisa pelo que há na foto, o modelo dela também é baixado uma vez.
 

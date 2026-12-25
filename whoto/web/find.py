@@ -361,6 +361,12 @@ def register(app, S):
             n = memo("nlocated", lambda: d.execute("SELECT COUNT(*) FROM photo_gps WHERE lat IS NOT NULL").fetchone()[0])
             note += f'<p class="muted">Only photos with a location can be found by place: {n:,} of {len(photo_order(d)["ids"]):,}.</p>'
         pg, per = pg_arg(), per_arg("photos")
+        # captions you wrote come before what Whoto sees in the photos
+        caps = []
+        if q.text:
+            like = "%" + re.sub(r"([%_!])", r"!\1", q.text) + "%"
+            found_ = {r[0] for r in d.execute("SELECT photo_id FROM photo_edits WHERE caption LIKE ? ESCAPE '!'", (like,))}
+            caps = [i for i in (hits if len(q.found) > 1 else photo_order(d)["ids"].tolist()) if i in found_]
         if q.text and ready:
             others = len(q.found) > 1
             try:
@@ -369,6 +375,9 @@ def register(app, S):
                 return page("Search", head + f'<p class="lookerr">{escape(str(e))}</p>', "search")
             if LOOK["state"] == "running":
                 note += look_box(d)
+            if caps:
+                own = set(caps)
+                best = [(i, 1.0) for i in caps] + [b for b in best if b[0] not in own]
             taken = photo_order(d)["taken"]
             if not best:
                 return page("Search", head + note + nothing(), "search")
@@ -377,7 +386,9 @@ def register(app, S):
         if q.text:
             note += ('<div class="lookoff"><p>This part isn’t a name, place or date in your library: '
                      f'<b class="notr">{escape(q.text)}</b></p><p class="muted">To find it by what the photos show, turn that on:</p>{look_box(d)}</div>')
-            if len(q.found) == 1:  # nothing else to look for
+            if caps:  # the caption says it
+                hits, note = caps, note + '<p class="muted">Found in captions:</p>'
+            elif len(q.found) == 1:  # nothing else to look for
                 return page("Search", head + note, "search")
         taken = photo_order(d)["taken"]
         phs, old = by_time([{"id": i, "taken": taken.get(i)} for i in hits])

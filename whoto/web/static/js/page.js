@@ -21,6 +21,7 @@ async function refresh(msg,o={}){const my=++REFRESH,main=document.querySelector(
  try{const r=await fetch(location.href,{cache:'no-store'});if(r.status===404&&PID_){if(msg)try{sessionStorage.setItem('toast',msg)}catch(e){}return goAway('/')}
   if(!r.ok||r.redirected)return full();doc=new DOMParser().parseFromString(await r.text(),'text/html')}catch(e){return full()}
  if(my!==REFRESH)return;const nm=doc.querySelector('main');if(!nm)return full();
+ const small=m=>[...m.querySelectorAll('script')].map(s=>s.textContent).filter(t=>t.includes('miniMap')).join();if(small(main)!==small(nm))return full();  // the photo is somewhere else now
  const came=[],swap=()=>{const hh=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hh'))||0;
   let at=null,top=0;if(!o.top){at=o.hold?document.querySelector(o.hold):[...main.querySelectorAll('[id^="k-"]')].find(e=>{const r=e.getBoundingClientRect();return r.bottom>hh&&!e.classList.contains('okd')&&nm.querySelector('#'+e.id)});
    if(at)top=at.getBoundingClientRect().top}

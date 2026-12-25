@@ -7,8 +7,8 @@ function psMark(){if(!PSEL.size&&!document.querySelector('.psd'))return;pcells()
 function ptick(a){if(!a.querySelector(':scope>.tick')){const t=document.createElement('i');t.className='tick';t.title='Select';a.appendChild(t)}}
 function psShow(){document.body.classList.toggle('psel',PSEL.size>0);psMark();try{if(PSEL.size)sessionStorage.setItem(PSKEY(),JSON.stringify([...PSEL].slice(0,20000)));else sessionStorage.removeItem(PSKEY())}catch(e){}
  let b=document.getElementById('psbar');if(!b){if(!PSEL.size)return;b=document.createElement('div');b.id='psbar';b.setAttribute('role','toolbar');
-  b.innerHTML='<b class="psn"></b><button class="psc">Copy to a folder…</button><button class="psr">Show in folder</button><button class="psa">Select all shown</button><button class="x" title="Clear (Esc)">×</button>';document.body.appendChild(b);
-  b.querySelector('.psc').onclick=()=>psCopy([...PSEL]);b.querySelector('.psr').onclick=()=>apiq('/api/photo/'+[...PSEL][0]+'/reveal',{});
+  b.innerHTML='<b class="psn"></b><button class="psc">Copy to a folder…</button><button class="pse">Edit…</button><button class="psr">Show in folder</button><button class="psa">Select all shown</button><button class="x" title="Clear (Esc)">×</button>';document.body.appendChild(b);
+  b.querySelector('.psc').onclick=()=>psCopy([...PSEL]);b.querySelector('.pse').onclick=()=>metaEdit([...PSEL]);b.querySelector('.psr').onclick=()=>apiq('/api/photo/'+[...PSEL][0]+'/reveal',{});
   b.querySelector('.psa').onclick=()=>{pcells().forEach(a=>PSEL.add(a.dataset.view));psShow()};b.querySelector('.x').onclick=psClear}
  b.classList.toggle('on',PSEL.size>0);if(PSEL.size)b.querySelector('.psn').textContent=PSEL.size.toLocaleString()+' selected';b.querySelector('.psr').hidden=PSEL.size!==1}
 function psClear(){PSEL.clear();PLAST=null;psShow()}
@@ -24,9 +24,9 @@ addEventListener('DOMContentLoaded',()=>{if(!document.querySelector('.photos'))r
 // right-click a photo
 document.addEventListener('contextmenu',e=>{const a=e.target.closest(PCELL);if(!a)return;e.preventDefault();fmenuClose();
  const id=a.dataset.view,many=PSEL.size>1&&PSEL.has(id),day=((a.title||'').match(/^\d{4}-\d\d-\d\d/)||[])[0];
- const it=many?[['Copy '+PSEL.size.toLocaleString()+' photos to a folder…',()=>psCopy([...PSEL])],['Clear the selection',psClear]]:
+ const it=many?[['Copy '+PSEL.size.toLocaleString()+' photos to a folder…',()=>psCopy([...PSEL])],['Edit date, place or caption…',()=>metaEdit([...PSEL])],['Clear the selection',psClear]]:
   [['Open',()=>vopen([...document.querySelectorAll('[data-view]')].indexOf(a))],[PSEL.has(id)?'Unselect':'Select',()=>psTog(a)],0,
-   ['Show in folder',()=>apiq('/api/photo/'+id+'/reveal',{})],['Copy to a folder…',()=>psCopy([id])],0,
+   ['Show in folder',()=>apiq('/api/photo/'+id+'/reveal',{})],['Copy to a folder…',()=>psCopy([id])],['Edit date, place or caption…',()=>metaEdit([id])],0,
    ...(day?[['Photos from this day',()=>{location.href='/calendar?d='+day}]]:[]),['Details',()=>{location.href='/photo/'+id}]];
  const m=document.createElement('div');m.id='fmenu';m.className='fmenu pm';m.setAttribute('role','menu');
  it.forEach(x=>{const d=document.createElement('div');if(!x)d.className='fmsep';else{d.className='fmi';d.textContent=x[0];d.setAttribute('role','menuitem');d.onclick=()=>{fmenuClose();x[1]()}}m.appendChild(d)});

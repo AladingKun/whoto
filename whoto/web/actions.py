@@ -5,6 +5,7 @@ import json
 
 from ..backups import backup_if_old
 from ..common import SIDE_TURN
+from .. import metadata
 from ..db import (
     _face_key, bump_faces_version, face_data, face_data_dropped, FACES_COLS, FACES_COLS_ALL, open_db, person_by_name,
 )
@@ -60,6 +61,7 @@ def register(app, S):
         d.executemany("UPDATE faces SET person_id=?, pinned=?, not_person=?, auto=? WHERE id=?",
                       [(p, pin, notp, au, fid) for fid, p, pin, notp, au in s["faces"]])
         d.executemany("UPDATE faces SET ignored=? WHERE id=?", [(v, fid) for fid, v in s.get("ignored", [])])
+        metadata.undo(d, s.get("meta", []))  # dates, places and captions
         d.executemany("UPDATE faces SET not_person=NULL WHERE not_person=?", [(p,) for p in created])
         d.executemany("DELETE FROM persons WHERE id=?", [(p,) for p in created])
         both = list(touched) + created

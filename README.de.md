@@ -32,6 +32,7 @@ Ein privater Foto-Organizer mit KI, der komplett auf deinem Computer läuft. Kei
 | 🌅 | **Suchen nach dem Bildinhalt** | „Strand bei Sonnenuntergang“, „Geburtstagstorte“. Ein KI-Modell auf deinem Computer sieht sich die Fotos an |
 | 📅 | **Fotos und Kalender** | Alle Fotos nach Datum, ein Kalender, der bei mehr Fotos dunkler wird, und **An diesem Tag** |
 | 🖼️ | **Sechs Ansichten** | Quadrate, ganze Fotos, Mauerwerk, eine Zeitleiste nach Tagen, ein Kontaktabzug oder ein großes Foto nach dem anderen, in jeder Größe, dazu eine Diashow |
+| ✏️ | **Datum, Ort und Beschreibung bearbeiten** | Eine falsche Kamerauhr für eine ganze Reise korrigieren, alte Scans datieren, Orte ergänzen. In Whoto oder in den Dateien, damit andere Apps es auch sehen |
 | 🗺️ | **Orte** | Eine Karte, wo deine Fotos entstanden sind, auch ohne Internet |
 | 🤝 | **Gemeinsame Fotos** | Fotos, auf denen zwei oder mehr Personen alle sind, mit dem ersten und dem neuesten |
 | 🌳 | **Familie** | Gib ein paar Beziehungen an: Whoto zeichnet den Stammbaum und ergänzt den Rest |
@@ -39,7 +40,7 @@ Ein privater Foto-Organizer mit KI, der komplett auf deinem Computer läuft. Kei
 | 🛟 | **Namen gehen nicht verloren** | Laufwerk nicht verbunden, Ordner verschoben oder umbenannt: Namen bleiben und kommen mit den Fotos zurück |
 | 💾 | **Sicherungen und Rückgängig** | Jeden Tag und vor großen Schritten eine Sicherung. **Rückgängig** für fast alles |
 | 📤 | **Exportieren** | Ein Fotoordner pro Person, oder nur eine Liste |
-| 🔒 | **Privat** | Alles läuft auf deinem Computer. Fotos werden nur gelesen, nie geändert oder hochgeladen |
+| 🔒 | **Privat** | Alles läuft auf deinem Computer. Fotos werden nie hochgeladen, verschoben oder gelöscht, und eine Datei ändert sich nur, wenn du es willst |
 | 🌍 | **Neun Sprachen** | English, 简体中文, 繁體中文, Español, Français, Deutsch, Português, 日本語, 한국어. Hell und dunkel |
 
 | 🎞️ Über die Jahre | 💬 Suche | 🌳 Familie |
@@ -51,7 +52,7 @@ Ein privater Foto-Organizer mit KI, der komplett auf deinem Computer läuft. Kei
 ## 🔒 Privat von Grund auf
 
 - **Alles läuft auf deinem Computer.** Fotos, Gesichter und Namen werden nie hochgeladen.
-- **Deine Fotos werden nur gelesen:** nie geändert, verschoben oder gelöscht.
+- **Deine Fotos werden nie verschoben oder gelöscht.** Whoto liest sie nur, außer du schreibst Datum, Ort oder Beschreibung in die Dateien.
 - **Was das Internet nutzt:** das Herunterladen der KI-Modelle und einer Ortsliste, je einmal, und die Kartenbilder unter Orte. Der Kartenserver sieht, welchen Teil der Karte du ansiehst, nicht deine Fotos. **Einstellungen → Karte: Nur offline** schaltet das ab.
 
 ## 📖 Inhalt
@@ -389,6 +390,14 @@ Klicke auf einen Abschnitt, um ihn zu öffnen.
 - **Zurück** führt zum selben Foto in einer langen Liste. Sind in Windows die Animationen aus, hat auch Whoto keine.
 - 🖼️ **Wie Fotos gezeigt werden:** Der Knopf oben rechts an jeder Fotoliste bietet **Quadrate**, **Ganze Fotos** (Reihen, nichts abgeschnitten), **Mauerwerk** (Spalten), **Zeitleiste** (Tag für Tag, mit dem Ort), **Kontaktabzug** (sehr klein, Hunderte auf einmal) und **Fokus** (ein großes Foto nach dem anderen, mit Datum, Ort und Namen; weiter mit den Pfeiltasten). Der Regler oder **+** und **-** ändern die Größe. **▶** oder **P** startet eine Diashow. Whoto merkt sich deine Wahl.
 - 🕰️ **Zu jedem Datum:** Die Leiste rechts an einer langen Liste hat für jeden Monat einen Balken, länger bei mehr Fotos. Beim Ziehen erscheinen daneben der Monat und ein paar seiner Fotos; Loslassen bringt dich hin. Nach links ziehen geht Tag für Tag. **Esc** bricht ab.
+- ✏️ **Bearbeiten, wann und wo ein Foto entstand, und seine Beschreibung:** **Bearbeiten** in der Ansicht (**E**) und auf der Seite eines Fotos, oder für viele auf einmal über die Auswahlleiste oder mit Rechtsklick.
+  - **Wann:** Datum und Uhrzeit, nur Monat oder Jahr (*Etwa 1998*, für eingescannte Abzüge) oder **Verschieben um …** Tage, Stunden und Minuten bei falsch gestellter Kamerauhr. Du siehst vorher → nachher.
+  - **Wo:** Ort suchen, Koordinaten eingeben, auf die Karte klicken oder den Ort eines Fotos vom selben Tag übernehmen.
+  - **Beschreibung:** Die Suche findet sie.
+  - Whoto verwendet die Änderung überall und behält sie beim erneuten Scannen. **Rückgängig** und **Zurück zum Original** nehmen sie zurück.
+- 💾 **In die Fotodateien schreiben**, damit Google Fotos, Lightroom, dein Handy und andere Programme es auch sehen: Häkchen im Bearbeiten-Fenster, oder **Zu tun › Änderungen, die nur Whoto kennt**.
+  - Das macht [ExifTool](https://exiftool.org), einmal heruntergeladen. Nur diese Angaben ändern sich. Whoto vergleicht die Bilddaten vorher und nachher und bewahrt auf, was die Datei wieder genau zu dem macht, was sie war: **Zurück zum Original**, dann noch einmal schreiben.
+  - JPEG, PNG, TIFF, HEIC und WebP. BMP-Dateien können diese Angaben nicht speichern.
 - 🔍 **Die Teile einer Suche** stehen als Felder unter dem Suchfeld. Ein Klick darauf ändert sie, **＋ Filter** fügt eine Person, einen Ort, ein Datum, den Bildinhalt oder *niemand sonst* hinzu. Auch Jahreszeiten gehen: *Anna im Sommer 2022*, *im Winter* (Winter 2022 ist Dezember 2022 bis Februar 2023; stammen die meisten Fotos von südlich des Äquators, sind die Jahreszeiten umgekehrt).
 - 🔍 Passt nichts, schlägt Whoto die Suche ohne einen ihrer Teile vor und sagt, wie viele Fotos das findet; **×** an einem Teil lässt ihn weg.
 - **Kalender:** deine Fotos nach Datum, in vier Ebenen (**Kalender › 2018 › September › 2. September**).
@@ -673,7 +682,7 @@ Alles liegt im Whoto-Ordner (dem mit `Start Whoto.bat`), wer den Ordner verschie
 | `places/` | Die Liste der Orte, für Ortsnamen, und die Offline-Karte |
 | `cache/` | Vorschaubilder |
 
-Mit `--db path\to\other.db` kannst du getrennte Sammlungen führen. Deine Fotos werden nie geändert, verschoben oder hochgeladen.
+Mit `--db path\to\other.db` kannst du getrennte Sammlungen führen. Deine Fotos werden nie verschoben oder hochgeladen und nur geändert, wenn du Angaben hineinschreibst.
 Aus dem Internet holt Whoto nur die Gesichtsmodelle und die Liste der Orte (je einmal) sowie die Kartenbilder unter Orte.
 Wenn du die Suche nach dem Bildinhalt einschaltest, wird auch ihr Modell einmal geladen.
 

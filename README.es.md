@@ -32,6 +32,7 @@ Un organizador de fotos privado con IA que funciona por completo en tu ordenador
 | 🌅 | **Buscar por lo que hay en la foto** | «Playa al atardecer», «tarta de cumpleaños». Un modelo de IA en tu ordenador mira las fotos |
 | 📅 | **Fotos y Calendario** | Todas las fotos por fecha, un calendario más oscuro donde hay más, y **Tal día como hoy** |
 | 🖼️ | **Seis formas de ver** | Cuadrados, fotos enteras, mosaico, una cronología por días, una hoja de contactos o una foto grande cada vez, en cualquier tamaño, y una presentación |
+| ✏️ | **Editar fechas, lugares y descripciones** | Corrige el reloj de la cámara de todo un viaje a la vez, pon fecha a fotos escaneadas, añade lugares. En Whoto, o en los archivos para que otras apps también lo vean |
 | 🗺️ | **Lugares** | Un mapa de dónde hiciste tus fotos, también sin internet |
 | 🤝 | **Fotos juntos** | Fotos en las que salen dos o más personas a la vez, con la primera y la última |
 | 🌳 | **Familia** | Indica unas relaciones y Whoto dibuja el árbol familiar y deduce el resto |
@@ -39,7 +40,7 @@ Un organizador de fotos privado con IA que funciona por completo en tu ordenador
 | 🛟 | **Los nombres no se pierden** | Un disco sin conectar, una carpeta movida o renombrada: los nombres se quedan y vuelven con las fotos |
 | 💾 | **Copias de seguridad y Deshacer** | Una copia al día y antes de los pasos grandes. **Deshacer** para casi todo |
 | 📤 | **Exportar** | Una carpeta de fotos por persona, o solo una lista |
-| 🔒 | **Privado** | Todo funciona en tu ordenador. Tus fotos solo se leen: nunca se cambian ni se suben |
+| 🔒 | **Privado** | Todo funciona en tu ordenador. Tus fotos nunca se suben, se mueven ni se borran, y un archivo solo cambia si tú lo pides |
 | 🌍 | **Nueve idiomas** | English, 简体中文, 繁體中文, Español, Français, Deutsch, Português, 日本語, 한국어. Claro y oscuro |
 
 | 🎞️ A lo largo de los años | 💬 Búsqueda | 🌳 Familia |
@@ -51,7 +52,7 @@ Un organizador de fotos privado con IA que funciona por completo en tu ordenador
 ## 🔒 Privado por diseño
 
 - **Todo funciona en tu ordenador.** Tus fotos, caras y nombres nunca se suben.
-- **Tus fotos solo se leen:** nunca se cambian, se mueven ni se borran.
+- **Tus fotos nunca se mueven ni se borran.** Whoto solo las lee, salvo que elijas escribir una fecha, un lugar o una descripción en los archivos.
 - **Lo que sí usa internet:** descargar los modelos de IA y una lista de ciudades, una vez cada uno, y las imágenes del mapa en Lugares. El servidor del mapa ve qué parte del mapa miras, no tus fotos. **Ajustes → Mapa: Solo sin conexión** lo desactiva.
 
 ## 📖 Contenido
@@ -389,6 +390,14 @@ Haz clic en una sección para abrirla.
 - **Atrás** te devuelve a la misma foto en una lista larga. Si en Windows desactivas las animaciones, Whoto tampoco las tiene.
 - 🖼️ **Cómo se muestran las fotos:** el botón de arriba a la derecha de cada lista de fotos ofrece **Cuadrados**, **Fotos enteras** (filas, sin recortar), **Mosaico** (columnas), **Cronología** (día a día, con el lugar), **Hoja de contactos** (muy pequeñas, cientos a la vez) y **Enfoque** (una foto grande cada vez, con fecha, lugar y nombres; se avanza con las flechas). El control deslizante, o **+** y **-**, cambia el tamaño. **▶** o **P** inicia una presentación. Whoto recuerda tu elección.
 - 🕰️ **Ir a cualquier fecha:** la línea a la derecha de una lista larga tiene una barra por mes, más larga cuantas más fotos. Al arrastrar se ven al lado el mes y algunas de sus fotos; al soltar, vas allí. Tira a la izquierda mientras arrastras para ir día a día. **Esc** cancela.
+- ✏️ **Editar cuándo y dónde se hizo una foto, y su descripción:** **Editar** en el visor (**E**) y en la página de una foto, o para muchas a la vez desde la barra de selección o con clic derecho.
+  - **Cuándo:** fecha y hora, solo mes o año (*Hacia 1998*, para copias escaneadas), o **Mover …** días, horas y minutos si el reloj de la cámara iba mal. Ves antes → después.
+  - **Dónde:** busca una ciudad, escribe coordenadas, haz clic en el mapa o toma el lugar de una foto del mismo día.
+  - **Descripción:** la búsqueda la encuentra.
+  - Whoto usa el cambio en todas partes y lo conserva al volver a escanear. **Deshacer** y **Volver al original** lo quitan.
+- 💾 **Escribir en los archivos**, para que Google Fotos, Lightroom, tu móvil y otros programas también lo vean: marca la casilla al editar, o usa **Pendientes › Cambios que solo conoce Whoto**.
+  - Lo hace [ExifTool](https://exiftool.org), que se descarga una vez. Solo cambian estos datos. Whoto compara la imagen antes y después y guarda lo necesario para dejar el archivo exactamente como era: **Volver al original** y escribir otra vez.
+  - JPEG, PNG, TIFF, HEIC y WebP. Los archivos BMP no pueden guardar estos datos.
 - 🔍 **Las partes de una búsqueda** aparecen como etiquetas bajo el cuadro de búsqueda. Haz clic en una para cambiarla, o en **＋ Filtro** para añadir una persona, un lugar, una fecha, lo que muestra la foto o *nadie más*. También entiende las estaciones: *Anna en verano 2022*, *en invierno* (el invierno de 2022 va de diciembre de 2022 a febrero de 2023; si la mayoría de tus fotos son del sur del ecuador, las estaciones se invierten).
 - 🔍 Si nada coincide, Whoto propone la búsqueda sin una de sus partes y dice cuántas fotos encuentra; **×** en una parte la quita.
 - **Calendario:** tus fotos por fecha, en cuatro niveles (**Calendario › 2018 › septiembre › 2 de septiembre**).
@@ -673,7 +682,7 @@ Todo se guarda en la carpeta de Whoto (la que contiene `Start Whoto.bat`), así 
 | `places/` | La lista de ciudades, para los nombres de lugares, y el mapa sin conexión |
 | `cache/` | Miniaturas |
 
-Usa `--db path\to\other.db` para tener bibliotecas separadas. Tus fotos nunca se modifican, se mueven ni se suben a internet.
+Usa `--db path\to\other.db` para tener bibliotecas separadas. Tus fotos nunca se mueven ni se suben a internet, y solo se modifican cuando escribes datos en ellas.
 Lo único que Whoto descarga de internet son los modelos de caras y la lista de ciudades (una vez cada uno), y las imágenes del mapa en Lugares.
 Si activas la búsqueda por lo que hay en la foto, también descarga una vez su modelo.
 

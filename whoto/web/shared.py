@@ -32,7 +32,7 @@ _STATIC = Path(__file__).resolve().parent / "static"
 I18N_JS, CSS = ((_STATIC / f).read_text(encoding="utf-8") for f in ("i18n.js", "whoto.css"))
 # the pages' script, put together from its parts. Page.js comes first (what the others use); photo-select.js must hear a click
 # before viewer.js, and face-menu.js closes an open menu before photo-select.js opens one
-JS_PARTS = ("idiomorph.min", "page", "motion", "people-cards", "page-parts", "family", "gallery", "scroll", "rail", "faces", "names", "face-menu", "photo-select", "same-person",
+JS_PARTS = ("idiomorph.min", "page", "motion", "people-cards", "page-parts", "family", "gallery", "scroll", "rail", "meta", "faces", "names", "face-menu", "photo-select", "same-person",
             "viewer", "pictures", "todo", "add-face", "folders", "strangers", "photo-page", "zoom", "chips", "places", "copies", "export", "progress")
 JS = "\n".join((_STATIC / "js" / f"{f}.js").read_text(encoding="utf-8") for f in JS_PARTS)
 
@@ -125,7 +125,7 @@ def build(app, db_path, models_dir):
                 ("places", "/places", "Places", "map"), ("peoplemap", "/peoplemap", "Family", "network"), ("todo", "/todo", "To do", "todo"),
                 ("settings", "/settings", "Settings", "sliders")]
         nav = {"hidden": "people", "folders": "settings"}.get(nav, nav)  # where they live now
-        if nav in ("suggest", "unsorted", "strangers", "copies"):  # the To do jobs: show where you came from
+        if nav in ("suggest", "unsorted", "strangers", "copies", "edits"):  # the To do jobs: show where you came from
             nav = "todo"
             body = '<a class="crumb" href="/todo">← To do</a>' + body
         navh = "".join(f'<a href="{u}" class="{"on" if nav == k else ""}">{ic(i, 20)}<span>{t}</span></a>' for k, u, t, i in tabs)
@@ -617,7 +617,7 @@ def build(app, db_path, models_dir):
         lr = d.execute("SELECT v FROM meta WHERE k='last_regroup'").fetchone()
         last = json.loads(lr[0])["time"] if lr else None
 
-        TICON = {"copies": "copy", "q": "merge", "check": "scan", "name": "pen", "strangers": "userx", "unsorted": "inbox", "update": "refresh"}
+        TICON = {"copies": "copy", "q": "merge", "check": "scan", "name": "pen", "strangers": "userx", "unsorted": "inbox", "update": "refresh", "edits": "pen"}
 
         def task(key, num, title, text, btn, href=None, onclick=None, done_text="Nothing to do here"):
             n = "…" if num is None else f"{num:,}"
@@ -642,6 +642,9 @@ def build(app, db_path, models_dir):
                  "Clear faces not in any group, in photos where people you named are: often relatives and friends. "
                  "Assign the ones you care about; delete the rest.", "Sort them", "/unsorted",
                  done_text="Nothing worth a look left"),
+            task("edits", len(S.edits_waiting(d)), 'Changes only Whoto knows <span class="tag opt">optional</span>',
+                 "Dates, places and captions you changed that aren’t in the photo files yet. Write them there so other programs see them too.", "Look at them", "/edits",
+                 done_text="Nothing waiting"),
             task("update", changes, "Update groups",
                  (f"{changes:,} change{'s' if changes != 1 else ''} since the last update"
                   + (f" ({escape(last)})" if last else "") + ". Sorts every face that isn't confirmed again, using "

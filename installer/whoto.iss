@@ -73,6 +73,7 @@ begin
   if not DirExists(Data) then
     exit;
   DelTree(Data + '\nvidia', True, True, True);
+  DelTree(Data + '\exiftool', True, True, True);
   DelTree(Data + '\models', True, True, True);
   DelTree(Data + '\places', True, True, True);
   DelTree(Data + '\cache', True, True, True);

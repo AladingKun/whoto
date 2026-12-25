@@ -9,6 +9,7 @@ from contextlib import closing
 
 import numpy as np
 
+from .. import metadata
 from ..copies import copy_sets
 from ..db import open_db, person_by_name
 from ..images import open_rgb
@@ -70,7 +71,8 @@ def register(app, S):
                f'<button onclick="findFaces({phid},this)" title="Look at this photo again, more closely, for faces the scan missed '
                f'(small or far away). Faces already here and their names are kept">{ic("scan", 16)}Find more faces</button>'
                f'<button onclick="drawFace(document.querySelector(\'.stage[data-zoom]\'))" title="Drag a box around a face Whoto '
-               f'didn\'t find, then say who it is">{ic("addbox", 16)}Add a face</button>{more}'
+               f'didn\'t find, then say who it is">{ic("addbox", 16)}Add a face</button>'
+               f'<button onclick="metaEdit([{phid}])" title="Change when and where it was taken, or add a caption">{ic("pen", 16)}Edit</button>{more}'
                f'<span id="fselbar" class="fselbar"></span><span class="muted">Click faces to select them · right-click for more · scroll to zoom</span></div>')
 
         # --- people
@@ -103,7 +105,10 @@ def register(app, S):
         day = taken[:10] if taken and re.match(r"\d{4}-\d\d-\d\d", taken) else None
         sameday = d.execute("SELECT id, taken FROM photos WHERE missing_since IS NULL AND taken >= ? AND taken < ? ORDER BY taken, id",
                             (day, day + "~")).fetchall() if day else []
-        when = (f'<section><h3>When</h3><p class="pbig">{escape(nice_date(taken))}</p>'
+        ed = metadata.edit_of(d, phid) or {}
+        said = lambda k, was: f'<p class="muted ewas"><span>Changed by you.</span> <span>The file says:</span> {was}</p>' if ed.get(k) else ""
+        cap = (f'<section><h3>Caption</h3><p class="pcap notr">{escape(ed["caption"])}</p></section>' if ed.get("caption") else "")
+        when = (cap + f'<section><h3>When</h3><p class="pbig">{escape(S.about(taken, ed.get("prec")))}</p>' + said("taken", f'<span>{escape(nice_date(ed.get("orig_taken")))}</span>')
                 + (f'<a class="plink" href="/calendar?d={day}">{ic("together", 15)}All {len(sameday):,} photos from that day</a>'
                    if len(sameday) > 1 else "") + '</section>')
 
@@ -124,7 +129,7 @@ def register(app, S):
                      + (f' · {len(near):,} photos within 1 km on other days' if near else "") + '</a></section>')
         else:  # no location in the file: say so
             where = ('<section><h3>Where</h3><p class="muted">No location saved in this photo '
-                     '(the camera or phone didn’t record one).</p></section>')
+                     f'(the camera or phone didn’t record one).</p><button onclick="metaEdit([{phid}],\'place\')">{ic("map", 16)}Add a place…</button></section>')
 
         # --- camera and file
         exif, real = photo_exif(ph["path"])
@@ -358,8 +363,9 @@ def register(app, S):
                  for f in d.execute("SELECT f.id, f.x1, f.y1, f.x2, f.y2, f.person_id, f.pinned, p.name FROM faces f "
                                     "LEFT JOIN persons p ON p.id=f.person_id WHERE photo_id=?", (phid,))]
         pl = d.execute("SELECT place FROM photo_gps WHERE photo_id=?", (phid,)).fetchone()
+        e = metadata.edit_of(d, phid) or {}
         return jsonify(path=ph["path"], file=os.path.basename(ph["path"]), taken=ph["taken"], faces=faces,
-                       place=pl[0] if pl else None)
+                       place=pl[0] if pl else None, about=S.about(ph["taken"], e["prec"]) if e.get("prec") else "", caption=e.get("caption") or "")
 
     @app.route("/face/<int:fid>.jpg")
     def face(fid):

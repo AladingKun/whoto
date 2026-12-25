@@ -7,7 +7,7 @@ def register(app, S):
     """Add these pages to the app. S: what the pages share (shared.build)."""
     from flask import jsonify
     JOBS = (("scan", S.JOB, "/folders"), ("look", S.LOOK, "/search"), ("places", S.PLACES, "/places"), ("copies", S.COPIES, "/copies"),
-            ("export", S.EXP, "/"), ("nvidia", nvidia.JOB, "/settings"))
+            ("export", S.EXP, "/"), ("meta", S.META, "/edits"), ("nvidia", nvidia.JOB, "/settings"))
 
     @app.route("/api/jobs")
     def api_jobs():

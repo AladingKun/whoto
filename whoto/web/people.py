@@ -117,7 +117,7 @@ def register(app, S):
         running = JOB["state"] == "running"
         steps = (("Choose your photo folder",
                   "For example your Pictures folder: the folders inside it are included too. "
-                  "Whoto only reads your photos. It never changes, moves or uploads them."),
+                  "Whoto never moves, deletes or uploads your photos, and only changes a file when you ask it to write a date, place or caption into it."),
                  ("Whoto finds the faces",
                   "The first time, it downloads its face models once (about 280 MB). A big library can take a few hours: "
                   "you can keep using your computer, and stop and carry on later."),

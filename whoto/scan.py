@@ -15,6 +15,7 @@ from .copies import skip_left_out
 from .db import _FACE_CACHE, add_faces, bump_faces_version, bump_photos_version, emb_matrix, open_db
 from .grouping import recluster
 from .images import face_thumb, face_turn, list_images, load_for_scan, load_for_scan_fast
+from .metadata import after_scan
 from .models import (
     _iou, ARCFACE_DST, Detector, Embedder, FINDERS, get_finder, load_models, pick_providers, scan_models,
 )
@@ -280,6 +281,8 @@ def _rescan_photo(db, pid, mtime, size, result, changed):
     if changed:  # the file itself changed
         db.execute("DELETE FROM photo_sig WHERE photo_id=?", (pid,))
         db.execute("DELETE FROM photo_gps WHERE photo_id=?", (pid,))
+    if taken:
+        after_scan(db, pid, taken)
     return len(rows)
 
 
@@ -411,6 +414,7 @@ def _process_photo(db, path, mtime, size, result):
         db.execute("DELETE FROM faces WHERE photo_id=?", (pid,))
         db.execute("DELETE FROM photo_sig WHERE photo_id=?", (pid,))  # the photo changed
         db.execute("DELETE FROM photo_gps WHERE photo_id=?", (pid,))
+        after_scan(db, pid, taken)  # a date or place you changed stays
     else:
         prev = []
         pid = db.execute("INSERT INTO photos(path, mtime, size, width, height, taken, nfaces, error) VALUES(?,?,?,?,?,?,?,?)",

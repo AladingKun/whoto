@@ -32,6 +32,7 @@ Un classeur de photos privé, avec IA, qui fonctionne entièrement sur votre ord
 | 🌅 | **Chercher par le contenu** | « Plage au coucher du soleil », « gâteau d’anniversaire ». Un modèle d’IA sur votre ordinateur regarde les photos |
 | 📅 | **Photos et Calendrier** | Toutes les photos par date, un calendrier plus foncé quand il y en a plus, et **Ce jour-là** |
 | 🖼️ | **Six façons de regarder** | Carrés, photos entières, mosaïque, chronologie par jour, planche-contact ou une grande photo à la fois, à la taille voulue, et un diaporama |
+| ✏️ | **Modifier dates, lieux et légendes** | Corriger l’horloge de l’appareil pour tout un voyage, dater de vieux scans, ajouter des lieux. Dans Whoto, ou dans les fichiers pour que d’autres applis le voient aussi |
 | 🗺️ | **Lieux** | Une carte des endroits où vos photos ont été prises, même sans internet |
 | 🤝 | **Photos ensemble** | Les photos où deux personnes ou plus sont toutes présentes, avec la première et la dernière |
 | 🌳 | **Famille** | Indiquez quelques liens : Whoto dessine l’arbre familial et déduit le reste |
@@ -39,7 +40,7 @@ Un classeur de photos privé, avec IA, qui fonctionne entièrement sur votre ord
 | 🛟 | **Les noms ne se perdent pas** | Disque non connecté, dossier déplacé ou renommé : les noms restent et reviennent avec les photos |
 | 💾 | **Sauvegardes et Annuler** | Une sauvegarde par jour et avant les grandes étapes. **Annuler** pour presque tout |
 | 📤 | **Exporter** | Un dossier de photos par personne, ou juste une liste |
-| 🔒 | **Privé** | Tout fonctionne sur votre ordinateur. Vos photos sont seulement lues, jamais modifiées ni envoyées |
+| 🔒 | **Privé** | Tout fonctionne sur votre ordinateur. Vos photos ne sont jamais envoyées, déplacées ni supprimées, et un fichier ne change que si vous le demandez |
 | 🌍 | **Neuf langues** | English, 简体中文, 繁體中文, Español, Français, Deutsch, Português, 日本語, 한국어. Clair et sombre |
 
 | 🎞️ Au fil des années | 💬 Recherche | 🌳 Famille |
@@ -51,7 +52,7 @@ Un classeur de photos privé, avec IA, qui fonctionne entièrement sur votre ord
 ## 🔒 Privé par conception
 
 - **Tout fonctionne sur votre ordinateur.** Vos photos, visages et noms ne sont jamais envoyés.
-- **Vos photos sont seulement lues :** jamais modifiées, déplacées ni supprimées.
+- **Vos photos ne sont jamais déplacées ni supprimées.** Whoto ne fait que les lire, sauf si vous choisissez d’écrire une date, un lieu ou une légende dans les fichiers.
 - **Ce qui utilise internet :** le téléchargement des modèles d’IA et d’une liste de villes, une fois chacun, et les images de la carte sur Lieux. Le serveur de cartes voit la partie de la carte que vous regardez, pas vos photos. **Réglages → Carte : Hors ligne seulement** désactive cela.
 
 ## 📖 Sommaire
@@ -389,6 +390,14 @@ Cliquez sur une section pour l’ouvrir.
 - **Retour** ramène à la même photo dans une longue liste. Si les animations sont désactivées dans Windows, Whoto n’en a pas non plus.
 - 🖼️ **Affichage des photos :** le bouton en haut à droite de chaque liste de photos propose **Carrés**, **Photos entières** (en lignes, rien n’est coupé), **Mosaïque** (en colonnes), **Chronologie** (jour par jour, avec le lieu), **Planche-contact** (très petites, des centaines à la fois) et **Focus** (une grande photo à la fois, avec date, lieu et noms ; flèches pour avancer). Le curseur, ou **+** et **-**, change la taille. **▶** ou **P** lance un diaporama. Whoto retient votre choix.
 - 🕰️ **Aller à n’importe quelle date :** la ligne à droite d’une longue liste a une barre par mois, plus longue quand il y a plus de photos. En la faisant glisser, le mois et quelques photos s’affichent à côté ; relâchez pour y aller. Tirez vers la gauche pour avancer jour par jour. **Échap** annule.
+- ✏️ **Modifier quand et où une photo a été prise, et sa légende :** **Modifier** dans la visionneuse (**E**) et sur la page d’une photo, ou pour plusieurs à la fois depuis la barre de sélection ou par clic droit.
+  - **Quand :** une date et une heure, seulement un mois ou une année (*Vers 1998*, pour les tirages scannés), ou **Décaler de …** jours, heures et minutes si l’horloge de l’appareil était fausse. Vous voyez avant → après.
+  - **Où :** cherchez une ville, tapez des coordonnées, cliquez sur la carte, ou prenez le lieu d’une photo du même jour.
+  - **Légende :** la recherche la trouve.
+  - Whoto utilise le changement partout et le garde lors d’une nouvelle analyse. **Annuler** et **Revenir à l’original** le retirent.
+- 💾 **Écrire dans les fichiers photo**, pour que Google Photos, Lightroom, votre téléphone et d’autres programmes le voient aussi : cochez la case en modifiant, ou passez par **À faire › Changements connus de Whoto seulement**.
+  - C’est [ExifTool](https://exiftool.org) qui s’en charge, téléchargé une fois. Seuls ces détails changent. Whoto compare l’image avant et après et garde de quoi rendre le fichier exactement comme il était : **Revenir à l’original**, puis écrire encore une fois.
+  - JPEG, PNG, TIFF, HEIC et WebP. Les fichiers BMP ne peuvent pas contenir ces détails.
 - 🔍 **Les éléments d’une recherche** s’affichent en étiquettes sous le champ de recherche. Cliquez sur l’une pour la modifier, ou sur **＋ Filtre** pour ajouter une personne, un lieu, une date, ce que montre la photo ou *personne d’autre*. Les saisons marchent aussi : *Anna été 2022*, *en hiver* (l’hiver 2022 va de décembre 2022 à février 2023 ; si la plupart de vos photos viennent du sud de l’équateur, les saisons sont inversées).
 - 🔍 Quand rien ne correspond, Whoto propose la recherche sans l’un de ses éléments, avec le nombre de photos trouvées ; **×** sur un élément le retire.
 - **Calendrier :** vos photos par date, sur quatre niveaux (**Calendrier › 2018 › septembre › 2 septembre**).
@@ -673,7 +682,7 @@ Tout est gardé dans le dossier de Whoto (celui qui contient `Start Whoto.bat`) 
 | `places/` | La liste des villes, pour les noms de lieux, et la carte hors ligne |
 | `cache/` | Miniatures |
 
-Utilisez `--db path\to\other.db` pour garder des photothèques séparées. Vos photos ne sont jamais modifiées, déplacées ni envoyées en ligne.
+Utilisez `--db path\to\other.db` pour garder des photothèques séparées. Vos photos ne sont jamais déplacées ni envoyées en ligne, et modifiées seulement quand vous y écrivez des détails.
 Les seules choses que Whoto télécharge sont les modèles de visages et la liste des villes (une fois chacun), et les images de la carte sur Lieux.
 Si vous activez la recherche par le contenu, son modèle est aussi téléchargé une fois.
 

@@ -4,7 +4,7 @@ function vel(id){return document.getElementById(id)}
 function vbuild(){if(vel('viewer'))return;const o=document.createElement('div');o.id='viewer';
  o.innerHTML='<div class="vtop"><span id="vcount"></span><span id="vdate"></span><span id="vfile" class="vfile"></span><span class="sp"></span>'+
  '<span id="vzoom"></span><span id="vselbar" class="fselbar"></span><button title="Look at this photo again, more closely, for faces the scan missed" onclick="findFaces(VL[VI].dataset.view,this)">Find faces</button><button title="Drag a box around a face Whoto missed (A)" onclick="drawFace(vel(\'vstage\'))">Add face</button><button id="vdel" class="danger" title="Click faces to pick some, or delete every face (for photos of people you don\'t know). Delete key; Undo brings them back" onclick="fdel(VL[VI].dataset.view)">Delete all faces</button>'+
- '<button id="vplay" title="Slideshow: one photo after another (P)" onclick="vplay()">▶</button><button id="vfbtn" title="Show names on faces (F)">Faces</button><button id="vreveal" title="Open the folder with this photo selected (O)" onclick="reveal(VL[VI].dataset.view,this)">Show in folder</button><a id="vopen" class="btn" title="Open the photo page">Details</a><button title="Close (Esc)" onclick="vclose()">✕</button></div>'+
+ '<button id="vplay" title="Slideshow: one photo after another (P)" onclick="vplay()">▶</button><button title="Change when and where it was taken, or add a caption (E)" onclick="metaEdit([VL[VI].dataset.view])">Edit</button><button id="vfbtn" title="Show names on faces (F)">Faces</button><button id="vreveal" title="Open the folder with this photo selected (O)" onclick="reveal(VL[VI].dataset.view,this)">Show in folder</button><a id="vopen" class="btn" title="Open the photo page">Details</a><button title="Close (Esc)" onclick="vclose()">✕</button></div>'+
  '<button class="varrow l" title="Previous (←)" onclick="vstep(-1)">‹</button><div class="vwrap"><div class="vstage" id="vstage" data-zoom><img id="vimg" alt="" draggable="false"><div id="vboxes"></div></div></div>'+
  '<button class="varrow r" title="Next (→)" onclick="vstep(1)">›</button>';
  document.body.appendChild(o);vel('vfbtn').onclick=()=>{VFACES=!VFACES;vfaces()};
@@ -22,6 +22,7 @@ document.addEventListener('pointerdown',e=>{if(VPLAY&&!e.target.closest('#vplay'
 function vclose(){if(VPLAY)vplay(false);const o=vel('viewer');if(o)o.classList.remove('on');document.body.style.overflow='';if(FSEL)fselMode(false);
  const cur=VI>=0&&VL[VI]&&VL[VI].isConnected?VL[VI]:null;VI=-1;
  if(VDIRTY){VDIRTY=false;const ed=[...VED];VED.clear();vrefresh(ed)}  // faces changed in the viewer: the page follows
+ if(VMETA){VMETA=false;refresh()}
  if(cur)vspot(cur)}
 // after the viewer changed faces: on this page, faces that went (deleted, moved to someone else) and photos the
 // person is no longer in fade out where they are; nothing else moves
@@ -54,7 +55,7 @@ function vshow(){const id=VL[VI].dataset.view;const img=vel('vimg');
 function boxKind(pid,named,conf){return !pid?'none':!named?'unnamed':conf?'named':'guess'}
 const BOXTIP={named:'Named, confirmed by you',guess:'Named by Whoto’s guess: confirm it if it’s right',unnamed:'A group without a name',none:'Not in any group yet'};
 function vboxes(id){fetch('/api/photo/'+id).then(r=>r.json()).then(j=>{if(VL[VI]&&VL[VI].dataset.view!==id)return;
-  vel('vdate').textContent=(j.taken||'')+(j.place?' · '+j.place:'');vel('vfile').textContent=j.file;vel('vfile').title=j.path;
+  vel('vdate').textContent=[j.about?txt(j.about):j.taken||'',j.place,j.caption&&'“'+j.caption+'”'].filter(Boolean).join(' · ');vel('vdate').title=j.caption||'';vel('vfile').textContent=j.file;vel('vfile').title=j.path;
   const del=vel('vdel');del.style.display=j.faces.length?'':'none';
   del.textContent=j.faces.length>1?'Delete all '+j.faces.length+' faces':'Delete the face';
   const b=vel('vboxes');b.innerHTML='';for(const f of j.faces){const a=document.createElement('a');a.className='box '+boxKind(f.pid,f.pid&&f.name!=='Unnamed',f.conf);
@@ -70,11 +71,12 @@ function vstep(d){const j=VI+d;if(j>=0&&j<VL.length){VI=j;vshow();return}
  if(pg)location.href=pg.href+'&view='+(d>0?'first':'last')}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-view]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.button)return;
  e.preventDefault();e.stopPropagation();vopen([...document.querySelectorAll('[data-view]')].indexOf(a))},true);
-document.addEventListener('keydown',e=>{if(VI<0||e.target.tagName==='INPUT')return;
+document.addEventListener('keydown',e=>{if(VI<0||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||document.querySelector('.pmodal'))return;
  if((e.key==='p'||e.key==='P')&&!e.ctrlKey&&!e.metaKey){vplay();return}
  if(VPLAY&&!/^(Shift|Control|Alt|Meta)$/.test(e.key)){vplay(false);if(e.key===' '){e.preventDefault();return}}
  if(e.key==='ArrowRight'){vstep(1);e.preventDefault()}else if(e.key==='ArrowLeft'){vstep(-1);e.preventDefault()}
  else if(e.key==='Escape'){if(FSEL||fselIds(vel('vstage')).length)fselMode(false);else vclose()}
+ else if((e.key==='e'||e.key==='E')&&!e.ctrlKey&&!e.metaKey){e.preventDefault();metaEdit([VL[VI].dataset.view])}
  else if(e.key==='f'||e.key==='F'){VFACES=!VFACES;vfaces()}
  else if((e.key==='a'||e.key==='A')&&!e.ctrlKey&&!e.metaKey)drawFace(vel('vstage'))
  else if((e.key==='o'||e.key==='O')&&!e.ctrlKey&&!e.metaKey)reveal(VL[VI].dataset.view,vel('vreveal'))

@@ -18,6 +18,8 @@ backups/
 cache/
 models/
 places/
+exiftool/
+nvidia/
 
 # --- Exports (folders / CSVs of people) ---
 export/

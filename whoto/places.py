@@ -203,6 +203,16 @@ def gazetteer(data_dir):
     return _GAZ["v"]
 
 
+def town_words(data_dir):
+    """For each town of the gazetteer, every way its name is written, in small letters: "name, region, country,other,other"."""
+    if "w" not in _GAZ:
+        names = gazetteer(data_dir)["names"]
+        with zipfile.ZipFile(Path(data_dir) / "cities15000.zip") as z:
+            rows = [c for c in (x.split("\t") for x in z.read("cities15000.txt").decode("utf-8").splitlines()) if len(c) >= 11]
+        _GAZ["w"] = [f"{n},{c[2]},{c[3]}".lower() for n, c in zip(names, rows)]
+    return _GAZ["w"]
+
+
 # Regions and countries in Chinese (GeoNames' list of towns only has other names for the towns)
 _REGIONS_ZH = {
     "Xinjiang": "新疆", "Yunnan": "云南 雲南", "Heilongjiang": "黑龙江 黑龍江", "Jilin": "吉林", "Liaoning": "辽宁 遼寧", "Inner Mongolia": "内蒙古 內蒙古",
