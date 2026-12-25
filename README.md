@@ -27,6 +27,7 @@ A private, AI-powered photo organiser that runs entirely on your computer. No cl
 | 🙋 | **Same person?** | Asks about groups that look alike. One click merges them, and the answer is remembered |
 | 🎞️ | **Through the years** | Someone's best photo of every year, with who they were with and where |
 | 🎁 | **Year in photos** | One year at a glance: the best photo of each month, who was there, who came back, where you went |
+| ✨ | **Feels alive** | The page updates in place as you work, portraits grow into their page, and merging, confirming and undoing show what happened |
 | 💬 | **Search with a sentence** | “Anna and Ben in Beijing in 2019”: names, places and dates, in several languages |
 | 🌅 | **Search by what's in the photo** | “Beach at sunset”, “birthday cake”. An AI model on your computer looks at the pictures |
 | 📅 | **Photos and Calendar** | Every photo by date, a calendar shaded by how many, and **On this day** |
@@ -381,6 +382,11 @@ Click a section to open it.
 <details>
 <summary>🔍 <b>Calendar, Places, Photos together and search</b></summary>
 
+- **Select photos:** click the circle on a photo (or right-click › **Select**), then click more; **Shift**-click selects a range and **Ctrl+A** all that are shown. The bar at the bottom copies them to a folder. The selection stays while you look around.
+- **Right-click a photo:** open it, show it in its folder, copy it, or see the photos from the same day.
+- **What Whoto is doing** shows at the bottom right of every page, with the faces found so far. Click it for details.
+- **Back** takes you to the same photo in a long list. With animations switched off in Windows, Whoto has none either.
+- 🔍 When nothing fits, Whoto offers the search without one of its parts, with how many photos that finds; **×** on a part leaves it out.
 - **Calendar:** your photos by date, in four levels (**Calendar › 2018 › September › 2 September**).
   - **Calendar:** **On this day** (today's date in earlier years), then a card for every year.
   - **A year:** twelve small months, each day shaded by how many photos (darker is more).
@@ -878,7 +884,8 @@ whoto/
     ├── about.py    About Whoto
     ├── icons.py    the icons
     ├── langs.py    the languages; each one's text is a file in lang/ (zh.json, zh-TW.json, es.json …)
-    └── static/     whoto.css, whoto.js and i18n.js (the pages' look and code)
+    ├── jobs.py     what runs in the background, for the button on every page
+    └── static/     whoto.css, i18n.js, and js/: the pages' script, one file per topic (put together in shared.py)
 ```
 
 Each part of `web/` has a `register(app, S)` function that adds its pages; `S` holds what `shared.py` made for them

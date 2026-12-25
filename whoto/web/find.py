@@ -1,5 +1,6 @@
 """Search: photos by a sentence with names, places and dates (search.py), and by what they show (look.py)."""
 
+import copy
 import time
 from pathlib import Path
 from urllib.parse import quote
@@ -28,6 +29,7 @@ def register(app, S):
 
     # ---- looking at the photos, in the background
     LOOK = {"state": "idle", "text": "", "done": 0, "total": 0, "stop": False}
+    S.LOOK = LOOK
     look_lock = threading.Lock()
 
     def look_on(d):
@@ -172,27 +174,73 @@ def register(app, S):
             return nice_date(a + " 00:00:00").split(",")[0] if len(a) == 10 else a
         return f"{a} or later" if a else f"{b} or earlier"
 
+    def without(q, out):
+        """The search without some of its parts (their places in q.found; "x": no one else)."""
+        q = copy.copy(q)
+        q.found, gone = [f for i, f in enumerate(q.found) if i not in out], [f for i, f in enumerate(q.found) if i in out]
+        for kind, label, v in gone:
+            if kind == "person":
+                q.people = [p for p in q.people if p != v]
+            elif kind == "date":
+                q.start = q.end = None
+            elif kind == "month":
+                q.months = set()  # one part, even when it's a season
+            elif kind == "place":
+                q.places = [p for p in q.places if p != label]
+            else:
+                q.text = ""
+        if "x" in out or not q.people:
+            q.only = False
+        return q
+
+    def instead(d, q, out, base):
+        """Nothing fits all of it: what does without one part, most photos first."""
+        parts = [(i, f) for i, f in enumerate(q.found) if i not in out and f[0] != "text"]
+        tries = []
+        if len(parts) > 1:
+            for i, (kind, label, v) in parts:
+                n = len(matching(d, without(q, out | {i})))
+                word = date_label(q) if kind == "date" else calendar.month_name[v] if kind == "month" else label
+                tries.append((n, i, word, kind in ("date", "month")))
+        if q.only and "x" not in out:
+            tries.append((len(matching(d, without(q, out | {"x"}))), "x", "No one else", True))
+        tries = sorted((t for t in tries if t[0]), key=lambda t: -t[0])[:4]
+        if not tries:
+            return ""
+        drop = lambda i: ",".join(map(str, sorted(out | {i}, key=str)))
+        return ('<p>Try it without one part:</p><div class="tryit">' + "".join(
+            f'<a class="btn" href="{base}&drop={drop(i)}"><span>Without</span> <b class="{"" if plain else "notr"}">{escape(word)}</b> '
+            f'<span class="muted">{n:,} photo{"s" if n != 1 else ""}</span></a>' for n, i, word, plain in tries) + "</div>")
+
     @app.route("/search")
     def search_page():
         d = db()
         text = " ".join((request.args.get("q") or "").split())[:300]
-        q = understand(d, text)
+        whole = understand(d, text)
+        out = {int(x) if x.isdigit() else x for x in (request.args.get("drop") or "").split(",") if x.isdigit() or x == "x"}
+        out &= {*range(len(whole.found)), "x"}
+        q = without(whole, out)
+        base0 = "/search?q=" + quote(text)
         ready = look_on(d) and have_model() and LOOK["state"] != "error"
         chips, covers = [], pick_covers(d, q.people)
-        for kind, label, v in q.found:
+        can_drop = len(q.found) + bool(q.only) > 1
+        cross = lambda i: (f'<a class="x" title="Search without this" href="{base0}&drop={",".join(map(str, sorted(out | {i}, key=str)))}">×</a>' if can_drop else "")
+        for i, (kind, label, v) in enumerate(whole.found):
+            if i in out:
+                continue
             if kind == "person":
                 chips.append('<span class="chip">' + (f'<img src="/face/{covers[v]}.jpg" alt="">' if covers.get(v) else "")
-                             + f'<a href="/p/{v}" class="notr">{escape(label)}</a></span>')
+                             + f'<a href="/p/{v}" class="notr">{escape(label)}</a>{cross(i)}</span>')
             elif kind == "date":
-                chips.append(f'<span class="chip plain">{ic("calendar", 16)}<span>{date_label(q)}</span></span>')
+                chips.append(f'<span class="chip plain">{ic("calendar", 16)}<span>{date_label(q)}</span>{cross(i)}</span>')
             elif kind == "month":
-                chips.append(f'<span class="chip plain">{ic("calendar", 16)}<span>{calendar.month_name[v]}, any year</span></span>')
+                chips.append(f'<span class="chip plain">{ic("calendar", 16)}<span>{calendar.month_name[v]}, any year</span>{cross(i)}</span>')
             elif kind == "place":
-                chips.append(f'<span class="chip plain">{ic("map", 16)}<span class="notr">{escape(label)}</span></span>')
+                chips.append(f'<span class="chip plain">{ic("map", 16)}<span class="notr">{escape(label)}</span>{cross(i)}</span>')
             else:
-                chips.append(f'<span class="chip plain{"" if ready else " off"}">{ic("eye", 16)}<span class="notr">{escape(label)}</span></span>')
+                chips.append(f'<span class="chip plain{"" if ready else " off"}">{ic("eye", 16)}<span class="notr">{escape(label)}</span>{cross(i)}</span>')
         if q.only:
-            chips.append('<span class="chip plain">No one else</span>')
+            chips.append(f'<span class="chip plain"><span>No one else</span>{cross("x")}</span>')
         head = ('<h1>Search</h1><form class="sform" action="/search"><input type="text" name="q" autocomplete="off" spellcheck="false" '
                 f'value="{escape(text)}" placeholder="Names, a place, a date, or what the photo shows…"{"" if text else " autofocus"}>'
                 f'<button class="pri">{ic("search", 16)}Search</button></form>')
@@ -203,16 +251,17 @@ def register(app, S):
                         'It all happens on this computer.</p>' + look_box(d), "search")
         head += f'<div class="found">{"".join(chips)}</div>'
         hits = matching(d, q) if q else []
+        nothing = lambda: '<div class="nofit"><p class="muted">No photos fit all of this.</p>' + instead(d, whole, out, base0) + "</div>"
         note = ""
         if q.places:
             n = memo("nlocated", lambda: d.execute("SELECT COUNT(*) FROM photo_gps WHERE lat IS NOT NULL").fetchone()[0])
             note += f'<p class="muted">Only photos with a location can be found by place: {n:,} of {len(photo_order(d)["ids"]):,}.</p>'
-        base = "/search?q=" + quote(text)
+        base = base0 + (f"&drop={','.join(map(str, sorted(out, key=str)))}" if out else "")
         pg, per = pg_arg(), per_arg("photos")
         if q.text and ready:
             others = len(q.found) > 1
             try:
-                best = memo(("look", text, LOOK["done"]), lambda: look_for(d, db_path, models_dir, q.text, hits if others else None))
+                best = memo(("look", text, tuple(sorted(map(str, out))), LOOK["done"]), lambda: look_for(d, db_path, models_dir, q.text, hits if others else None))
             except LookError as e:
                 return page("Search", head + f'<p class="lookerr">{escape(str(e))}</p>', "search")
             if LOOK["state"] == "running":
@@ -221,7 +270,7 @@ def register(app, S):
             cells = "".join(f'<a href="/photo/{i}" data-view="{i}" title="{escape(taken.get(i) or "No date")}">'
                             f'<img loading="lazy" src="/thumb/{i}.jpg"></a>' for i, _ in best[(pg - 1) * per: pg * per])
             if not best:
-                return page("Search", head + note + '<p class="muted">No photos fit all of this.</p>', "search")
+                return page("Search", head + note + nothing(), "search")
             return page("Search", head + note + '<p class="muted">The photos that fit best come first. Further down they fit less and less.</p>'
                         f'<div class="photos">{cells}</div>' + pager(pg, len(best), per, base, "photos"), "search")
         if q.text:
@@ -233,4 +282,4 @@ def register(app, S):
         phs, old = by_time([{"id": i, "taken": taken.get(i)} for i in hits])
         n = len(phs)
         return page("Search", head + note + (f'<p class="muted">{n:,} photo{"s" if n != 1 else ""}</p>' + photo_grid(phs, pg, per, base, old) if n else
-                                             '<p class="muted">No photos fit all of this.</p>'), "search")
+                                             nothing()), "search")

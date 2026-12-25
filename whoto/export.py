@@ -100,6 +100,50 @@ def export_people(db, out, mode="copy", pids=None, progress=None, stop=None):
     return people, wrote, there, missing
 
 
+def export_photos(db, out, ids, mode="copy", progress=None, stop=None):
+    """These photos into one folder (which scans then skip). Copying again only adds what's missing.
+    Returns (written, already there, missing, the first one)."""
+    progress = progress or (lambda *a: None)
+    stop = stop or (lambda: False)
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    empty = not any(out.iterdir())
+    if empty or (out / EXPORT_MARK).exists():  # a folder with other photos in it stays one that can be scanned
+        (out / EXPORT_MARK).write_text("Made by Whoto export. Whoto doesn't scan folders holding this file.\n")
+    wrote = there = missing = 0
+    first = None
+    paths = {}
+    for i in range(0, len(ids), 500):
+        part = [int(x) for x in ids[i:i + 500]]
+        paths.update({r[0]: r[1] for r in db.execute(f"SELECT id, path FROM photos WHERE id IN ({','.join('?' * len(part))})", part)})
+    for i, phid in enumerate(ids):
+        if stop():
+            break
+        if i % 10 == 0:
+            progress(f"{i:,} of {len(ids):,} photos", i, len(ids))
+        src = Path(paths.get(int(phid), ""))
+        if int(phid) not in paths or not src.is_file():
+            missing += 1
+            continue
+        dst = out / src.name
+        if dst.exists() and dst.stat().st_size != src.stat().st_size:  # another photo with the same file name
+            dst = out / f"{src.stem} ({int(phid)}){src.suffix}"
+        first = first or dst
+        if dst.exists():
+            there += 1
+            continue
+        if mode == "hardlink":
+            try:
+                os.link(src, dst)
+            except OSError:
+                raise ValueError("Hard links only work on the same drive as the photos. Choose 'Copy the photos' instead.")
+        else:
+            shutil.copy2(src, dst)
+        wrote += 1
+    progress("Done", len(ids), len(ids))
+    return wrote, there, missing, first
+
+
 def cmd_export(args):
     db = open_db(args.db)
     out = local_path(args.out)

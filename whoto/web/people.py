@@ -235,8 +235,8 @@ def register(app, S):
             cards.append(
                 f'<div class="qcard"><div class="qhead"><b>{q}</b><span class="muted">{hint}</span></div>'
                 f'<div class="qpair">{ha}{hb}</div><div class="bar">'
-                f'<button class="pri qy" onclick="api(\'/api/suggest/answer\',{{a:{a},b:{b},same:1}})">{yes} <kbd class="kb">Y</kbd></button>'
-                f'<button class="qn" onclick="api(\'/api/suggest/answer\',{{a:{a},b:{b},same:0}})">No, different people <kbd class="kb">N</kbd></button>'
+                f'<button class="pri qy" onclick="pairAnswer(this,{a},{b},1)">{yes} <kbd class="kb">Y</kbd></button>'
+                f'<button class="qn" onclick="pairAnswer(this,{a},{b},0)">No, different people <kbd class="kb">N</kbd></button>'
                 f'<button class="qs" onclick="this.closest(\'.qcard\').remove()">Skip <kbd class="kb">S</kbd></button></div></div>')
         if cards:
             intro = (f'<p class="muted">{len(sugg):,} pair{"s" if len(sugg) != 1 else ""} of groups look alike. '

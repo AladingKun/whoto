@@ -10,7 +10,7 @@ from ..backups import (
     backup_conf, BACKUP_EVERY, BACKUP_KEEPS, BACKUP_WHY, list_backups, make_backup, pending_restore_file,
 )
 from ..db import bump_faces_version, connect_db, open_db
-from ..export import export_people, export_rows, inside_roots
+from ..export import export_people, export_photos, export_rows, inside_roots
 from ..grouping import recluster
 from ..models import FINDERS, get_finder, pick_providers
 from ..paths import can_pick_folder, local_path, pick_folder, reveal_in_folder, save_roots, scan_roots, shown_path
@@ -432,7 +432,8 @@ def register(app, S):
         return jsonify(error=err) if err else jsonify(ok=True)
 
     # ---- Export: one folder per person (in the background)
-    EXP = {"state": "idle", "text": "", "done": 0, "total": 0, "stop": False, "out": ""}
+    EXP = {"state": "idle", "text": "", "done": 0, "total": 0, "stop": False, "out": "", "first": ""}
+    S.EXP = EXP
 
     def export_target(d, b):
         if not (b.get("path") or "").strip():
@@ -466,11 +467,19 @@ def register(app, S):
         with job_lock:
             if EXP["state"] == "running":
                 return jsonify(error="An export is already running.")
-            EXP.update(state="running", text="Starting …", done=0, total=0, stop=False, out=out)
+            EXP.update(state="running", text="Starting …", done=0, total=0, stop=False, out=out, first="")
+        photos = list(dict.fromkeys(int(x) for x in b["photos"])) if b.get("photos") else None
 
         def run():
             con = connect_db(db_path)
             try:
+                if photos:
+                    wrote, there, missing, first = export_photos(
+                        con, out, photos, mode, lambda t, dn, n: EXP.update(text=t, done=dn, total=n), lambda: EXP["stop"])
+                    EXP.update(state="stopped" if EXP["stop"] else "done", first=str(first or ""),
+                               text=("Stopped: " if EXP["stop"] else "Done: ") + f"{wrote:,} photo{'s' if wrote != 1 else ''} {'copied' if mode == 'copy' else 'linked'}"
+                               + (f", {there:,} were already there" if there else "") + (f", {missing:,} not found on disk" if missing else "") + ".")
+                    return
                 people, wrote, there, missing = export_people(
                     con, out, mode, pids, lambda t, dn, n: EXP.update(text=t, done=dn, total=n), lambda: EXP["stop"])
                 what = ("Wrote the list (people.csv)" if mode == "csv" else
@@ -488,7 +497,7 @@ def register(app, S):
 
     @app.route("/api/export/status")
     def export_status():
-        return jsonify({k: v for k, v in EXP.items() if k != "stop"} | {"shown": shown_path(EXP["out"])})
+        return jsonify({k: v for k, v in EXP.items() if k not in ("stop", "first")} | {"shown": shown_path(EXP["out"])})
 
     @app.post("/api/export/stop")
     def export_stop():
@@ -497,6 +506,6 @@ def register(app, S):
 
     @app.post("/api/export/reveal")
     def export_reveal():
-        p = os.path.join(EXP["out"], "people.csv") if EXP["out"] else ""
+        p = EXP["first"] or (os.path.join(EXP["out"], "people.csv") if EXP["out"] else "")
         err = reveal_in_folder(p) if p and os.path.exists(p) else "Nothing exported yet."
         return jsonify(error=err) if err else jsonify(ok=True)

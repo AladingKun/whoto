@@ -27,6 +27,7 @@ Un classeur de photos privé, avec IA, qui fonctionne entièrement sur votre ord
 | 🙋 | **La même personne ?** | Pose des questions sur les groupes qui se ressemblent. Un clic les fusionne et la réponse est retenue |
 | 🎞️ | **Au fil des années** | La meilleure photo de quelqu’un pour chaque année, avec qui et où |
 | 🎁 | **L’année en photos** | Une année en un coup d’œil : la meilleure photo de chaque mois, qui était là, qui est revenu, où vous êtes allé |
+| ✨ | **Fluide** | La page se met à jour pendant que vous travaillez, les portraits s’ouvrent sur leur page, et fusionner, confirmer ou annuler montre ce qui s’est passé |
 | 💬 | **Chercher avec une phrase** | « Anna et Ben à Pékin en 2019 » : noms, lieux et dates, en plusieurs langues |
 | 🌅 | **Chercher par le contenu** | « Plage au coucher du soleil », « gâteau d’anniversaire ». Un modèle d’IA sur votre ordinateur regarde les photos |
 | 📅 | **Photos et Calendrier** | Toutes les photos par date, un calendrier plus foncé quand il y en a plus, et **Ce jour-là** |
@@ -378,6 +379,11 @@ Cliquez sur une section pour l’ouvrir.
 <details>
 <summary>🔍 <b>Calendrier, Lieux, Photos ensemble et recherche</b></summary>
 
+- **Sélectionner des photos :** cliquez sur le cercle d’une photo (ou clic droit › **Sélectionner**), puis sur d’autres ; **Maj**+clic sélectionne une plage et **Ctrl+A** toutes celles affichées. La barre du bas les copie dans un dossier. La sélection reste pendant que vous regardez ailleurs.
+- **Clic droit sur une photo :** l’ouvrir, la montrer dans son dossier, la copier, ou voir les photos du même jour.
+- **Ce que fait Whoto** s’affiche en bas à droite de chaque page, avec les visages trouvés jusque-là. Cliquez pour les détails.
+- **Retour** ramène à la même photo dans une longue liste. Si les animations sont désactivées dans Windows, Whoto n’en a pas non plus.
+- 🔍 Quand rien ne correspond, Whoto propose la recherche sans l’un de ses éléments, avec le nombre de photos trouvées ; **×** sur un élément le retire.
 - **Calendrier :** vos photos par date, sur quatre niveaux (**Calendrier › 2018 › septembre › 2 septembre**).
   - **Calendrier :** **Ce jour-là** (la date du jour les années précédentes), puis une carte par année.
   - **Une année :** douze petits mois, chaque jour teinté selon le nombre de photos (plus foncé, c’est plus).

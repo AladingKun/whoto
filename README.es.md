@@ -27,6 +27,7 @@ Un organizador de fotos privado con IA que funciona por completo en tu ordenador
 | 🙋 | **¿La misma persona?** | Pregunta por grupos parecidos. Un clic los une y la respuesta se recuerda |
 | 🎞️ | **A lo largo de los años** | La mejor foto de alguien de cada año, con quién estaba y dónde |
 | 🎁 | **El año en fotos** | Un año de un vistazo: la mejor foto de cada mes, quién estaba, quién volvió y adónde fuiste |
+| ✨ | **Fluido** | La página se actualiza mientras trabajas, los retratos se abren en su página, y al unir, confirmar o deshacer ves lo que pasó |
 | 💬 | **Buscar con una frase** | «Anna y Ben en Pekín en 2019»: nombres, lugares y fechas, en varios idiomas |
 | 🌅 | **Buscar por lo que hay en la foto** | «Playa al atardecer», «tarta de cumpleaños». Un modelo de IA en tu ordenador mira las fotos |
 | 📅 | **Fotos y Calendario** | Todas las fotos por fecha, un calendario más oscuro donde hay más, y **Tal día como hoy** |
@@ -378,6 +379,11 @@ Haz clic en una sección para abrirla.
 <details>
 <summary>🔍 <b>Calendario, Lugares, Fotos juntos y búsqueda</b></summary>
 
+- **Seleccionar fotos:** haz clic en el círculo de una foto (o clic derecho › **Seleccionar**) y luego en más; **Mayús**+clic selecciona un rango y **Ctrl+A** todas las visibles. La barra de abajo las copia a una carpeta. La selección se conserva mientras miras otras páginas.
+- **Clic derecho en una foto:** ábrela, muéstrala en su carpeta, cópiala o ve las fotos del mismo día.
+- **Lo que hace Whoto** aparece abajo a la derecha en todas las páginas, con las caras encontradas hasta ahora. Haz clic para ver más.
+- **Atrás** te devuelve a la misma foto en una lista larga. Si en Windows desactivas las animaciones, Whoto tampoco las tiene.
+- 🔍 Si nada coincide, Whoto propone la búsqueda sin una de sus partes y dice cuántas fotos encuentra; **×** en una parte la quita.
 - **Calendario:** tus fotos por fecha, en cuatro niveles (**Calendario › 2018 › septiembre › 2 de septiembre**).
   - **Calendario:** **Este día** (la fecha de hoy en años anteriores) y una tarjeta por cada año.
   - **Un año:** doce meses pequeños, cada día sombreado según cuántas fotos tiene (más oscuro es más).

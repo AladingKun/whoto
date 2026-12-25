@@ -27,7 +27,12 @@ from .langs import I18N_ZH, LANGS, SERVER_EN
 
 # The pages' look and code, and the script that translates them, kept as plain files next to this one
 _STATIC = Path(__file__).resolve().parent / "static"
-I18N_JS, CSS, JS = ((_STATIC / f).read_text(encoding="utf-8") for f in ("i18n.js", "whoto.css", "whoto.js"))
+I18N_JS, CSS = ((_STATIC / f).read_text(encoding="utf-8") for f in ("i18n.js", "whoto.css"))
+# the pages' script, put together from its parts. Page.js comes first (what the others use); photo-select.js must hear a click
+# before viewer.js, and face-menu.js closes an open menu before photo-select.js opens one
+JS_PARTS = ("idiomorph.min", "page", "motion", "people-cards", "page-parts", "family", "scroll", "faces", "names", "face-menu", "photo-select", "same-person",
+            "viewer", "pictures", "todo", "add-face", "folders", "strangers", "photo-page", "zoom", "places", "copies", "export", "progress")
+JS = "\n".join((_STATIC / "js" / f"{f}.js").read_text(encoding="utf-8") for f in JS_PARTS)
 
 
 def build(app, db_path, models_dir):
@@ -176,6 +181,7 @@ def build(app, db_path, models_dir):
         nxt = f'<a class="btn" data-pg="next" href="{base}{sep}page={pg + 1}">Next →</a>' if pg < pages else ""
         # photos and people load more as you scroll (the links stay for the viewer, and if that fails)
         inf = (' data-inf="1"' if kind in ("photos", "people") else "") + (f' data-offset="{(pg - 1) * per}"' if kind == "people" else "")
+        inf += f' data-page="{pg}" data-per="{per}"' if inf else ""
         return (f'<div class="pager"{inf}>{prev}<span class="muted pgn">Page {pg} of {pages}</span>{nxt}{ps}'
                 + ('<span class="infmsg muted"></span>' if inf else "") + '</div>')
 
@@ -476,7 +482,7 @@ def build(app, db_path, models_dir):
                 + f'<details class="more"><summary class="btn" title="More: merge, hide, break up, delete">{ic("more", 16)}More</summary><div class="menu">'
                 + (f'<button data-who="{name}" onclick="exportDlg([{pid}],this.dataset.who)"><b>Export their photos…</b>'
                    f'<span>Copy every photo of {name} into a folder (or just make a list).</span></button><hr>' if p["name"] else "")
-                + f'<button onclick="pickPerson(\'Merge everyone here into…\',{{exclude:{pid}}}).then(p=>p&&api(\'/api/person/{pid}/merge\',{{name:p.name}}))">'
+                + f'<button onclick="pickPerson(\'Merge everyone here into…\',{{exclude:{pid}}}).then(p=>mergeInto({pid},p))">'
                 f'<b>Merge into…</b><span>Same person as someone else? Move all of these faces there.</span></button>'
                 f'<button onclick="api(\'/api/person/{pid}/hide\',{{hidden:{0 if p["hidden"] else 1}}},\'/\')"><b>{hide_lbl}</b>'
                 f'<span>{"Show them in People again." if p["hidden"] else "Keep them out of People (for strangers). New photos of them stay hidden."}</span></button>'

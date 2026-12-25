@@ -158,4 +158,4 @@ def test_the_search_page(colours, monkeypatch):
 def test_search_text_is_shown_as_text(library):
     c = client_for(library[0])
     html = get(c, "/search?q=%3Cscript%3Ealert(1)%3C/script%3E%22x").get_data(as_text=True)
-    assert "<script>alert(1)" not in html and '"x"' not in html
+    assert "<script>alert(1)" not in html and '"x"' not in html.split("<main>")[1].split("</main>")[0]

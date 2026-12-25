@@ -27,6 +27,7 @@ Ein privater Foto-Organizer mit KI, der komplett auf deinem Computer läuft. Kei
 | 🙋 | **Dieselbe Person?** | Fragt nach Gruppen, die sich ähneln. Ein Klick führt sie zusammen, und die Antwort wird gemerkt |
 | 🎞️ | **Über die Jahre** | Das beste Foto von jemandem aus jedem Jahr, mit wem und wo |
 | 🎁 | **Das Jahr in Fotos** | Ein Jahr auf einen Blick: das beste Foto jedes Monats, wer dabei war, wer wieder da ist und wo du warst |
+| ✨ | **Flüssig** | Die Seite ändert sich, während du arbeitest, Porträts wachsen in ihre Seite, und beim Zusammenführen, Bestätigen und Rückgängigmachen siehst du, was passiert ist |
 | 💬 | **Suchen mit einem Satz** | „Anna und Ben in Peking 2019“: Namen, Orte und Daten, in mehreren Sprachen |
 | 🌅 | **Suchen nach dem Bildinhalt** | „Strand bei Sonnenuntergang“, „Geburtstagstorte“. Ein KI-Modell auf deinem Computer sieht sich die Fotos an |
 | 📅 | **Fotos und Kalender** | Alle Fotos nach Datum, ein Kalender, der bei mehr Fotos dunkler wird, und **An diesem Tag** |
@@ -378,6 +379,11 @@ Klicke auf einen Abschnitt, um ihn zu öffnen.
 <details>
 <summary>🔍 <b>Kalender, Orte, Fotos zusammen und Suche</b></summary>
 
+- **Fotos auswählen:** auf den Kreis auf einem Foto klicken (oder Rechtsklick › **Auswählen**), dann auf weitere; **Umschalt**-Klick wählt einen Bereich, **Strg+A** alle gezeigten. Die Leiste unten kopiert sie in einen Ordner. Die Auswahl bleibt, während du dich umsiehst.
+- **Rechtsklick auf ein Foto:** öffnen, im Ordner zeigen, kopieren oder die Fotos vom selben Tag sehen.
+- **Was Whoto gerade tut,** steht unten rechts auf jeder Seite, mit den bisher gefundenen Gesichtern. Klicken zeigt mehr.
+- **Zurück** führt zum selben Foto in einer langen Liste. Sind in Windows die Animationen aus, hat auch Whoto keine.
+- 🔍 Passt nichts, schlägt Whoto die Suche ohne einen ihrer Teile vor und sagt, wie viele Fotos das findet; **×** an einem Teil lässt ihn weg.
 - **Kalender:** deine Fotos nach Datum, in vier Ebenen (**Kalender › 2018 › September › 2. September**).
   - **Kalender:** **An diesem Tag** (das heutige Datum in früheren Jahren), dann eine Karte für jedes Jahr.
   - **Ein Jahr:** zwölf kleine Monate, jeder Tag schattiert nach der Zahl der Fotos (dunkler ist mehr).
