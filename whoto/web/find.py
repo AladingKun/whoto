@@ -8,7 +8,7 @@ from urllib.parse import quote, urlencode
 import numpy as np
 
 from ..db import connect_db, face_data
-from ..look import DOWNLOAD_MB, FILES, look_at_photos, look_dir, look_for, look_todo, LookError
+from ..look import forget_looks, DOWNLOAD_MB, FILES, look_at_photos, look_dir, look_for, look_todo, LookError
 from ..models import pick_providers
 from ..places import nice_date, other_place_names
 from ..search import in_dates, month_names, parse, place_words, Query, season, SEASONS
@@ -92,6 +92,23 @@ def register(app, S):
         look_start()
         return jsonify(ok=True)
 
+    @app.post("/api/look/again")
+    def api_look_again():
+        """Every photo from the start: when the search finds strange things, or its file is damaged."""
+        if LOOK["state"] == "running":
+            return jsonify(error="Whoto is already looking at your photos.")
+        if not look_on(db()):
+            return jsonify(error="Turn it on first.")
+        try:
+            forget_looks(db_path)
+        except Exception:  # a damaged file: a new one
+            try:
+                Path(db_path).with_name(Path(db_path).stem + ".look.db").unlink(missing_ok=True)
+            except OSError as e:
+                return jsonify(error=f"Couldn't start again: {e}")
+        look_start()
+        return jsonify(ok=True)
+
     @app.post("/api/look/stop")
     def api_look_stop():
         LOOK["stop"] = True
@@ -114,7 +131,7 @@ def register(app, S):
         todo = len(look_todo(d, db_path)[0])
         err = f'<p class="lookerr">{escape(LOOK["text"])}</p>' if LOOK["state"] == "error" else ""
         if look_on(d) and not todo:
-            return f'{err}<div class="lookbox"><b>Ready.</b> <span class="muted">New photos are added after each scan.</span></div>'
+            return f'{err}<div class="lookbox"><b>Ready.</b> <span class="muted">New photos are added after each scan.</span> <button class="sm" onclick="lookAgain()">Look at all photos again…</button></div>'
         have = have_model()
         mb = DOWNLOAD_MB["cpu" if pick_providers("auto")[0] == "CPUExecutionProvider" else "gpu"]
         return (f'{err}<div class="lookbox"><button class="pri" onclick="lookStart(this)">{ic("eye", 16)}'

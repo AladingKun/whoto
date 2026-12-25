@@ -1806,6 +1806,13 @@
   "Looking for photos that look the same …": "똑같아 보이는 사진을 찾는 중…",
   "Found {n} extra copies": "남는 사본 {n}개를 찾았습니다",
   "Found {n} extra copy": "남는 사본 {n}개를 찾았습니다",
-  "Stopped looking for copies": "사본 찾기를 멈췄습니다"
+  "Stopped looking for copies": "사본 찾기를 멈췄습니다",
+  "Updating the library …": "라이브러리를 업데이트하는 중…",
+  "Before updating the library": "라이브러리를 업데이트하기 전",
+  "Look at all photos again…": "모든 사진 다시 살펴보기…",
+  "Look at all photos again?": "모든 사진을 다시 살펴볼까요?",
+  "Whoto starts from the beginning. You can keep using it, but until it’s done, searching by what’s in a photo only finds the photos it has looked at.": "Whoto가 처음부터 다시 시작합니다. 계속 사용할 수 있지만, 끝날 때까지는 사진에 담긴 것으로 찾으면 이미 살펴본 사진만 나옵니다.",
+  "Only needed if the search finds strange things. Your photos, names and faces stay as they are.": "검색 결과가 이상할 때만 필요합니다. 사진, 이름, 얼굴은 그대로입니다.",
+  "Whoto is already looking at your photos.": "Whoto가 이미 사진을 살펴보고 있습니다."
  }
 }

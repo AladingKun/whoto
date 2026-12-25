@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
+from . import upgrade
 from .common import DEFAULTS, SIDE_TURN
 
 
@@ -51,8 +52,6 @@ CREATE TABLE IF NOT EXISTS undo(           -- what the user's last actions chang
 CREATE TABLE IF NOT EXISTS removed_faces(  -- faces the user deleted: not found again when the photo is rescanned
   id INTEGER PRIMARY KEY, photo_id INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE, emb BLOB NOT NULL);
 CREATE INDEX IF NOT EXISTS removed_faces_photo ON removed_faces(photo_id);
-CREATE TABLE IF NOT EXISTS photo_sig(       -- a tiny fingerprint of the whole photo, to tell copies from similar shots
-  photo_id INTEGER PRIMARY KEY REFERENCES photos(id) ON DELETE CASCADE, sig BLOB);
 CREATE TABLE IF NOT EXISTS left_out(       -- copies hidden in an older version: scans skip them
   path TEXT PRIMARY KEY, kept TEXT, time TEXT);
 CREATE TABLE IF NOT EXISTS copy_pairs(      -- photos that were compared (copies.py): identical files, or how much the pictures differ
@@ -93,12 +92,16 @@ CREATE TABLE IF NOT EXISTS not_same(       -- user answered "different people" (
 
 
 def open_db(path):
+    """Open a library: makes a new one, or brings one of an older version up to date (see upgrade.py)."""
     Path(path).parent.mkdir(parents=True, exist_ok=True)
+    upgrade.check(path)
     db = sqlite3.connect(str(path), timeout=60, check_same_thread=False)
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys=ON")
     db.execute("PRAGMA journal_mode=WAL")
     db.execute("PRAGMA synchronous=NORMAL")
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='photos'").fetchone():
+        db.execute(f"PRAGMA user_version={upgrade.NOW}")  # a new library has nothing to bring up to date
     db.executescript(SCHEMA)
     cols = {r["name"] for r in db.execute("PRAGMA table_info(faces)")}
     if "auto" not in cols:  # library from an older version
@@ -156,6 +159,7 @@ def open_db(path):
     # a random id per library, so cached images of one library are never shown for another
     db.execute("INSERT OR IGNORE INTO meta VALUES('library_id', ?)", (os.urandom(8).hex(),))
     db.commit()
+    upgrade.upgrade(db, path)
     return db
 
 

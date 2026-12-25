@@ -159,7 +159,7 @@ def test_the_pages_and_the_job(lib):
         time.sleep(.05)
     assert j["state"] == "done" and j["text"] == "Found 2 extra copies"
     html = get(c, "/cleanup").get_data(as_text=True)
-    assert "Look through them" in html and "Look again" not in html and "Copies you hid" not in html
+    assert "Look through them" in html and "<span>Look again" not in html and "Copies you hid" not in html
     post(c, "/api/kind", {"ids": [ids["c"]], "kind": "receipt"})
     db.execute("INSERT INTO left_out VALUES('/x/1.jpg', '/x/2.jpg', '')")
     db.commit()

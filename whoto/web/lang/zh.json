@@ -1797,6 +1797,13 @@
   "Looking for photos that look the same …": "正在查找看起来相同的照片……",
   "Found {n} extra copies": "找到 {n} 份多余的副本",
   "Found {n} extra copy": "找到 {n} 份多余的副本",
-  "Stopped looking for copies": "已停止查找副本"
+  "Stopped looking for copies": "已停止查找副本",
+  "Updating the library …": "正在更新资料库……",
+  "Before updating the library": "更新资料库之前",
+  "Look at all photos again…": "重新查看所有照片…",
+  "Look at all photos again?": "重新查看所有照片？",
+  "Whoto starts from the beginning. You can keep using it, but until it’s done, searching by what’s in a photo only finds the photos it has looked at.": "Whoto 会从头开始。你可以继续使用，但在完成之前，按照片内容搜索只能找到已经看过的照片。",
+  "Only needed if the search finds strange things. Your photos, names and faces stay as they are.": "只有搜索结果很奇怪时才需要。你的照片、名字和人脸都不会改变。",
+  "Whoto is already looking at your photos.": "Whoto 已经在查看你的照片。"
  }
 }

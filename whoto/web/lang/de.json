@@ -1806,6 +1806,13 @@
   "Looking for photos that look the same …": "Gleich aussehende Fotos werden gesucht …",
   "Found {n} extra copies": "{n} überzählige Kopien gefunden",
   "Found {n} extra copy": "{n} überzählige Kopie gefunden",
-  "Stopped looking for copies": "Suche nach Kopien angehalten"
+  "Stopped looking for copies": "Suche nach Kopien angehalten",
+  "Updating the library …": "Die Bibliothek wird aktualisiert …",
+  "Before updating the library": "Vor dem Aktualisieren der Bibliothek",
+  "Look at all photos again…": "Alle Fotos noch einmal ansehen…",
+  "Look at all photos again?": "Alle Fotos noch einmal ansehen?",
+  "Whoto starts from the beginning. You can keep using it, but until it’s done, searching by what’s in a photo only finds the photos it has looked at.": "Whoto fängt von vorn an. Du kannst es weiter benutzen, aber bis es fertig ist, findet die Suche nach dem Bildinhalt nur die Fotos, die schon angesehen sind.",
+  "Only needed if the search finds strange things. Your photos, names and faces stay as they are.": "Nur nötig, wenn die Suche Seltsames findet. Deine Fotos, Namen und Gesichter bleiben, wie sie sind.",
+  "Whoto is already looking at your photos.": "Whoto sieht sich deine Fotos schon an."
  }
 }

@@ -2,6 +2,9 @@ const SVG_CAL='<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="
 const SVG_PIN='<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>';
 // ---- Search by what's in the photo: turning it on, and how far it got
 async function lookStart(b){b.disabled=true;await apiq('/api/look/start',{});refresh();jobsSoon()}
+function lookAgain(){const[m,close]=fBox('<div class="ptitle">Look at all photos again?</div><p>Whoto starts from the beginning. You can keep using it, but until it’s done, searching by what’s in a photo only finds the photos it has looked at.</p><p class="muted">Only needed if the search finds strange things. Your photos, names and faces stay as they are.</p>'+
+ '<div class="bar" style="margin:14px 0 0;justify-content:flex-end"><button class="cno">Cancel</button><button class="pri dyes okb">Look again</button></div>');m.querySelector('.cno').onclick=close;
+ m.querySelector('.dyes').onclick=async()=>{close();if(await apiq('/api/look/again',{})){refresh();jobsSoon()}};m.querySelector('.cno').focus()}
 async function lookStop(b){b.disabled=true;await apiq('/api/look/stop',{})}
 async function lookPoll(again){const box=document.querySelector('[data-look=running]');if(!box||box._on&&!again)return;box._on=1;let j;try{j=await (await fetch('/api/look/status')).json()}catch(e){return}
  if(j.state!=='running'){refresh();return}

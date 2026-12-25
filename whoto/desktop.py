@@ -12,6 +12,7 @@ import urllib.request
 import webbrowser
 from pathlib import Path
 
+from . import upgrade
 from .common import APP_DIR, VERSION
 
 PORTS = range(8765, 8785)
@@ -178,6 +179,16 @@ class Window:
 
     def show(self, start):
         def go():
+            def tell(text):
+                """What takes a while, under the logo. In the language of the computer: the pages aren't there yet."""
+                try:
+                    from .web.langs import LANGS
+                    say = {k: v["text"].get(text, text) for k, v in LANGS.items()}
+                    self.win.evaluate_js(f"(t=>{{const l=navigator.language;document.querySelector('div').lastChild.textContent="
+                                         f"(/^zh-(tw|hk|mo|hant)/i.test(l)?t['zh-TW']:t[l.slice(0,2)])||{json.dumps(text)}}})({json.dumps(say)})")
+                except Exception as e:
+                    print(f"The window couldn't show it: {type(e).__name__}: {e}", flush=True)
+            upgrade.SAY.append(tell)
             try:
                 url, self.app = start()
                 self.app.whoto.OWN_WINDOW["up"] = self.up
@@ -329,6 +340,10 @@ def main(argv=None):
             except Exception as e:  # no place for an icon: keep serving
                 print(f"No icon next to the clock ({type(e).__name__}: {e})", flush=True)
                 threading.Event().wait()
+    except upgrade.LibraryTooNew as e:
+        print(e, flush=True)
+        _say(str(e))
+        os._exit(1)
     except Exception as e:
         import traceback
         traceback.print_exc()

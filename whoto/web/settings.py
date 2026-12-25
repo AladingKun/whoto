@@ -13,6 +13,7 @@ from ..db import bump_faces_version, connect_db, open_db
 from ..export import export_people, export_photos, export_rows, inside_roots
 from ..grouping import recluster
 from ..models import FINDERS, get_finder, pick_providers
+from ..look import forget_looks
 from ..paths import can_pick_folder, local_path, pick_folder, reveal_in_folder, save_roots, scan_roots, shown_path
 from ..places import map_offline
 from ..scan import scan_folders, scan_notes
@@ -130,10 +131,12 @@ def register(app, S):
         except Exception as e:
             return jsonify(error=f"Couldn't save a backup first, so nothing was changed: {e}")
         bump_faces_version(d, photos=True)
+        ids = [r[0] for r in d.execute("SELECT id FROM photos WHERE path LIKE ? ESCAPE '\\'", (like,))]
         d.execute("DELETE FROM photos WHERE path LIKE ? ESCAPE '\\'", (like,))
         del roots[p]
         save_roots(d, roots)
         d.commit()
+        forget_looks(db_path, ids)
         return jsonify(ok=True, label=f"Took {shown_path(p)} out of Whoto ({n:,} photos)")
 
     def finder_html(d):

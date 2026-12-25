@@ -10,6 +10,7 @@ import threading
 import time
 from pathlib import Path
 
+from .upgrade import check
 from .db import bump_faces_version, bump_photos_version
 
 
@@ -117,6 +118,7 @@ def paths_here(db_path, backup=True):
     from .backups import make_backup  # here, not at the top: backups uses this module
     if not Path(db_path).exists():
         return
+    check(db_path)
     con = sqlite3.connect(str(db_path), timeout=60)
     try:
         some = [r[0] for r in con.execute("SELECT path FROM photos LIMIT 200")]

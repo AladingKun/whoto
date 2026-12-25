@@ -166,7 +166,17 @@ def get_look(models_dir, provider="auto", progress=None):
 
 def look_db(db_path):
     p = Path(db_path)
-    con = sqlite3.connect(str(p.with_name(p.stem + ".look.db")), timeout=60, check_same_thread=False)
+    f = p.with_name(p.stem + ".look.db")
+    con = sqlite3.connect(str(f), timeout=60, check_same_thread=False)
+    try:
+        con.execute("PRAGMA schema_version").fetchone()
+    except sqlite3.DatabaseError as e:
+        if type(e) is not sqlite3.DatabaseError:  # only busy, or can't be opened now
+            raise
+        print("The search file is damaged: starting a new one.", flush=True)  # everything in it can be worked out again
+        con.close()
+        f.unlink()
+        con = sqlite3.connect(str(f), timeout=60, check_same_thread=False)
     con.execute("CREATE TABLE IF NOT EXISTS look(photo_id INTEGER PRIMARY KEY, file TEXT NOT NULL, v BLOB)")  # v NULL: can't be read
     con.execute("CREATE TABLE IF NOT EXISTS model(name TEXT)")
     if [r[0] for r in con.execute("SELECT name FROM model")] != [MODEL]:  # numbers of another model can't be compared
@@ -248,6 +258,21 @@ def look_at_photos(db, db_path, models_dir, progress=None, stop=None, workers=8)
             done += len(c)
             progress(f"Looking at your photos: {done:,} of {len(todo):,}", done, len(todo))
     return done
+
+
+def forget_looks(db_path, ids=None):
+    """Photos that left the library (None: all of them, to look at them again)."""
+    try:
+        with closing(look_db(db_path)) as con:
+            if ids is None:
+                con.execute("DELETE FROM look")
+            else:
+                con.executemany("DELETE FROM look WHERE photo_id=?", [(i,) for i in ids])
+            con.commit()
+    except sqlite3.Error as e:  # not important: numbers of photos that aren't there are never used
+        print(f"Couldn't clean up the search: {e}", flush=True)
+        if ids is None:
+            raise
 
 
 _VECTORS = {}

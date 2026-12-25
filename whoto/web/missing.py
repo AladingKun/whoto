@@ -5,6 +5,7 @@ import os
 
 from ..backups import make_backup
 from ..db import bump_faces_version
+from ..look import forget_looks
 from ..paths import local_path, relocate, relocate_check, scan_roots, shown_path
 from .icons import ic
 
@@ -69,6 +70,7 @@ def register(app, S):
         bump_faces_version(d, photos=True)
         d.executemany("DELETE FROM photos WHERE id=? AND missing_since IS NOT NULL AND trashed IS NULL", [(i,) for i in ids])
         d.commit()
+        forget_looks(db_path, ids)
         return jsonify(ok=True, label=f"Removed {len(ids):,} missing photos")
 
     @app.post("/api/folders/relocate")

@@ -910,6 +910,7 @@ whoto/
 ├── grouping.py     grouping faces into people (Chinese whispers, Update groups)
 ├── family.py       relations between people
 ├── copies.py       finding the same photo twice, for Clean up
+├── upgrade.py      numbered steps that bring an older library up to date
 ├── backups.py      backups of the library
 ├── export.py       a folder per person
 ├── places.py       where photos were taken

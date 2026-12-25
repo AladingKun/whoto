@@ -1806,6 +1806,13 @@
   "Looking for photos that look the same …": "同じに見える写真を探しています…",
   "Found {n} extra copies": "余分なコピーが {n} 枚見つかりました",
   "Found {n} extra copy": "余分なコピーが {n} 枚見つかりました",
-  "Stopped looking for copies": "コピーの検索を停止しました"
+  "Stopped looking for copies": "コピーの検索を停止しました",
+  "Updating the library …": "ライブラリを更新しています…",
+  "Before updating the library": "ライブラリを更新する前",
+  "Look at all photos again…": "すべての写真をもう一度見る…",
+  "Look at all photos again?": "すべての写真をもう一度見ますか？",
+  "Whoto starts from the beginning. You can keep using it, but until it’s done, searching by what’s in a photo only finds the photos it has looked at.": "Whoto が最初からやり直します。その間も使えますが、終わるまでは、写っているもので検索しても、すでに見た写真しか見つかりません。",
+  "Only needed if the search finds strange things. Your photos, names and faces stay as they are.": "検索結果がおかしいときだけ必要です。写真、名前、顔はそのままです。",
+  "Whoto is already looking at your photos.": "Whoto はすでに写真を見ています。"
  }
 }

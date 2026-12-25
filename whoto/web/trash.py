@@ -4,11 +4,10 @@ where it is until you delete it here: then it goes to the system's Recycle Bin (
 import os
 import threading
 import time
-from contextlib import closing
 
 from ..backups import backup_if_old
 from ..db import bump_faces_version, bump_photos_version, connect_db
-from ..look import look_db
+from ..look import forget_looks
 from ..paths import shown_path
 from ..recycle import Bins, recycle
 from .icons import ic
@@ -130,12 +129,7 @@ def register(app, S):
                 small.unlink(missing_ok=True)
                 n += 1
             if n:
-                try:
-                    with closing(look_db(db_path)) as con:
-                        con.executemany("DELETE FROM look WHERE photo_id=?", [(i,) for i in ids if not d.execute("SELECT 1 FROM photos WHERE id=?", (i,)).fetchone()])
-                        con.commit()
-                except Exception as e:
-                    print(f"Couldn't clean up the search: {e}", flush=True)
+                forget_looks(db_path, [i for i in ids if not d.execute("SELECT 1 FROM photos WHERE id=?", (i,)).fetchone()])
             TRASH.update(state="done", done=len(ids), kept=kept, n=n, text=f"Deleted {photos(n)}" + (f", {sum(kept.values()):,} still in Trash" if kept else ""))
         except Exception as e:
             TRASH.update(state="error", kept=kept, n=n, text=f"Deleting stopped: {type(e).__name__}: {e}")

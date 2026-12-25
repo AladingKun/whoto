@@ -10,6 +10,7 @@ from .grouping import cmd_cluster, cmd_reset
 from .paths import paths_here
 from .scan import cmd_scan
 from .stats import cmd_stats
+from .upgrade import LibraryTooNew
 from .web.app import cmd_serve
 
 
@@ -71,10 +72,12 @@ def main():
     q.set_defaults(fn=cmd_evaluate)
 
     args = ap.parse_args()
-    if args.fn not in (cmd_backup, cmd_evaluate):  # (restoring a backup converts it at the next start; evaluate only reads)
-        paths_here(args.db)
     try:
+        if args.fn not in (cmd_backup, cmd_evaluate):  # (restoring a backup converts it at the next start; evaluate only reads)
+            paths_here(args.db)
         args.fn(args)
+    except LibraryTooNew as e:
+        raise SystemExit(str(e))
     except KeyboardInterrupt:
         print("\nStopped. Progress is saved; run the same command again to continue.")
 
