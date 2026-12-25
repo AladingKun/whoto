@@ -22,7 +22,7 @@ function tr(s){if(!s||!/[A-Za-z]{2}/.test(s))return null;const lead=s.match(/^\s
  let r=one(t);
  if(r==null&&t.includes(' · '))r=parts(t,' · ',' · ');
  if(r==null)r=wrap(t);
- if(r==null)r=parts(t,/(?<=[.?!])\s+(?=[A-Z0-9✓↶(])/,'');
+ if(r==null)r=parts(t,/(?<=[.?!])\s+(?=[A-Z0-9✓↶(])/,/^(zh|ja)/i.test(L.html)?'':' ');  // Chinese and Japanese: no space between sentences
  if(r==null){MISS.add(key(t)[0]);return null}return lead+r+suf+trail}
 // a message around another one (the Undo button, toasts), or arrows and dots around a text: translate the inside
 const WR=[[/^Undo: (.+) \(Ctrl\+Z\)$/,L.wrap[0]],[/^Undo: (.+)$/,L.wrap[1]],
