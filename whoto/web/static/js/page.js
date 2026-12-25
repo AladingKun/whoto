@@ -14,11 +14,12 @@ const BUILT=/placesMap|placesPoll|copiesPoll|peopleMap|familyTree|ftWho|checkIni
 const AGAIN=/^(scanPoll|devCheck|calKeys|todoKeys|relInit|todoCounts|photoNav)\b/;  // scripts in the page that run again after an update
 let REFRESH=0;
 // show the page as it is now, without loading it again: only what changed is touched, and you stay where you are.
-// msg: shown for a moment. o.top: go to the top. o.to: a function that scrolls to where you want to be. o.back: light up what came back (Undo). o.hold: keep this element where it is
+// msg: shown for a moment. o.top: go to the top. o.to: a function that scrolls to where you want to be. o.url: get this
+// page instead. o.still: no motion. o.back: light up what came back (Undo). o.hold: keep this element where it is
 async function refresh(msg,o={}){const my=++REFRESH,main=document.querySelector('main');let doc;
  const full=()=>{if(msg)try{sessionStorage.setItem('toast',msg)}catch(e){}if(o.top){try{history.scrollRestoration='manual';history.replaceState(null,'',location.href)}catch(e){}scrollTo(0,0)}location.reload()};
  if(!main||[...main.querySelectorAll('script')].some(s=>BUILT.test(s.textContent)))return full();
- try{const r=await fetch(location.href,{cache:'no-store'});if(r.status===404&&PID_){if(msg)try{sessionStorage.setItem('toast',msg)}catch(e){}return goAway('/')}
+ try{const r=await fetch(o.url||location.href,{cache:'no-store'});if(r.status===404&&PID_){if(msg)try{sessionStorage.setItem('toast',msg)}catch(e){}return goAway('/')}
   if(!r.ok||r.redirected)return full();doc=new DOMParser().parseFromString(await r.text(),'text/html')}catch(e){return full()}
  if(my!==REFRESH)return;const nm=doc.querySelector('main');if(!nm)return full();
  const small=m=>[...m.querySelectorAll('script')].map(s=>s.textContent).filter(t=>t.includes('miniMap')).join();if(small(main)!==small(nm))return full();  // the photo is somewhere else now
@@ -39,6 +40,6 @@ async function refresh(msg,o={}){const my=++REFRESH,main=document.querySelector(
   else{const e=o.hold?document.querySelector(o.hold):at&&document.getElementById(at.id);if(e)scrollTo({top:scrollY+e.getBoundingClientRect().top-top,behavior:'instant'})}
   if(o.back)for(const e of came.slice(0,200)){e.classList.add('cameback');setTimeout(()=>e.classList.remove('cameback'),1400)}};
  keyed(main);keyed(nm);fuseEnd();
- if(document.startViewTransition&&MOTION()&&!document.hidden)try{const t=document.startViewTransition(swap);t.ready.catch(()=>{});t.finished.catch(()=>{});await t.updateCallbackDone}catch(e){console.error(e)}  // (a faster next one skips this one's motion)
+ if(!o.still&&document.startViewTransition&&MOTION()&&!document.hidden)try{const t=document.startViewTransition(swap);t.ready.catch(()=>{});t.finished.catch(()=>{});await t.updateCallbackDone}catch(e){console.error(e)}  // (a faster next one skips this one's motion)
 else swap();
  if(msg)ntoast(msg,3000)}

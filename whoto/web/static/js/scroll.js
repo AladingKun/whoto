@@ -53,7 +53,7 @@ function infInit(){if(INF)return;const pg=document.querySelector('.pager[data-in
  const moved=()=>{check();clearTimeout(T);T=setTimeout(place,200)};
  INF={can:d=>!failed&&!!(d>0?next:prev),more:d=>load(d>0?next:prev,d),check,moved,first:()=>first,end:()=>{over=true;clearTimeout(T);up.remove();sk.remove();pg.classList.remove('infon','inffail','loading');msg.textContent='';INF=null}};show();check()}
 let LASTY=0;
-addEventListener('scroll',()=>{const up=scrollY<LASTY-2;LASTY=scrollY;if(!INF)return;INF.moved();
+addEventListener('scroll',()=>{const up=scrollY<LASTY-2;LASTY=scrollY;if(!INF||SCRUB)return;INF.moved();
  if(up&&!SCRUB&&INF.can(-1)){const b=document.querySelector('.infup');if(b&&b.getBoundingClientRect().bottom>-900)INF.more(-1)}},{passive:true});  // going up in the middle of a list: the photos before
 addEventListener('resize',()=>{if(INF)INF.check()});
 onPage(infInit);
