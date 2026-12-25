@@ -24,6 +24,7 @@ Ein privater Foto-Organizer mit KI, der komplett auf deinem Computer läuft. Kei
 | ✅ | **Zu tun** | Was noch zu sortieren ist, mit einer Schaltfläche für jedes. Die 25 größten Gruppen zu benennen sortiert das meiste |
 | 🙋 | **Dieselbe Person?** | Fragt nach Gruppen, die sich ähneln. Ein Klick führt sie zusammen, und die Antwort wird gemerkt |
 | 🎞️ | **Über die Jahre** | Das beste Foto von jemandem aus jedem Jahr, mit wem und wo |
+| 🎁 | **Das Jahr in Fotos** | Ein Jahr auf einen Blick: das beste Foto jedes Monats, wer dabei war, wer wieder da ist und wo du warst |
 | 💬 | **Suchen mit einem Satz** | „Anna und Ben in Peking 2019“: Namen, Orte und Daten, in mehreren Sprachen |
 | 🌅 | **Suchen nach dem Bildinhalt** | „Strand bei Sonnenuntergang“, „Geburtstagstorte“. Ein KI-Modell auf deinem Computer sieht sich die Fotos an |
 | 📅 | **Fotos und Kalender** | Alle Fotos nach Datum, ein Kalender, der bei mehr Fotos dunkler wird, und **An diesem Tag** |
@@ -295,6 +296,7 @@ Klicke auf einen Abschnitt, um ihn zu öffnen.
   **Sortiere** nach **Die meisten Fotos**, **Name** oder **Zuletzt gesehen** (wer auf deinen neuesten Fotos ist). Deine Wahl wird gespeichert.
 - **Fahre über eine Karte**, um vier kleine Schaltflächen zu sehen, die ohne Neuladen der Seite funktionieren:
   - **★** (oben links): eine benannte Person zum Favoriten machen. Favoriten stehen immer vorne.
+  - **Eine Gruppe einklappen:** auf die Überschrift einer Gruppe klicken (zum Beispiel **★ Favoriten**), um sie ein- oder wieder auszuklappen. Whoto merkt es sich.
   - **Bild** (oben rechts): das angezeigte Gesicht wählen.
   - **✎** (unten rechts): direkt einen Namen eingeben. Der Name einer vorhandenen Person führt beide zusammen (es wird vorher gefragt).
     **Enter** speichert, **Esc** bricht ab.
@@ -371,6 +373,7 @@ Klicke auf einen Abschnitt, um ihn zu öffnen.
 - **Kalender:** deine Fotos nach Datum, in vier Ebenen (**Kalender › 2018 › September › 2. September**).
   - **Kalender:** **An diesem Tag** (das heutige Datum in früheren Jahren), dann eine Karte für jedes Jahr.
   - **Ein Jahr:** zwölf kleine Monate, jeder Tag schattiert nach der Zahl der Fotos (dunkler ist mehr).
+  - **Das Jahr in Fotos** (ein Tab bei jedem Jahr): das beste Foto jedes Monats, wer auf den meisten Fotos ist und wer am häufigsten zusammen, **Erste Fotos mit** und **Wieder da** (3 Jahre oder länger auf keinem Foto), Orte sowie der Monat und der Tag mit den meisten Fotos. Nur benannte Personen zählen. Wen du dort lieber nicht siehst: **×** auf der Karte, oder **Mehr › In „Das Jahr in Fotos“ auslassen** auf der Seite der Person. Auch kein Foto mit dieser Person wird ausgewählt; **Ausgelassen** ganz unten holt sie zurück.
   - **Ein Monat:** ein großer Kalender mit einem Foto von jedem Tag.
   - **Ein Tag:** alle seine Fotos, und **Wer** darauf ist.
   - **‹ ›** oder **← →** gehen zum vorigen und nächsten Jahr, Monat oder Tag.

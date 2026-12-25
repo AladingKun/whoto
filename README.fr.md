@@ -24,6 +24,7 @@ Un classeur de photos privé, avec IA, qui fonctionne entièrement sur votre ord
 | ✅ | **À faire** | Ce qui reste à trier, avec un bouton pour chaque chose. Nommer les 25 plus grands groupes trie l’essentiel |
 | 🙋 | **La même personne ?** | Pose des questions sur les groupes qui se ressemblent. Un clic les fusionne et la réponse est retenue |
 | 🎞️ | **Au fil des années** | La meilleure photo de quelqu’un pour chaque année, avec qui et où |
+| 🎁 | **L’année en photos** | Une année en un coup d’œil : la meilleure photo de chaque mois, qui était là, qui est revenu, où vous êtes allé |
 | 💬 | **Chercher avec une phrase** | « Anna et Ben à Pékin en 2019 » : noms, lieux et dates, en plusieurs langues |
 | 🌅 | **Chercher par le contenu** | « Plage au coucher du soleil », « gâteau d’anniversaire ». Un modèle d’IA sur votre ordinateur regarde les photos |
 | 📅 | **Photos et Calendrier** | Toutes les photos par date, un calendrier plus foncé quand il y en a plus, et **Ce jour-là** |
@@ -295,6 +296,7 @@ Cliquez sur une section pour l’ouvrir.
   **Triez** par **Le plus de photos**, **Nom** ou **Vus récemment** (qui figure sur vos photos les plus récentes). Votre choix est mémorisé.
 - **Survolez une carte** pour voir quatre petits boutons qui marchent sans recharger la page :
   - **★** (en haut à gauche) : faire d’une personne nommée un favori. Les favoris passent toujours en premier.
+  - **Replier un groupe :** cliquez sur le titre d’un groupe (par exemple **★ Favoris**) pour le replier ou le rouvrir. Whoto s’en souvient.
   - **Photo** (en haut à droite) : choisir le visage affiché.
   - **✎** (en bas à droite) : taper un nom sur place. Le nom d’une personne existante fusionne les deux (il demande d’abord).
     **Entrée** enregistre, **Échap** annule.
@@ -371,6 +373,7 @@ Cliquez sur une section pour l’ouvrir.
 - **Calendrier :** vos photos par date, sur quatre niveaux (**Calendrier › 2018 › septembre › 2 septembre**).
   - **Calendrier :** **Ce jour-là** (la date du jour les années précédentes), puis une carte par année.
   - **Une année :** douze petits mois, chaque jour teinté selon le nombre de photos (plus foncé, c’est plus).
+  - **L’année en photos** (un onglet sur chaque année) : la meilleure photo de chaque mois, qui est sur le plus de photos et qui est le plus souvent ensemble, **Premières photos avec** et **De retour** (sur aucune photo depuis 3 ans ou plus), les lieux, et le mois et le jour les plus photographiés. Seules les personnes nommées comptent. Pour ne pas y voir quelqu’un : **×** sur sa carte, ou **Plus › Ne pas inclure dans L’année en photos** sur sa page. Aucune photo avec cette personne n’est choisie non plus ; **Non inclus**, en bas, permet de la remettre.
   - **Un mois :** un grand calendrier avec une photo de chaque jour.
   - **Un jour :** toutes ses photos, et **Qui** y figure.
   - **‹ ›** ou **← →** vont à l’année, au mois ou au jour d’avant et d’après.

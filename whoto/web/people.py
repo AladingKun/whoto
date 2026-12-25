@@ -37,24 +37,39 @@ def register(app, S):
         elif srt == "recent":
             people.sort(key=lambda r: r["last"], reverse=True)
         people.sort(key=lambda r: (r["name"] is None, not (r["name"] and r["fav"])))  # favourites, then named, then the rest
-        total = len(people)
-        st = request.args.get("start", "")
-        start = int(st) if st.isdigit() else (pg - 1) * per
-        pg = start // per + 1
-        rows = people[start: start + per]
         sec = lambda r: "fav" if r["name"] and r["fav"] else "named" if r["name"] else "unnamed"
+        SECS = {"fav": "★ Favourites", "named": "Named", "unnamed": "Not named yet"}
         cnt = {}
         for r in people:
             cnt[sec(r)] = cnt.get(sec(r), 0) + 1
+        fold = set(request.cookies.get("people_fold_hidden" if hidden else "people_fold", "").split(".")) & set(cnt)
+        cards_of = [r for r in people if sec(r) not in fold]  # a folded group: only its heading
+        total = len(cards_of)
+        st = request.args.get("start", "")
+        start = int(st) if st.isdigit() else (pg - 1) * per
+        pg = start // per + 1
+        rows = cards_of[start: start + per]
         nnamed = cnt.get("fav", 0) + cnt.get("named", 0)
         seen = lambda t: f"{_cal.month_abbr[int(t[5:7])]} {t[:4]}" if len(t) >= 7 and t[5:7].isdigit() and 1 <= int(t[5:7]) <= 12 else ""
         out, last = [], None
-        for r in rows:
+
+        def heading(k):
+            shut = k in fold
+            return (f'<div class="gsec{" folded" if shut else ""}" data-sec="{k}"><button class="gfold" aria-expanded="{"false" if shut else "true"}" '
+                    f'title="{"Show this group" if shut else "Fold this group"}" onclick="secFold(this)"><i></i>{SECS[k]} '
+                    f'<span class="muted gn">{cnt[k]:,}</span></button>'
+                    + ('<span class="muted gsub">click one to name it, or hide strangers</span>' if k == "unnamed" and not shut else "") + '</div>')
+
+        def folded(a, b):  # the headings of the folded groups between these two (None: the start / the end)
+            ks = [x for x in SECS if x in cnt]
+            return "".join(heading(x) for x in ks[ks.index(a) + 1 if a else 0:ks.index(b) if b else None] if x in fold)
+        for i, r in enumerate(rows, start):
             named, k = bool(r["name"]), sec(r)
             if k != last:  # a heading where favourites, named people and unnamed groups start
-                out.append(f'<div class="gsec" data-sec="{k}">{ {"fav": "★ Favourites", "named": "Named", "unnamed": "Not named yet"}[k]} '
-                           f'<span class="muted gn">{cnt[k]:,}</span>'
-                           + ('<span class="muted gsub">click one to name it, or hide strangers</span>' if k == "unnamed" else "") + '</div>')
+                prev = sec(cards_of[i - 1]) if i else None
+                if prev != k:  # not when a group just goes on from the page before
+                    out.append(folded(prev, k))
+                out.append(heading(k))
                 last = k
             sub = f'{r["np"]:,} photos' + (f' · {seen(r["last"])}' if srt == "recent" and seen(r["last"]) else "")
             out.append(
@@ -67,10 +82,12 @@ def register(app, S):
                 f'<button class="cb ren" title="{"Rename" if named else "Give a name"}" onclick="cardRename({r["id"]},this)">✎</button>'
                 f'<button class="cb hid" title="{"Unhide: show in People again" if hidden else "Hide: keep out of People (strangers)"}" '
                 f'onclick="cardHide({r["id"]},this,{0 if hidden else 1})">{ic("eye" if hidden else "hidden", 15)}</button></div>')
+        if start + per >= total:
+            out.append(folded(sec(cards_of[-1]) if cards_of else None, None))
         cards = "".join(out)
         if not people and not hidden and (JOB["state"] == "running" or not scan_roots(db())):
             return page("Welcome", welcome_html(), "people")  # the first start: no folders yet, or the first scan
-        if not rows:
+        if not people:
             cards = ('<div class="ftask" style="grid-column:1/-1;max-width:560px"><h2 class="fh2">No people found yet</h2><p class="muted">Whoto didn\'t find '
                          'faces in your folders yet. Add the folder with your photos, or scan your folders again.</p>'
                          f'<a class="btn pri" href="/folders">{ic("folder", 16)}Folders</a></div>') if not hidden else '<p class="muted">No hidden people.</p>'
@@ -91,7 +108,7 @@ def register(app, S):
                               ("az", "Name", "By name"),
                               ("recent", "Recently seen", "The people in your newest photos first")))
             + '<span class="muted gsub">★ on a person makes them a favourite: always first</span></div>')
-        body = f'<div class="hrow"><h1>{head}</h1>{exp}</div>{"" if hidden else new_photos_note(db())}{htabs if nhid or hidden else ""}{sortsw if people else ""}<div class="grid">{cards}</div>{pager(pg, total, per, "/?hidden=1" if hidden else "/", "people")}'
+        body = f'<div class="hrow"><h1>{head}</h1>{exp}</div>{"" if hidden else S.year_note(db()) + new_photos_note(db())}{htabs if nhid or hidden else ""}{sortsw if people else ""}<div class="grid">{cards}</div>{pager(pg, total, per, "/?hidden=1" if hidden else "/", "people")}'
         return page(head, body, "hidden" if hidden else "people")
 
     def welcome_html():

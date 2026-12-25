@@ -10,11 +10,23 @@ function secTidy(grid,sec){const h=grid.querySelector(':scope>.gsec[data-sec="'+
 function cardMove(card,sec,where){const grid=card.parentNode,old=card.dataset.sec;if(old===sec)return;
  secCount(grid,old,-1);card.remove();secTidy(grid,old);
  let h=grid.querySelector(':scope>.gsec[data-sec="'+sec+'"]');
- if(!h){h=document.createElement('div');h.className='gsec';h.dataset.sec=sec;h.innerHTML=SECN[sec]+' <span class="muted gn">0</span>';
+ if(!h){h=document.createElement('div');h.className='gsec';h.dataset.sec=sec;h.innerHTML='<button class="gfold" aria-expanded="true" title="Fold this group" onclick="secFold(this)"><i></i>'+SECN[sec]+' <span class="muted gn">0</span></button>';
   const order=['fav','named','unnamed'],after=order.slice(order.indexOf(sec)+1).map(s=>grid.querySelector(':scope>.gsec[data-sec="'+s+'"]')).find(x=>x);
   if(after)grid.insertBefore(h,after);else grid.appendChild(h)}
+ if(h.classList.contains('folded')){secCount(grid,sec,1);return}  // into a folded group: only its number changes
  if(where==='start')h.after(card);else{let last=h,n=h.nextElementSibling;while(n&&!n.classList.contains('gsec')){last=n;n=n.nextElementSibling}last.after(card)}
  card.dataset.sec=sec;secCount(grid,sec,1);card.classList.add('flash');setTimeout(()=>card.classList.remove('flash'),1500)}
+// fold or show a group on People: remembered (cookie); the server then sends only its heading
+function secFold(b){const h=b.closest('.gsec'),hid=new URLSearchParams(location.search).get('hidden'),k='people_fold'+(hid?'_hidden':''),
+  m=document.cookie.match(new RegExp('(?:^|; )'+k+'=([^;]*)')),s=new Set((m?m[1]:'').split('.').filter(Boolean)),sec=h.dataset.sec;
+ if(s.has(sec))s.delete(sec);else s.add(sec);setCookie(k,[...s].join('.'));
+ try{sessionStorage.setItem('foldat',sec+' '+Math.round(h.getBoundingClientRect().top)+(b.matches(':focus-visible')?' key':''))}catch(e){}
+ const u=new URL(location.href);u.searchParams.delete('page');u.searchParams.delete('start');u.hash='';location.replace(u)}
+addEventListener('DOMContentLoaded',()=>{let v=null;try{v=sessionStorage.getItem('foldat');sessionStorage.removeItem('foldat')}catch(e){}
+ if(!v)return;const[sec,top,kb]=v.split(' '),h=document.querySelector('.gsec[data-sec="'+sec+'"]');if(!h)return;  // the heading stays where it was clicked
+ history.scrollRestoration='manual';scrollTo({top:scrollY+h.getBoundingClientRect().top-top,behavior:'instant'});const f=h.querySelector('.gfold');if(f&&kb)f.focus({preventScroll:true})  // folded with the keyboard: carry on from there
+})
+async function yearOut(id,out){if(await apiq('/api/person/'+id+'/yearout',{out}))location.reload()}
 function cardGone(card){const grid=card.parentNode,sec=card.dataset.sec;card.classList.add('gone');
  setTimeout(()=>{card.remove();secCount(grid,sec,-1);secTidy(grid,sec);if(INF&&INF.check)INF.check()},250)}
 async function favToggle(id,b){const on=!b.classList.contains('on');if(!await apiq('/api/person/'+id+'/fav',{fav:on?1:0}))return;

@@ -114,6 +114,9 @@ def open_db(path):
     if "sex" not in {r["name"] for r in db.execute("PRAGMA table_info(persons)")}:
         db.execute("ALTER TABLE persons ADD COLUMN sex TEXT")  # 'm' / 'f', known from relations (father, sister …)
         db.commit()
+    if "no_year" not in {r["name"] for r in db.execute("PRAGMA table_info(persons)")}:
+        db.execute("ALTER TABLE persons ADD COLUMN no_year INTEGER DEFAULT 0")  # left out of every "year in photos"
+        db.commit()
     if "emb" in cols:  # older versions kept the blobs in the faces table: move them out
         _move_blobs(db)
     db.execute(BLOBS_TRIGGER)

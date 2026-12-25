@@ -28,13 +28,13 @@ def register(app, S):
         s = json.loads(r["data"])
         touched = set(s["touched"])
         created = [p for p in s["created"] if p not in touched]
-        for pid, name, locked, hidden, *more in s["persons"]:  # more: picture, ★, sex (not in older undo steps)
+        for pid, name, locked, hidden, *more in s["persons"]:  # more: picture, ★, sex, left out of the years (not in older undo steps)
             if d.execute("SELECT 1 FROM persons WHERE id=?", (pid,)).fetchone():
                 d.execute("UPDATE persons SET name=?, locked=?, hidden=? WHERE id=?", (name, locked, hidden, pid))
             else:
-                cover, fav, sex = more or (None, 0, None)
-                d.execute("INSERT INTO persons(id, name, locked, hidden, cover, fav, sex) VALUES(?,?,?,?,?,?,?)",
-                          (pid, name, locked, hidden, cover, fav, sex))
+                cover, fav, sex, no_year = [*more, *(None, 0, None, 0)[len(more):]]
+                d.execute("INSERT INTO persons(id, name, locked, hidden, cover, fav, sex, no_year) VALUES(?,?,?,?,?,?,?,?)",
+                          (pid, name, locked, hidden, cover, fav, sex, no_year))
         pc = s.get("photo_cols")
         for row in s.get("photos", []):  # photos left out as copies come back (their faces below)
             d.execute(f"INSERT OR IGNORE INTO photos({','.join(pc)}) VALUES({','.join('?' * len(pc))})", row)

@@ -24,6 +24,7 @@ Un organizador de fotos privado con IA que funciona por completo en tu ordenador
 | ✅ | **Pendientes** | Lo que queda por ordenar, con un botón para cada cosa. Con nombre en los 25 grupos más grandes, casi todo queda ordenado |
 | 🙋 | **¿La misma persona?** | Pregunta por grupos parecidos. Un clic los une y la respuesta se recuerda |
 | 🎞️ | **A lo largo de los años** | La mejor foto de alguien de cada año, con quién estaba y dónde |
+| 🎁 | **El año en fotos** | Un año de un vistazo: la mejor foto de cada mes, quién estaba, quién volvió y adónde fuiste |
 | 💬 | **Buscar con una frase** | «Anna y Ben en Pekín en 2019»: nombres, lugares y fechas, en varios idiomas |
 | 🌅 | **Buscar por lo que hay en la foto** | «Playa al atardecer», «tarta de cumpleaños». Un modelo de IA en tu ordenador mira las fotos |
 | 📅 | **Fotos y Calendario** | Todas las fotos por fecha, un calendario más oscuro donde hay más, y **Tal día como hoy** |
@@ -295,6 +296,7 @@ Haz clic en una sección para abrirla.
   **Ordena** por **Más fotos**, **Nombre** o **Vistos recientemente** (quién sale en tus fotos más nuevas). Tu elección se recuerda.
 - **Pasa el ratón por una tarjeta** para ver cuatro botones pequeños que funcionan sin recargar la página:
   - **★** (arriba a la izquierda): marca a una persona con nombre como favorita. Las favoritas siempre van primero.
+  - **Plegar un grupo:** haz clic en el título de un grupo (por ejemplo **★ Favoritos**) para plegarlo o volver a abrirlo. Whoto lo recuerda.
   - **Foto** (arriba a la derecha): elige la cara que se muestra.
   - **✎** (abajo a la derecha): escribe un nombre ahí mismo. El nombre de una persona que ya existe une a las dos (pregunta antes).
     **Enter** guarda, **Esc** cancela.
@@ -371,6 +373,7 @@ Haz clic en una sección para abrirla.
 - **Calendario:** tus fotos por fecha, en cuatro niveles (**Calendario › 2018 › septiembre › 2 de septiembre**).
   - **Calendario:** **Este día** (la fecha de hoy en años anteriores) y una tarjeta por cada año.
   - **Un año:** doce meses pequeños, cada día sombreado según cuántas fotos tiene (más oscuro es más).
+  - **El año en fotos** (una pestaña en cada año): la mejor foto de cada mes, quién sale en más fotos y quiénes salen más veces juntos, **Primeras fotos con** y **De vuelta** (3 años o más sin salir en ninguna foto), los lugares, y el mes y el día con más fotos. Solo cuentan las personas con nombre. Si prefieres no ver a alguien: **×** en su tarjeta, o **Más › Excluir de El año en fotos** en su página. Tampoco se elige ninguna foto en la que salga; **Excluidos**, abajo, permite recuperarlo.
   - **Un mes:** un calendario grande con una foto de cada día.
   - **Un día:** todas sus fotos, y **Quién** sale en ellas.
   - **‹ ›** o **← →** van al año, mes o día anterior y siguiente.

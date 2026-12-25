@@ -231,6 +231,8 @@ def register(app, S):
 
     S.face_q = face_q
 
+    S.cal_info = cal_info
+
     def cal_best(d, show, who, ks):
         """The best photo of these days: of their candidates (cal_info), the one that also has the sharpest, best lit
         face of someone you named (or one nearly as good, so the pictures change a little from start to start)."""
@@ -395,13 +397,22 @@ def register(app, S):
             yi = years.index(yr)
             older = years[yi + 1] if yi + 1 < len(years) else None
             newer = years[yi - 1] if yi > 0 else None
-            sel = ('<select title="Go to a year" onchange="location.href=\'/calendar?y=\'+this.value+\'' + sq + '\'">'
+            view = request.args.get("best") == "1" and not person
+            url0, vq = url, "&best=1" if view else ""
+            yurl = lambda y_: (f"/calendar?y={y_}&best=1" if view else url0("y=" + y_))
+            ytabs = ("" if person else f'<div class="tabs"><a href="{url("y=" + yr)}" class="{"" if view else "on"}">Days</a>'
+                     f'<a href="/calendar?y={yr}&best=1" class="{"on" if view else ""}">Year in photos</a></div>')
+            sel = ('<select title="Go to a year" onchange="location.href=\'/calendar?y=\'+this.value+\'' + (vq or sq) + '\'">'
                    + "".join(f'<option value="{y_}"{" selected" if y_ == yr else ""}>{y_} ({ycount[y_]:,})</option>' for y_ in years)
                    + '</select>')
             nav = ('<div class="calnav">'
-                   + (f'<a class="btn" href="{url("y=" + older)}">‹ {older}</a>' if older else "")
-                   + sel + (f'<a class="btn" href="{url("y=" + newer)}">{newer} ›</a>' if newer else "")
-                   + keys(older and url("y=" + older), newer and url("y=" + newer), "the year before / after") + '</div>')
+                   + (f'<a class="btn" href="{yurl(older)}">‹ {older}</a>' if older else "")
+                   + sel + (f'<a class="btn" href="{yurl(newer)}">{newer} ›</a>' if newer else "")
+                   + keys(older and yurl(older), newer and yurl(newer), "the year before / after") + '</div>')
+            if view:
+                prev = ycount.get(str(int(yr) - 1)) if not show else None
+                return page(f"{yr} in photos", crumb(("Calendar", "/calendar"), (yr, f"/calendar?y={yr}"), ("Year in photos", ""))
+                            + f'<h1>{yr} in photos</h1>{nav}{ytabs}' + S.year_html(d, yr, prev), "calendar")
             months_ = []
             for mo in range(1, 13):
                 mk = f"{yr}-{mo:02d}"
@@ -423,7 +434,7 @@ def register(app, S):
                 months_.append(f'<div class="cmon">{hd}<div class="cgrid">{g}</div></div>')
             legend = ('<div class="calleg">Fewer' + "".join(f'<span class="cd l{i}"></span>' for i in range(1, 6)) + 'More photos</div>')
             body = (crumb(("Calendar", url("")), (yr, ""))
-                    + f'<h1>{yr}</h1>{nav}{stabs("y=" + yr)}'
+                    + f'<h1>{yr}</h1>{nav}{ytabs}{stabs("y=" + yr)}'
                     f'<p class="muted">{plural(ycount[yr])}{what} in {yr}. Click a day to see its photos, '
                     f'or a month for a picture of each day.</p>{legend}<div class="calyear">{"".join(months_)}</div>')
             return page(f"Calendar {yr}" + (f" · {pname}" if person else ""), body, "calendar")
@@ -454,7 +465,7 @@ def register(app, S):
         tot = sum(ycount.values())
         body = (f'<h1>Calendar{" · " + escape(pname) if person else ""}</h1>' + stabs("")
                 + f'<p class="muted">{plural(tot)}{what} over {plural(len(years), "year")}. Click a year to see its days.{nodate_txt}</p>'
-                + otd_html + '<h2 class="calh2">Years</h2>' + f'<div class="cyears">{"".join(ycards)}</div>')
+                + ("" if person else S.year_banner(d)) + otd_html + '<h2 class="calh2">Years</h2>' + f'<div class="cyears">{"".join(ycards)}</div>')
         return page("Calendar" + (f" · {pname}" if person else ""), body, "calendar")
 
     @app.route("/api/search")

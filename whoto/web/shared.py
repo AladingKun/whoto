@@ -474,6 +474,9 @@ def build(app, db_path, models_dir):
                 f'<b>Merge into…</b><span>Same person as someone else? Move all of these faces there.</span></button>'
                 f'<button onclick="api(\'/api/person/{pid}/hide\',{{hidden:{0 if p["hidden"] else 1}}},\'/\')"><b>{hide_lbl}</b>'
                 f'<span>{"Show them in People again." if p["hidden"] else "Keep them out of People (for strangers). New photos of them stay hidden."}</span></button>'
+                + (f'<button onclick="yearOut({pid},{0 if p["no_year"] else 1})"><b>{"Show in Year in photos" if p["no_year"] else "Leave out of Year in photos"}</b>'
+                   f'<span>{"They can be in the yearly summaries again." if p["no_year"] else "They stay in People and in your photos, but not in the yearly summaries."}</span></button>'
+                   if p["name"] else "") +
                 f'<hr><button class="mdanger" onclick="if(confirm(\'Break up this group? Its faces go to Unsorted faces and the name is removed. (Undo can bring it back.)\'))api(\'/api/person/{pid}/dissolve\',{{}},\'/\')">'
                 f'<b>Break up group</b><span>Not one person? Its faces go back to Unsorted faces.</span></button>'
                 f'<button class="mdanger" data-who="{name or "this group"}" onclick="delGroup({pid},this.dataset.who,{nf})">'
@@ -749,7 +752,7 @@ def build(app, db_path, models_dir):
         ns = {tuple(r) for r in _in(d, "SELECT a, b FROM not_same WHERE a IN (?)", ps)}
         ns |= {tuple(r) for r in _in(d, "SELECT a, b FROM not_same WHERE b IN (?)", ps)}
         return {"touched": ps,
-                "persons": [list(r) for r in _in(d, "SELECT id, name, locked, hidden, cover, fav, sex FROM persons WHERE id IN (?)", ps)],
+                "persons": [list(r) for r in _in(d, "SELECT id, name, locked, hidden, cover, fav, sex, no_year FROM persons WHERE id IN (?)", ps)],
                 "faces": list(fr.values()), "not_same": sorted(ns),
                 "relations": sorted({tuple(r) for q in ("a", "b") for r in _in(d, f"SELECT a, b, base FROM relations WHERE {q} IN (?)", ps)}),
                 "relation_no": sorted({tuple(r) for q in ("a", "b") for r in _in(d, f"SELECT a, b, base FROM relation_no WHERE {q} IN (?)", ps)}),

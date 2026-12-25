@@ -24,6 +24,7 @@ A private, AI-powered photo organiser that runs entirely on your computer. No cl
 | ✅ | **To do** | A list of what's left to sort, one button each. Naming the 25 biggest groups sorts most of a library |
 | 🙋 | **Same person?** | Asks about groups that look alike. One click merges them, and the answer is remembered |
 | 🎞️ | **Through the years** | Someone's best photo of every year, with who they were with and where |
+| 🎁 | **Year in photos** | One year at a glance: the best photo of each month, who was there, who came back, where you went |
 | 💬 | **Search with a sentence** | “Anna and Ben in Beijing in 2019”: names, places and dates, in several languages |
 | 🌅 | **Search by what's in the photo** | “Beach at sunset”, “birthday cake”. An AI model on your computer looks at the pictures |
 | 📅 | **Photos and Calendar** | Every photo by date, a calendar shaded by how many, and **On this day** |
@@ -298,6 +299,7 @@ Click a section to open it.
   **Sort** by **Most photos**, **Name** or **Recently seen** (who's in your newest photos). Your choice is remembered.
 - **Hover a card** for four small buttons that work without reloading the page:
   - **★** (top left): make a named person a favourite. Favourites always come first.
+  - **Fold a group:** click **★ Favourites**, **Named** or **Not named yet** to fold it or open it again. Whoto remembers it.
   - **Picture** (top right): choose the face shown for them.
   - **✎** (bottom right): type a name in place. An existing person's name merges the two (it asks first).
     **Enter** saves, **Esc** cancels.
@@ -374,6 +376,7 @@ Click a section to open it.
 - **Calendar:** your photos by date, in four levels (**Calendar › 2018 › September › 2 September**).
   - **Calendar:** **On this day** (today's date in earlier years), then a card for every year.
   - **A year:** twelve small months, each day shaded by how many photos (darker is more).
+  - **Year in photos** (a tab on a year): the best photo of each month, who is in the most photos and who is most often together, **First photos with** and **Back again** (not in any photo for 3 years or more), places, and the busiest month and day. Only people you named count. Someone you'd rather not see there: **×** on their card, or **More › Leave out of Year in photos** on their page. No photo with them is picked either, and **Left out** at the bottom brings them back.
   - **A month:** a big calendar with a photo from each day.
   - **A day:** all its photos, and **Who** is in them.
   - **‹ ›** or **← →** go to the year, month or day before and after.
@@ -856,6 +859,7 @@ whoto/
     ├── find.py     the Search page
     ├── family.py   Family tree and relations
     ├── life.py     someone through the years
+    ├── year.py     Year in photos
     ├── missing.py  Missing photos, folders that moved
     ├── todo.py     To do, Strangers, Unsorted, Duplicate photos
     ├── settings.py Settings, Folders and scanning, Backups, Export
