@@ -1299,6 +1299,27 @@
   "Place names": "지명",
   "Maps": "지도",
   "Map viewer": "지도 표시",
-  "non-commercial use only": "비상업적 용도만"
+  "non-commercial use only": "비상업적 용도만",
+  "Graphics card": "그래픽 카드",
+  "It finds and compares faces much faster than the processor. Automatic uses it if it works, otherwise the processor. A change counts from the next scan.": "프로세서보다 훨씬 빠르게 얼굴을 찾고 비교합니다. ‘자동’은 작동하면 그래픽 카드를, 아니면 프로세서를 사용합니다. 변경은 다음 스캔부터 적용됩니다.",
+  "Automatic": "자동",
+  "Processor only": "프로세서만",
+  "Checking your graphics card …": "그래픽 카드를 확인하는 중…",
+  "Using your graphics card": "그래픽 카드 사용 중",
+  "Using the processor": "프로세서 사용 중",
+  "You chose this. Automatic would use your graphics card, which is much faster.": "직접 선택한 설정입니다. ‘자동’은 훨씬 빠른 그래픽 카드를 사용합니다.",
+  "The graphics card stopped working, so the processor took over.": "그래픽 카드가 작동을 멈춰 프로세서가 이어받았습니다.",
+  "Try the graphics card again": "그래픽 카드 다시 시도",
+  "No NVIDIA graphics card was found. Everything works, scans just take longer.": "NVIDIA 그래픽 카드를 찾지 못했습니다. 모든 기능이 작동하며 스캔만 더 오래 걸립니다.",
+  "The driver of your graphics card is too old: it is version {n}, and at least {n} is needed. Update it, then restart Whoto.": "그래픽 카드 드라이버가 너무 오래되었습니다. 현재 버전은 {1}이며 {2} 이상이 필요합니다. 업데이트한 뒤 Whoto를 다시 시작하세요.",
+  "NVIDIA drivers": "NVIDIA 드라이버",
+  "Your graphics card was found, but Whoto needs another package to use it. Stop Whoto, run this in a terminal, and start it again.": "그래픽 카드를 찾았지만 사용하려면 다른 패키지가 필요합니다. Whoto를 종료하고 터미널에서 아래를 실행한 뒤 다시 시작하세요.",
+  "Your graphics card was found, but it couldn’t start. Usually some of NVIDIA’s files are missing. Stop Whoto, run this in a terminal, and start it again.": "그래픽 카드를 찾았지만 시작할 수 없었습니다. 보통 NVIDIA 파일 일부가 없기 때문입니다. Whoto를 종료하고 터미널에서 아래를 실행한 뒤 다시 시작하세요.",
+  "on the graphics card": "그래픽 카드로 실행",
+  "on the processor": "프로세서로 실행",
+  "The graphics card stopped working partway, so the processor did the rest.": "그래픽 카드가 도중에 멈춰 나머지는 프로세서가 처리했습니다.",
+  "Scanning photos: {n} of {n}": "사진 스캔 중: {1} / {2}",
+  "Full rescan: {n} of {n}": "전체 다시 스캔: {1} / {2}",
+  "{n} new faces": "새 얼굴 {n}개"
  }
 }

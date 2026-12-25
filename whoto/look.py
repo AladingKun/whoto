@@ -16,6 +16,7 @@ import cv2
 import numpy as np
 
 from .images import open_rgb
+from . import device
 from .models import _session, pick_providers
 
 
@@ -155,7 +156,7 @@ _LOOKS, _LOOKS_LOCK = {}, threading.Lock()
 def get_look(models_dir, provider="auto", progress=None):
     """The model, loaded once."""
     with _LOOKS_LOCK:
-        key = (str(models_dir), provider)
+        key = (str(models_dir), provider, device.mode())
         if key not in _LOOKS:
             _LOOKS[key] = Look(models_dir, provider, progress)
         return _LOOKS[key]
@@ -202,6 +203,7 @@ def look_at_photos(db, db_path, models_dir, progress=None, stop=None, workers=8)
     todo, files = look_todo(db, db_path)
     if not todo:
         return 0
+    device.load(db)
     progress("Loading the search model …", 0, len(todo))
     model = get_look(models_dir, progress=progress)
     paths = dict(db.execute("SELECT id, path FROM photos").fetchall())

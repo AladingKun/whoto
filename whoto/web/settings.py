@@ -5,13 +5,14 @@ import os
 import sqlite3
 from contextlib import closing
 
+from .. import device
 from ..backups import (
     backup_conf, BACKUP_EVERY, BACKUP_KEEPS, BACKUP_WHY, list_backups, make_backup, pending_restore_file,
 )
 from ..db import bump_faces_version, connect_db, open_db
 from ..export import export_people, export_rows, inside_roots
 from ..grouping import recluster
-from ..models import FINDERS, get_finder
+from ..models import FINDERS, get_finder, pick_providers
 from ..paths import can_pick_folder, local_path, pick_folder, reveal_in_folder, save_roots, scan_roots, shown_path
 from ..places import map_offline
 from ..scan import scan_folders, scan_notes
@@ -139,6 +140,8 @@ def register(app, S):
         cur = get_finder(d)
         n = d.execute("SELECT COUNT(*) FROM photos").fetchone()[0]
         rate = {"standard": 70, "accurate": 40}[cur]  # photos a second, measured on this computer's kind of setup
+        if pick_providers("auto")[0] == device.CPU:
+            rate = {"standard": 3, "accurate": 2}[cur]
         mins = max(1, round(n / rate / 60))
         return (f'<div class="fcard finder"><div class="ftitle">Full rescan</div>'
                 f'<div class="bar" style="margin:10px 0 0"><button onclick="fullRescan({n},{mins},\'{FINDERS[cur][0]}\')">{ic("scan", 16)}Full rescan…</button>'
@@ -243,6 +246,10 @@ def register(app, S):
                        seg("finder", get_finder(db()), [(k, v[0]) for k, v in FINDERS.items()])
                        + '<div class="setopts">' + "".join(f'<div><b>{t}</b> <span class="muted">{escape(tip)}</span></div>' for t, tip in FINDERS.values())
                        + '</div>')
+                + card("sliders", "Graphics card", "It finds and compares faces much faster than the processor. Automatic uses it if it works, "
+                       "otherwise the processor. A change counts from the next scan.",
+                       seg("device", device.check_choice(db()), (("auto", "Automatic"), ("cpu", "Processor only")))
+                       + '<div id="devst" class="devst"><span class="muted">Checking your graphics card …</span></div><script>devCheck()</script>')
                 + card("scan", "New photos", "Whoto can look in your folders for new photos by itself: a minute after it starts, "
                        "then once a day. Their faces are sorted at the next Update groups.",
                        seg("autoscan", "off" if (db().execute("SELECT v FROM meta WHERE k='autoscan'").fetchone() or [""])[0] == "off" else "on",
@@ -274,6 +281,42 @@ def register(app, S):
         d.commit()
         return jsonify(ok=True)
 
+    def device_html():
+        """What Whoto runs on, and if that isn't the graphics card: why, and what to do."""
+        c = device.check()
+        card = f' <span class="muted">·</span> <span class="notr">{escape(c["card"])}</span>' if c["card"] else ""
+        if c["state"] == "works" and c["choice"] == "auto" and not c["failed"]:
+            return f'<div><i class="dot on"></i><b>Using your graphics card</b>{card}</div>'
+        out = f'<div><i class="dot"></i><b>Using the processor</b>{card}</div>'
+        say = lambda t: f'<p class="muted">{t}</p>'
+        why = lambda t: f'<p class="muted notr devwhy">{escape(t)}</p>' if t else ""
+        if c["choice"] == "cpu":
+            return out + (say("You chose this. Automatic would use your graphics card, which is much faster.") if c["state"] == "works" else "")
+        again = f'<button onclick="devCheck(1)">{ic("refresh", 16)}Try the graphics card again</button>'
+        if c["failed"]:
+            return out + say("The graphics card stopped working, so the processor took over.") + why(c["failed"]) + again
+        if c["state"] == "none":
+            return out + say("No NVIDIA graphics card was found. Everything works, scans just take longer.")
+        if c["state"] == "driver":
+            return (out + say(f'The driver of your graphics card is too old: it is version {escape(c["driver"])}, and at least {c["need"]} is needed. '
+                              'Update it, then restart Whoto.')
+                    + '<a class="btn" href="https://www.nvidia.com/drivers" target="_blank" rel="noopener noreferrer">NVIDIA drivers</a>')
+        cmds = "".join(f'<pre class="notr devcmd">{escape(x)}</pre>' for x in device.fix_commands(c["state"]))
+        if c["state"] == "package":
+            return out + say("Your graphics card was found, but Whoto needs another package to use it. "
+                             "Stop Whoto, run this in a terminal, and start it again.") + cmds
+        return out + say("Your graphics card was found, but it couldn’t start. Usually some of NVIDIA’s files are missing. "
+                         "Stop Whoto, run this in a terminal, and start it again.") + cmds + why(c["why"]) + again
+
+    @app.route("/api/device")
+    def api_device():
+        return jsonify(html=device_html())
+
+    @app.post("/api/device/again")
+    def api_device_again():
+        device.try_again()
+        return jsonify(ok=True, html=device_html())
+
     @app.post("/api/settings")
     def api_settings():
         b, d = body(), db()
@@ -285,6 +328,9 @@ def register(app, S):
             if JOB["state"] == "running":
                 return jsonify(error="Wait for the scan to finish first.")
             d.execute("INSERT OR REPLACE INTO meta VALUES('finder', ?)", (b["finder"],))
+        if b.get("device") in ("auto", "cpu"):
+            d.execute("INSERT OR REPLACE INTO meta VALUES('device', ?)", (b["device"],))
+            device.choose(b["device"])
         if b.get("map") in ("online", "offline"):
             d.execute("INSERT OR REPLACE INTO meta VALUES('map', ?)", (b["map"],))
         if b.get("backup_every") in BACKUP_EVERY:

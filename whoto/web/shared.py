@@ -6,11 +6,13 @@ import os
 import re
 import sqlite3
 import time
+from contextlib import closing
 from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
 
+from .. import device
 from ..backups import backup_conf, BACKUP_EVERY, backup_if_old
 from ..common import APP_DIR, SIDE_TURN
 from ..db import connect_db, face_data, face_state, get_settings, open_db
@@ -40,6 +42,9 @@ def build(app, db_path, models_dir):
     for old in cache.glob("*_*.jpg"):  # older versions named thumbnails by photo number: remove those
         if old.stem.replace("_", "").isdigit():
             old.unlink(missing_ok=True)
+
+    with closing(open_db(db_path)) as con:
+        device.load(con)
 
     pool = queue.SimpleQueue()  # connections are reused: opening one each time costs ~10 ms per image
 

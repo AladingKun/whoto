@@ -463,6 +463,7 @@ Klicke auf einen Abschnitt, um ihn zu öffnen.
 - **Sprache:** English, 简体中文, 繁體中文, Español, Français, Deutsch, Português, 日本語 oder 한국어.
 - **Darstellung:** Hell, Dunkel oder Wie das System.
 - **Gesichtssuche:** Standard oder Genau (siehe Ordner und Scannen).
+- **Grafikkarte:** zeigt, worauf Whoto läuft, und falls das nicht deine Grafikkarte ist, warum und was zu tun ist. **Automatisch** nutzt die Karte, wenn sie funktioniert, sonst den Prozessor; **Nur Prozessor** nutzt sie nie. Fällt die Karte während eines Scans aus, macht der Prozessor weiter und kein Foto wird übersprungen.
 - **Karte:** Online (Bilder von OpenStreetMap) oder Nur offline (nichts geht über das Internet).
 - **Sicherungen:** wie oft (jeden Tag, jede Woche oder nur vor großen Schritten) und wie viele behalten werden (1, 2, 3, 5 oder 10).
 - **Suchen nach dem, was auf dem Foto ist:** Einschalten, um nach dem Bildinhalt zu suchen.

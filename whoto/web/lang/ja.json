@@ -1299,6 +1299,27 @@
   "Place names": "地名",
   "Maps": "地図",
   "Map viewer": "地図の表示",
-  "non-commercial use only": "非商用のみ"
+  "non-commercial use only": "非商用のみ",
+  "Graphics card": "グラフィックカード",
+  "It finds and compares faces much faster than the processor. Automatic uses it if it works, otherwise the processor. A change counts from the next scan.": "顔を探して比べる作業がプロセッサーよりずっと速くなります。「自動」は使えるときに使い、使えなければプロセッサーを使います。変更は次のスキャンから有効です。",
+  "Automatic": "自動",
+  "Processor only": "プロセッサーのみ",
+  "Checking your graphics card …": "グラフィックカードを確認しています…",
+  "Using your graphics card": "グラフィックカードを使用中",
+  "Using the processor": "プロセッサーを使用中",
+  "You chose this. Automatic would use your graphics card, which is much faster.": "自分で選んだ設定です。「自動」にすると、ずっと速いグラフィックカードを使います。",
+  "The graphics card stopped working, so the processor took over.": "グラフィックカードが動かなくなったため、プロセッサーに切り替えました。",
+  "Try the graphics card again": "グラフィックカードをもう一度試す",
+  "No NVIDIA graphics card was found. Everything works, scans just take longer.": "NVIDIA のグラフィックカードは見つかりませんでした。すべて使えますが、スキャンに時間がかかります。",
+  "The driver of your graphics card is too old: it is version {n}, and at least {n} is needed. Update it, then restart Whoto.": "グラフィックカードのドライバーが古すぎます。現在のバージョンは {1} ですが、{2} 以上が必要です。更新してから Whoto を再起動してください。",
+  "NVIDIA drivers": "NVIDIA ドライバー",
+  "Your graphics card was found, but Whoto needs another package to use it. Stop Whoto, run this in a terminal, and start it again.": "グラフィックカードは見つかりましたが、使うには別のパッケージが必要です。Whoto を終了し、ターミナルで次を実行してから、もう一度起動してください。",
+  "Your graphics card was found, but it couldn’t start. Usually some of NVIDIA’s files are missing. Stop Whoto, run this in a terminal, and start it again.": "グラフィックカードは見つかりましたが、起動できませんでした。たいていは NVIDIA のファイルが足りないためです。Whoto を終了し、ターミナルで次を実行してから、もう一度起動してください。",
+  "on the graphics card": "グラフィックカードで実行",
+  "on the processor": "プロセッサーで実行",
+  "The graphics card stopped working partway, so the processor did the rest.": "グラフィックカードが途中で動かなくなったため、残りはプロセッサーが処理しました。",
+  "Scanning photos: {n} of {n}": "写真をスキャン中：{1} / {2}",
+  "Full rescan: {n} of {n}": "完全再スキャン：{1} / {2}",
+  "{n} new faces": "新しい顔 {n} 個"
  }
 }

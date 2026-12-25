@@ -1290,6 +1290,27 @@
   "Place names": "地名",
   "Maps": "地图",
   "Map viewer": "地图显示",
-  "non-commercial use only": "仅限非商业用途"
+  "non-commercial use only": "仅限非商业用途",
+  "Graphics card": "显卡",
+  "It finds and compares faces much faster than the processor. Automatic uses it if it works, otherwise the processor. A change counts from the next scan.": "它查找和比较人脸比处理器快得多。“自动”会在显卡可用时使用它，否则使用处理器。更改从下一次扫描开始生效。",
+  "Automatic": "自动",
+  "Processor only": "仅处理器",
+  "Checking your graphics card …": "正在检查你的显卡……",
+  "Using your graphics card": "正在使用你的显卡",
+  "Using the processor": "正在使用处理器",
+  "You chose this. Automatic would use your graphics card, which is much faster.": "这是你的选择。“自动”会使用你的显卡，速度快得多。",
+  "The graphics card stopped working, so the processor took over.": "显卡停止工作，所以改用了处理器。",
+  "Try the graphics card again": "再试一次显卡",
+  "No NVIDIA graphics card was found. Everything works, scans just take longer.": "没有找到 NVIDIA 显卡。一切功能正常，只是扫描慢一些。",
+  "The driver of your graphics card is too old: it is version {n}, and at least {n} is needed. Update it, then restart Whoto.": "你的显卡驱动太旧：当前版本是 {1}，至少需要 {2}。请更新后重新启动 Whoto。",
+  "NVIDIA drivers": "NVIDIA 驱动程序",
+  "Your graphics card was found, but Whoto needs another package to use it. Stop Whoto, run this in a terminal, and start it again.": "找到了你的显卡，但 Whoto 需要另一个软件包才能使用它。请停止 Whoto，在终端中运行下面的命令，然后重新启动。",
+  "Your graphics card was found, but it couldn’t start. Usually some of NVIDIA’s files are missing. Stop Whoto, run this in a terminal, and start it again.": "找到了你的显卡，但无法启动。通常是缺少一些 NVIDIA 文件。请停止 Whoto，在终端中运行下面的命令，然后重新启动。",
+  "on the graphics card": "使用显卡",
+  "on the processor": "使用处理器",
+  "The graphics card stopped working partway, so the processor did the rest.": "显卡中途停止工作，其余部分由处理器完成。",
+  "Scanning photos: {n} of {n}": "正在扫描照片：{1} / {2}",
+  "Full rescan: {n} of {n}": "全部重新扫描：{1} / {2}",
+  "{n} new faces": "{n} 张新人脸"
  }
 }

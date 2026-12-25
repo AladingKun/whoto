@@ -120,7 +120,7 @@ A library used in WSL works on Windows too: at the first start its photo paths a
 <details>
 <summary><b>Make it faster with a graphics card (GPU)</b></summary>
 
-Swap the `onnxruntime` package for one of these. Whoto picks the GPU on its own; the first lines of a scan say what it runs on.
+Swap the `onnxruntime` package for one of these. Whoto picks the GPU on its own. **Settings › Graphics card** shows whether it works, and the exact command to run if it doesn't.
 
 - **NVIDIA (Windows/Linux/WSL):** `pip uninstall onnxruntime && pip install "onnxruntime-gpu[cuda,cudnn]"`
   (the `[cuda,cudnn]` part installs the NVIDIA libraries it needs; without it Whoto falls back to the CPU)
@@ -474,6 +474,7 @@ Click a section to open it.
 - **Language:** English, 简体中文 (Simplified Chinese), 繁體中文 (Traditional Chinese), Español, Français, Deutsch, Português, 日本語 or 한국어.
 - **Appearance:** Light, Dark, or Same as system.
 - **Face finder:** Standard or Accurate (see Folders and scanning).
+- **Graphics card:** shows what Whoto runs on, and if that isn't your graphics card, why and what to do. **Automatic** uses the card if it works, otherwise the processor; **Processor only** never uses it. If the card stops working during a scan, the processor carries on and no photo is skipped.
 - **Map:** Online (OpenStreetMap pictures) or Offline only (nothing goes over the internet).
 - **Backups:** how often (every day, every week, or only before big steps) and how many to keep (1, 2, 3, 5 or 10).
 
@@ -835,6 +836,7 @@ whoto/
 ├── cli.py          the commands: scan, serve, export, backup, cluster, reset, stats, evaluate
 ├── common.py       settings and paths every part shares
 ├── models.py       the face models: finder (SCRFD) and reader (ArcFace)
+├── device.py       the graphics card: does it work, and what to do if not
 ├── images.py       opening photos, small face pictures
 ├── db.py           the library database (library.db)
 ├── paths.py        photo folders, Windows / WSL paths, choosing a folder

@@ -1299,6 +1299,27 @@
   "Place names": "Nomes de lugares",
   "Maps": "Mapas",
   "Map viewer": "Visualizador de mapas",
-  "non-commercial use only": "apenas uso não comercial"
+  "non-commercial use only": "apenas uso não comercial",
+  "Graphics card": "Placa de vídeo",
+  "It finds and compares faces much faster than the processor. Automatic uses it if it works, otherwise the processor. A change counts from the next scan.": "Ela encontra e compara rostos muito mais rápido que o processador. Automático usa a placa se ela funcionar; senão, o processador. A mudança vale a partir da próxima análise.",
+  "Automatic": "Automático",
+  "Processor only": "Só processador",
+  "Checking your graphics card …": "Verificando sua placa de vídeo …",
+  "Using your graphics card": "Usando sua placa de vídeo",
+  "Using the processor": "Usando o processador",
+  "You chose this. Automatic would use your graphics card, which is much faster.": "Você escolheu isto. Automático usaria sua placa de vídeo, que é muito mais rápida.",
+  "The graphics card stopped working, so the processor took over.": "A placa de vídeo parou de funcionar, então o processador assumiu.",
+  "Try the graphics card again": "Tentar a placa de vídeo de novo",
+  "No NVIDIA graphics card was found. Everything works, scans just take longer.": "Nenhuma placa de vídeo NVIDIA foi encontrada. Tudo funciona; as análises só demoram mais.",
+  "The driver of your graphics card is too old: it is version {n}, and at least {n} is needed. Update it, then restart Whoto.": "O driver da sua placa de vídeo é antigo demais: é a versão {1}, e é preciso pelo menos a {2}. Atualize-o e reinicie o Whoto.",
+  "NVIDIA drivers": "Drivers da NVIDIA",
+  "Your graphics card was found, but Whoto needs another package to use it. Stop Whoto, run this in a terminal, and start it again.": "Sua placa de vídeo foi encontrada, mas o Whoto precisa de outro pacote para usá-la. Feche o Whoto, execute isto num terminal e abra-o de novo.",
+  "Your graphics card was found, but it couldn’t start. Usually some of NVIDIA’s files are missing. Stop Whoto, run this in a terminal, and start it again.": "Sua placa de vídeo foi encontrada, mas não conseguiu iniciar. Em geral faltam arquivos da NVIDIA. Feche o Whoto, execute isto num terminal e abra-o de novo.",
+  "on the graphics card": "na placa de vídeo",
+  "on the processor": "no processador",
+  "The graphics card stopped working partway, so the processor did the rest.": "A placa de vídeo parou no meio do caminho, e o processador fez o resto.",
+  "Scanning photos: {n} of {n}": "Analisando fotos: {1} de {2}",
+  "Full rescan: {n} of {n}": "Nova análise completa: {1} de {2}",
+  "{n} new faces": "{n} rostos novos"
  }
 }

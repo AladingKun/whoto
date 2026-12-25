@@ -463,6 +463,7 @@ Haz clic en una sección para abrirla.
 - **Idioma:** English, 简体中文, 繁體中文, Español, Français, Deutsch, Português, 日本語 o 한국어.
 - **Apariencia:** Claro, Oscuro o Igual que el sistema.
 - **Detector de caras:** Estándar o Preciso (ver Carpetas y escaneo).
+- **Tarjeta gráfica:** muestra con qué funciona Whoto y, si no es tu tarjeta gráfica, por qué y qué hacer. **Automático** usa la tarjeta si funciona; si no, el procesador. **Solo procesador** no la usa nunca. Si la tarjeta falla durante un escaneo, sigue el procesador y no se salta ninguna foto.
 - **Mapa:** En línea (imágenes de OpenStreetMap) o Solo sin conexión (nada sale por internet).
 - **Copias de seguridad:** cada cuánto (cada día, cada semana o solo antes de pasos grandes) y cuántas conservar (1, 2, 3, 5 o 10).
 - **Buscar por lo que hay en la foto:** actívalo para buscar por lo que muestran las fotos.

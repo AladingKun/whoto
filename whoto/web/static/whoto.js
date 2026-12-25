@@ -91,7 +91,11 @@ function setCookie(k,v){document.cookie=k+'='+v+';path=/;max-age=315360000;sames
 addEventListener('click',async e=>{const b=e.target.closest('.seg[data-set] button');if(!b||b.classList.contains('on'))return;
  const s=b.closest('.seg').dataset.set,v=b.dataset.v;
  if(s==='lang'||s==='theme'){setCookie(s,v);location.reload();return}
- const r=await apiq('/api/settings',{[s]:v});if(r){b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));ntoast(r.label,1500)}});
+ const r=await apiq('/api/settings',{[s]:v});if(r){b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));ntoast(r.label,1500);if(s==='device')devCheck()}});
+// Settings › Graphics card: what Whoto runs on (the first check takes a few seconds)
+async function devCheck(again){const box=document.getElementById('devst');if(!box)return;
+ if(again)box.innerHTML='<span class="muted">Checking your graphics card …</span>';
+ const j=again?await apiq('/api/device/again',{}):await (await fetch('/api/device')).json();if(j)box.innerHTML=j.html}
 // ---- relations (a person's page)
 function relInit(){const t=document.querySelector('.relpage .relwho');if(!t||t._ac)return;t._ac=1;
  acAttach(t,{allowNew:false,onPick:async x=>{const r=await apiq('/api/relations',{pid:+t.dataset.pid,other:x.id,role:document.querySelector('.relpage .relrole').value});
@@ -800,7 +804,7 @@ let SCANT=null;
 async function scanPoll(){let j;try{j=await (await fetch('/api/folders/status')).json()}catch(e){return}
  const box=document.getElementById('scanjob');if(!box)return;
  if(j.state==='idle'){box.style.display='none';return}
- box.style.display='';box.className='scanjob '+j.state;box.querySelector('.sjtext').textContent=(j.state==='running'&&j.folders.length?j.folders.join(', ')+': ':'')+j.text;
+ box.style.display='';box.className='scanjob '+j.state;box.querySelector('.sjtext').textContent=(j.state==='running'&&j.folders.length?j.folders.join(', ')+': ':'')+txt(j.text);
  box.querySelector('.prog i').style.width=(j.total?Math.round(100*j.done/j.total):(j.state==='running'?8:100))+'%';
  box.querySelector('.sjstop').style.display=j.state==='running'?'':'none';
  document.querySelectorAll('.fact button.pri,.addf button,[onclick^="scanFolders"]').forEach(b=>b.disabled=j.state==='running');

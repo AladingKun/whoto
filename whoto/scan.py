@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import models
+from . import device, models
 from .common import MIN_FACE_PX
 from .copies import skip_left_out
 from .db import _FACE_CACHE, add_faces, bump_faces_version, bump_photos_version, emb_matrix, open_db
@@ -137,6 +137,8 @@ def scan_folders(db, roots, models_dir, workers=None, det_size=640, provider="au
     what = "Full rescan" if full else "Scanning photos"
     nfaces = kept = 0  # kept: changed photos that can't be read now, left as they were
     if todo:
+        device.load(db)
+        broke = device.failed()
         progress("Loading the face models …", 0, len(todo))
         # the first scan downloads them (~280 MB): show how far it got
         models.MODEL_PROGRESS = lambda pct: progress(f"Downloading the face models (one time, about 280 MB): {pct}%", pct, 100)
@@ -155,6 +157,8 @@ def scan_folders(db, roots, models_dir, workers=None, det_size=640, provider="au
             det = copy.copy(det)
             det.size, det._centers = int(det_size) // 32 * 32, {}
         bump_faces_version(db, photos=True)
+        gate = getattr(det, "gate", None)
+        on = lambda: "on the graphics card" if gate and gate.gpu else "on the processor"
         done = 0
         with ThreadPoolExecutor(workers) as pool:
             queue, it = deque(), iter(todo)
@@ -181,8 +185,9 @@ def scan_folders(db, roots, models_dir, workers=None, det_size=640, provider="au
                 done += 1
                 if done % 25 == 0 or not queue:
                     db.commit()
-                    progress(f"{what}: {done:,} of {len(todo):,} · {nfaces:,} {'new ' if full else ''}faces", done, len(todo))
+                    progress(f"{what}: {done:,} of {len(todo):,} · {nfaces:,} {'new ' if full else ''}faces · {on()}", done, len(todo))
         db.commit()
+        info["gpu_failed"] = bool(device.failed() and not broke)
         if full:
             drop_face_cache(db)
         todo = todo[:done]
@@ -199,6 +204,8 @@ def scan_notes(info):
                          ("missing", "photo is missing: its names are kept.", "photos are missing: their names are kept.")):
         if info.get(k):
             out += f" {info[k]:,} {one if info[k] == 1 else many}"
+    if info.get("gpu_failed"):
+        out += " The graphics card stopped working partway, so the processor did the rest."
     return out
 
 

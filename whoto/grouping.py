@@ -11,6 +11,7 @@ from .backups import make_backup
 from .common import SIDE_TURN
 from .db import face_data, face_state, get_settings, open_db
 from .images import fill_turns
+from . import device
 from .models import pick_providers
 
 
@@ -531,6 +532,7 @@ def recluster(db, threshold=None, min_faces=None, verbose=False, progress=None):
        person well. Unsure faces with nowhere better to go stay (Review faces marks them).
     3. What's left is clustered; clusters with >= min_faces become new (unnamed) people.
     """
+    device.load(db)
     st = get_settings(db)
     if threshold is not None:
         st["threshold"] = threshold

@@ -463,6 +463,7 @@ Cliquez sur une section pour l’ouvrir.
 - **Langue :** English, 简体中文, 繁體中文, Español, Français, Deutsch, Português, 日本語 ou 한국어.
 - **Apparence :** Clair, Sombre ou Comme le système.
 - **Détecteur de visages :** Standard ou Précis (voir Dossiers et analyse).
+- **Carte graphique :** indique sur quoi Whoto tourne et, si ce n’est pas votre carte graphique, pourquoi et que faire. **Automatique** utilise la carte si elle fonctionne, sinon le processeur ; **Processeur uniquement** ne l’utilise jamais. Si la carte s’arrête pendant une analyse, le processeur continue et aucune photo n’est sautée.
 - **Carte :** En ligne (images OpenStreetMap) ou Hors ligne uniquement (rien ne passe par internet).
 - **Sauvegardes :** à quelle fréquence (chaque jour, chaque semaine ou seulement avant les grosses étapes) et combien en garder (1, 2, 3, 5 ou 10).
 - **Rechercher par le contenu de la photo :** activez-le pour chercher ce que montrent les photos.

@@ -463,6 +463,7 @@ Clique numa seção para abri-la.
 - **Idioma:** English, 简体中文, 繁體中文, Español, Français, Deutsch, Português, 日本語 ou 한국어.
 - **Aparência:** Claro, Escuro ou Igual ao sistema.
 - **Detector de rostos:** Padrão ou Preciso (veja Pastas e análise).
+- **Placa de vídeo:** mostra em que o Whoto está rodando e, se não for sua placa de vídeo, por quê e o que fazer. **Automático** usa a placa se ela funcionar; senão, o processador. **Só processador** nunca a usa. Se a placa parar durante uma análise, o processador continua e nenhuma foto é pulada.
 - **Mapa:** Online (imagens do OpenStreetMap) ou Só offline (nada passa pela internet).
 - **Backups:** com que frequência (todo dia, toda semana ou só antes de passos grandes) e quantos manter (1, 2, 3, 5 ou 10).
 - **Pesquisar pelo que há na foto:** ative para pesquisar pelo que as fotos mostram.

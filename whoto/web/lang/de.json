@@ -1299,6 +1299,27 @@
   "Place names": "Ortsnamen",
   "Maps": "Karten",
   "Map viewer": "Kartenanzeige",
-  "non-commercial use only": "nur nicht-kommerzielle Nutzung"
+  "non-commercial use only": "nur nicht-kommerzielle Nutzung",
+  "Graphics card": "Grafikkarte",
+  "It finds and compares faces much faster than the processor. Automatic uses it if it works, otherwise the processor. A change counts from the next scan.": "Sie findet und vergleicht Gesichter viel schneller als der Prozessor. Automatisch nutzt sie, wenn sie funktioniert, sonst den Prozessor. Eine Änderung gilt ab dem nächsten Scan.",
+  "Automatic": "Automatisch",
+  "Processor only": "Nur Prozessor",
+  "Checking your graphics card …": "Deine Grafikkarte wird geprüft …",
+  "Using your graphics card": "Nutzt deine Grafikkarte",
+  "Using the processor": "Nutzt den Prozessor",
+  "You chose this. Automatic would use your graphics card, which is much faster.": "Das hast du gewählt. Automatisch würde deine Grafikkarte nutzen, die viel schneller ist.",
+  "The graphics card stopped working, so the processor took over.": "Die Grafikkarte hat aufgehört zu funktionieren, deshalb hat der Prozessor übernommen.",
+  "Try the graphics card again": "Grafikkarte noch einmal versuchen",
+  "No NVIDIA graphics card was found. Everything works, scans just take longer.": "Keine NVIDIA-Grafikkarte gefunden. Alles funktioniert, Scans dauern nur länger.",
+  "The driver of your graphics card is too old: it is version {n}, and at least {n} is needed. Update it, then restart Whoto.": "Der Treiber deiner Grafikkarte ist zu alt: Version {1}, nötig ist mindestens {2}. Aktualisiere ihn und starte Whoto neu.",
+  "NVIDIA drivers": "NVIDIA-Treiber",
+  "Your graphics card was found, but Whoto needs another package to use it. Stop Whoto, run this in a terminal, and start it again.": "Deine Grafikkarte wurde gefunden, aber Whoto braucht ein anderes Paket, um sie zu nutzen. Beende Whoto, führe dies in einem Terminal aus und starte es wieder.",
+  "Your graphics card was found, but it couldn’t start. Usually some of NVIDIA’s files are missing. Stop Whoto, run this in a terminal, and start it again.": "Deine Grafikkarte wurde gefunden, konnte aber nicht starten. Meist fehlen Dateien von NVIDIA. Beende Whoto, führe dies in einem Terminal aus und starte es wieder.",
+  "on the graphics card": "auf der Grafikkarte",
+  "on the processor": "auf dem Prozessor",
+  "The graphics card stopped working partway, so the processor did the rest.": "Die Grafikkarte ist mittendrin ausgefallen, den Rest hat der Prozessor erledigt.",
+  "Scanning photos: {n} of {n}": "Fotos werden gescannt: {1} von {2}",
+  "Full rescan: {n} of {n}": "Vollständiger Neuscan: {1} von {2}",
+  "{n} new faces": "{n} neue Gesichter"
  }
 }

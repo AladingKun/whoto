@@ -10,6 +10,7 @@ import cv2
 import numpy as np
 import onnxruntime as ort
 
+from . import device
 from .common import MODEL_URL
 
 
@@ -46,6 +47,9 @@ def ensure_models(model_dir: Path):
 
 
 def pick_providers(pref: str):
+    """What to run the models on, best first. "auto" follows the choice in Settings (see device.py)."""
+    if pref == "auto":
+        pref = "cpu" if device.mode() == "cpu" else pref
     avail = ort.get_available_providers()
     wanted = {
         "auto": ["CUDAExecutionProvider", "DmlExecutionProvider", "CPUExecutionProvider"],
@@ -55,34 +59,42 @@ def pick_providers(pref: str):
         "cpu": ["CPUExecutionProvider"],
     }[pref]
     chosen = [p for p in wanted if p in avail] or ["CPUExecutionProvider"]
-    if "CUDAExecutionProvider" in chosen and hasattr(ort, "preload_dlls"):
-        try:  # load CUDA/cuDNN from the nvidia-* pip packages, if installed
-            ort.preload_dlls()
-        except Exception:
-            pass
+    if "CUDAExecutionProvider" in chosen:
+        device.preload()
     return chosen
 
 
 def _session(path, providers, threads=0):
-    so = ort.SessionOptions()
-    so.log_severity_level = 3
-    so.intra_op_num_threads = threads  # 0 = all cores
-    return ort.InferenceSession(str(path), so, providers=providers)
+    return ort.InferenceSession(str(path), device.options(providers, threads), providers=providers)
 
 
 class _Gate:
     """Lets only a few threads run the model at once. On a GPU every thread that runs
-    the model at the same time needs its own working memory; 3-4 already keep it busy."""
+    the model at the same time needs its own working memory; 3-4 already keep it busy
+    (DirectML only allows one). If the GPU stops working, the processor carries on."""
 
-    def __init__(self, sess, slots):
+    def __init__(self, sess, slots, path):
         import threading
-        self.sem = threading.BoundedSemaphore(slots) if slots else None
-        self.sess = sess
+        used = sess.get_providers()[0]
+        self.gpu = used != device.CPU
+        self.sem = threading.BoundedSemaphore(1 if used == device.DML else slots) if self.gpu else None
+        self.lock, self.sess, self.path = threading.Lock(), sess, path
 
     def run(self, *a):
-        if self.sem is None:
-            return self.sess.run(*a)
-        with self.sem:
+        sess, sem = self.sess, self.sem
+        if sem is None:
+            return sess.run(*a)
+        try:
+            with sem:
+                return sess.run(*a)
+        except Exception as e:
+            with self.lock:
+                if self.gpu:
+                    cpu = _session(self.path, [device.CPU], 1)  # a scan runs many photos at once: one core each
+                    out = cpu.run(*a)  # fails too: it wasn't the graphics card
+                    device.failed(e)
+                    self.sem, self.sess, self.gpu = None, cpu, False
+                    return out
             return self.sess.run(*a)
 
 
@@ -92,7 +104,7 @@ class Detector:
     def __init__(self, path, providers, size=640, thresh=0.5, nms=0.4, threads=0, gpu_slots=4):
         self.sess = _session(path, providers, threads)
         self.inp = self.sess.get_inputs()[0].name
-        self.gate = _Gate(self.sess, gpu_slots if self.sess.get_providers()[0] != "CPUExecutionProvider" else 0)
+        self.gate = _Gate(self.sess, gpu_slots, path)
         self.size = int(size) // 32 * 32
         self.thresh, self.nms = thresh, nms
         self._centers = {}
@@ -206,7 +218,7 @@ class Embedder:
     def __init__(self, path, providers, threads=0, gpu_slots=4):
         self.sess = _session(path, providers, threads)
         self.inp = self.sess.get_inputs()[0].name
-        self.gate = _Gate(self.sess, gpu_slots if self.sess.get_providers()[0] != "CPUExecutionProvider" else 0)
+        self.gate = _Gate(self.sess, gpu_slots, path)
 
     @staticmethod
     def align(img, kps):
@@ -266,7 +278,7 @@ class Finder:
 
     def __init__(self, std, big):
         self.std, self.big = std, big
-        self.sess = std.sess
+        self.sess, self.gate = std.sess, big.gate
 
     def detect_all(self, img):
         b, k, s = self.big.detect(img)
@@ -280,7 +292,7 @@ def scan_models(models_dir, finder="standard", provider="auto"):
         finder = "accurate"
     if finder != "accurate":
         return det, rec
-    key = (str(models_dir), "34g", provider)
+    key = (str(models_dir), "34g", provider, device.mode())
     if key not in _MODELS:
         _MODELS[key] = Detector(str(_ensure_34g(models_dir)), pick_providers(provider))
     return Finder(det, _MODELS[key]), rec
@@ -288,7 +300,7 @@ def scan_models(models_dir, finder="standard", provider="auto"):
 
 def load_models(models_dir, provider="auto", cpu_threads=0):
     """Detector and embedder, loaded once per process (the web UI scans and checks single photos)."""
-    key = (str(models_dir), provider, cpu_threads)
+    key = (str(models_dir), provider, cpu_threads, device.mode())
     if key not in _MODELS:
         providers = pick_providers(provider)
         det_path, rec_path = ensure_models(Path(models_dir))
