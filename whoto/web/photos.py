@@ -11,7 +11,7 @@ import numpy as np
 
 from .. import metadata
 from ..copies import copy_sets
-from ..db import open_db, person_by_name
+from ..db import face_data, open_db, person_by_name
 from ..images import open_rgb
 from ..paths import reveal_in_folder, shown_path, wsl_form
 from ..places import nice_date, photo_exif
@@ -109,6 +109,7 @@ def register(app, S):
         said = lambda k, was: f'<p class="muted ewas"><span>Changed by you.</span> <span>The file says:</span> {was}</p>' if ed.get(k) else ""
         cap = (f'<section><h3>Caption</h3><p class="pcap notr">{escape(ed["caption"])}</p></section>' if ed.get("caption") else "")
         when = (cap + f'<section><h3>When</h3><p class="pbig">{escape(S.about(taken, ed.get("prec")))}</p>' + said("taken", f'<span>{escape(nice_date(ed.get("orig_taken")))}</span>')
+                + ('<p class="muted ewas">This photo doesn’t say when it was taken: this is its file’s date.</p>' if ph["own_date"] == 0 and not ed.get("taken") else "")
                 + (f'<a class="plink" href="/calendar?d={day}">{ic("together", 15)}All {len(sameday):,} photos from that day</a>'
                    if len(sameday) > 1 else "") + '</section>')
 
@@ -183,6 +184,44 @@ def register(app, S):
 
     NOPEOPLE = "p.nfaces=0 AND p.error IS NULL AND p.missing_since IS NULL"
 
+    # what the filter on Photos can ask: {name in the address: (its label, {value: what it says})}
+    FILTERS = {"faces": ("Faces", {"named": "People you named", "unnamed": "Only people without a name", "any": "Any face", "none": "No faces"}),
+               "place": ("Location", {"yes": "With a location", "no": "Without a location"}),
+               "date": ("Date", {"yes": "With its own date", "no": "Without one (shows the file’s date)"}),
+               "caption": ("Caption", {"yes": "With a caption", "no": "Without a caption"})}
+
+    def photo_filter(d, phs):
+        """(the filter line, the photos that fit, the page's address with it). The counts say how many there'd be with each choice."""
+        def make():
+            ids = np.array([r["id"] for r in phs], np.int64)
+            fd, person = face_data(d), S.state(d)[0]
+            named = np.array([r[0] for r in d.execute("SELECT id FROM persons WHERE name IS NOT NULL AND hidden=0")], np.int64)
+            in_ = lambda q: np.isin(ids, np.array([r[0] for r in d.execute(q)], np.int64))
+            face, who = np.isin(ids, fd["photo"]), np.isin(ids, fd["photo"][np.isin(person, named)])
+            place, cap = in_("SELECT photo_id FROM photo_gps WHERE lat IS NOT NULL"), in_("SELECT photo_id FROM photo_edits WHERE caption<>''")
+            guess = in_("SELECT id FROM photos WHERE own_date=0") & ~in_("SELECT photo_id FROM photo_edits WHERE taken IS NOT NULL")
+            wait = d.execute("SELECT COUNT(*) FROM photos WHERE own_date IS NULL AND missing_since IS NULL AND error IS NULL").fetchone()[0]
+            return {("faces", "named"): who, ("faces", "unnamed"): face & ~who, ("faces", "any"): face, ("faces", "none"): ~face,
+                    ("place", "yes"): place, ("place", "no"): ~place, ("date", "yes"): ~guess, ("date", "no"): guess,
+                    ("caption", "yes"): cap, ("caption", "no"): ~cap}, wait
+        fits, wait = memo(("photofacts", len(phs)), make)
+        now = {k: v for k in FILTERS if (v := request.args.get(k)) in FILTERS[k][1]}
+        both = lambda skip=None: np.logical_and.reduce([np.ones(len(phs), bool)] + [fits[k, v] for k, v in now.items() if k != skip])
+        line = ""
+        for k, (label, opts) in FILTERS.items():
+            rest = both(k)
+            line += (f'<select name="{k}" id="f-{k}" class="{"set" if k in now else ""}" aria-label="{label}"><option value="">{label}: all</option>'
+                     + "".join(f'<option value="{v}"{" selected" if now.get(k) == v else ""}>{t} · {int((rest & fits[k, v]).sum()):,}</option>' for v, t in opts.items())
+                     + "</select>")
+        if now:
+            m = both()
+            phs = [r for r, x in zip(phs, m.tolist()) if x]
+            line += f'<span class="ncount"><b>{len(phs):,} photo{"s" if len(phs) != 1 else ""}</b></span><a class="nclr" href="/photos">Clear</a>'
+        note = (f'<p class="muted">Whoto is still checking the dates of {wait:,} photos. Until then they count as having one.</p>'
+                if wait and "date" in now else "")
+        return (f'<form class="pfilt" onsubmit="return false">{line}</form>{note}', phs,
+                "/photos" + ("?" + "&".join(f"{k}={v}" for k, v in now.items()) if now else ""))
+
     @app.route("/photos")
     def all_photos():
         """Every photo in the library, newest first (duplicates too: they're only left out when you say so)."""
@@ -194,16 +233,19 @@ def register(app, S):
             ids = ids[np.isin(ids, po["good"])]  # files that can't be opened (damaged, or not really photos) have nothing to show
             return [{"id": int(i), "taken": po["taken"].get(int(i))} for i in ids.tolist()]
         phs = memo(("allphotos", len(po["ids"])), make)
+        everything = len(phs)
+        filt, phs, base = photo_filter(d, phs)
         phs, old = by_time(phs)
         nod = sum(1 for r in phs if not month_of(r))
-        bad = len(po["ids"]) - len(phs)
+        bad = len(po["ids"]) - everything
         body = ('<h1>Photos</h1>'
                 '<div class="chips whochips"><input type="text" id="tadd" data-ids="" data-go="/together" data-nofocus="1" '
                 'placeholder="Who? Type names to see the photos they’re in together…" autocomplete="off" spellcheck="false"></div>'
+                + filt + ("" if base != "/photos" else
                 f'<p class="muted">All {len(phs):,} photos in your library, {"oldest" if old else "newest"} first, duplicates included'
                 + (f' ({nod:,} without a date are at the end)' if nod else "") + '.'
-                + (f' {bad:,} files that can’t be opened (damaged, or not really photos) aren’t shown.' if bad else "") + '</p>'
-                + (photo_grid(phs, pg_arg(), per_arg("photos"), "/photos", old) if phs else
+                + (f' {bad:,} files that can’t be opened (damaged, or not really photos) aren’t shown.' if bad else "") + '</p>')
+                + (photo_grid(phs, pg_arg(), per_arg("photos"), base, old) if phs else '<p class="muted">No photos fit all of these.</p>' if everything else
                    '<p class="muted">No photos yet: add a folder on <a href="/folders">Folders</a>.</p>'))
         return page("Photos", body, "photos")
 

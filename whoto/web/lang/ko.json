@@ -1611,6 +1611,25 @@
   "Deleted {n} face, kept {n}": "얼굴 {1}개를 삭제하고 {2}개를 남겼습니다",
   "Deleted {n} faces, kept {n}": "얼굴 {1}개를 삭제하고 {2}개를 남겼습니다",
   "Deleted all {n} face of {x}": "{x}의 얼굴 {n}개를 모두 삭제했습니다",
-  "Deleted all {n} face of an unnamed group": "이름 없는 그룹의 얼굴 {n}개를 모두 삭제했습니다"
+  "Deleted all {n} face of an unnamed group": "이름 없는 그룹의 얼굴 {n}개를 모두 삭제했습니다",
+  "Faces: all": "얼굴: 전체",
+  "Location: all": "위치: 전체",
+  "Date: all": "날짜: 전체",
+  "Caption: all": "설명: 전체",
+  "Location": "위치",
+  "People you named · {n}": "이름을 붙인 사람 있음 · {n}",
+  "Only people without a name · {n}": "이름 없는 사람만 · {n}",
+  "Any face · {n}": "얼굴 있음 · {n}",
+  "No faces · {n}": "얼굴 없음 · {n}",
+  "With a location · {n}": "위치 있음 · {n}",
+  "Without a location · {n}": "위치 없음 · {n}",
+  "With its own date · {n}": "사진 자체 날짜 있음 · {n}",
+  "Without one (shows the file’s date) · {n}": "날짜 없음(파일 날짜 표시) · {n}",
+  "With a caption · {n}": "설명 있음 · {n}",
+  "Without a caption · {n}": "설명 없음 · {n}",
+  "No photos fit all of these.": "모두에 맞는 사진이 없습니다.",
+  "Whoto is still checking the dates of {n} photos. Until then they count as having one.": "Whoto가 아직 사진 {n}장의 날짜를 확인 중입니다. 그때까지는 날짜가 있는 것으로 셉니다.",
+  "This photo doesn’t say when it was taken: this is its file’s date.": "이 사진에는 찍은 날짜가 없습니다. 파일의 날짜입니다.",
+  "Checking which photos say when they were taken: {n} of {n} …": "찍은 날짜가 있는 사진 확인 중: {1} / {2} …"
  }
 }

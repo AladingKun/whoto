@@ -19,7 +19,7 @@ from ..db import connect_db, face_data, face_state, get_settings, open_db
 from ..family import all_relations, REL_GEN, rel_problems, rel_role, relations_of, ROLE_LABEL, role_name, ROLE_ORDER
 from ..grouping import maybe_faces, person_fit, side_faces, UNSURE_MARGIN
 from ..paths import can_pick_folder, scan_roots, shown_path
-from ..places import ensure_map_files, map_offline, read_locations
+from ..places import OWN_TODO, ensure_map_files, map_offline, read_locations, read_own_dates
 from ..scan import scan_folders, scan_notes
 from ..strangers import judge
 from . import gallery
@@ -871,6 +871,7 @@ def build(app, db_path, models_dir):
             def prog(text, done, total):
                 PLACES.update(text=text, done=done, total=total)
             read_locations(con, places_dir, prog, lambda: PLACES["stop"])
+            read_own_dates(con, prog, lambda: PLACES["stop"])
             if PLACES["stop"]:
                 PLACES.update(state="stopped", text="Stopped. Open Places again to carry on.")
             else:
@@ -893,7 +894,7 @@ def build(app, db_path, models_dir):
                     return False
                 todo = con.execute("SELECT EXISTS(SELECT 1 FROM photos p LEFT JOIN photo_gps g ON g.photo_id=p.id "
                                    "WHERE g.photo_id IS NULL AND p.missing_since IS NULL) OR EXISTS(SELECT 1 FROM photo_gps WHERE lat IS NOT NULL "
-                                   "AND place IS NULL)").fetchone()[0]
+                                   f"AND place IS NULL) OR EXISTS(SELECT 1 FROM photos WHERE {OWN_TODO})").fetchone()[0]
                 if not todo:
                     PLACES["key"] = key
                     return False

@@ -1611,6 +1611,25 @@
   "Deleted {n} face, kept {n}": "{1} Gesicht gelöscht, {2} behalten",
   "Deleted {n} faces, kept {n}": "{1} Gesichter gelöscht, {2} behalten",
   "Deleted all {n} face of {x}": "{n} Gesicht von {x} gelöscht",
-  "Deleted all {n} face of an unnamed group": "{n} Gesicht einer unbenannten Gruppe gelöscht"
+  "Deleted all {n} face of an unnamed group": "{n} Gesicht einer unbenannten Gruppe gelöscht",
+  "Faces: all": "Gesichter: alle",
+  "Location: all": "Ort: alle",
+  "Date: all": "Datum: alle",
+  "Caption: all": "Beschreibung: alle",
+  "Location": "Ort",
+  "People you named · {n}": "Mit benannten Personen · {n}",
+  "Only people without a name · {n}": "Nur Personen ohne Namen · {n}",
+  "Any face · {n}": "Mit Gesichtern · {n}",
+  "No faces · {n}": "Ohne Gesichter · {n}",
+  "With a location · {n}": "Mit Ort · {n}",
+  "Without a location · {n}": "Ohne Ort · {n}",
+  "With its own date · {n}": "Mit eigenem Datum · {n}",
+  "Without one (shows the file’s date) · {n}": "Ohne eigenes (zeigt das der Datei) · {n}",
+  "With a caption · {n}": "Mit Beschreibung · {n}",
+  "Without a caption · {n}": "Ohne Beschreibung · {n}",
+  "No photos fit all of these.": "Kein Foto passt zu all dem.",
+  "Whoto is still checking the dates of {n} photos. Until then they count as having one.": "Whoto prüft noch die Daten von {n} Fotos. Bis dahin zählen sie als datiert.",
+  "This photo doesn’t say when it was taken: this is its file’s date.": "Dieses Foto sagt nicht, wann es aufgenommen wurde: Das ist das Datum der Datei.",
+  "Checking which photos say when they were taken: {n} of {n} …": "Prüfe, welche Fotos ihr Aufnahmedatum kennen: {1} von {2} …"
  }
 }

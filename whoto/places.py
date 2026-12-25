@@ -1,6 +1,7 @@
 """Places: where photos were taken (from the GPS the camera or phone saved in the photo)."""
 
 import json
+import re
 import urllib.request
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
@@ -260,6 +261,63 @@ def place_names(points, data_dir):
         km = np.degrees(np.arccos(np.clip(s[np.arange(len(j)), j], -1, 1))) * 111.2
         out += [("Near " if k > PLACE_NEAR_KM else "") + gz["names"][x] for x, k in zip(j, km)]
     return out
+
+
+def is_date(t):
+    """Is it a date as photos have it ("2019-07-04 …")? Some cameras write zeros."""
+    return bool(t and re.match(r"(1[89]|20)\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])", t))
+
+
+def has_own_date(path):
+    """Does the photo itself say when it was taken? OSError if the file can't be opened now."""
+    try:
+        im = Image.open(path)
+    except Exception as e:
+        if isinstance(e, OSError) and e.errno is not None:
+            raise
+        return False
+    try:
+        with im:
+            x = im.getexif()
+            return is_date(str(x.get_ifd(0x8769).get(36867) or x.get(306) or "").strip().replace(":", "-", 2))
+    except Exception:
+        return False
+
+
+OWN_TODO = "own_date IS NULL AND missing_since IS NULL AND error IS NULL"
+
+
+def read_own_dates(db, progress=None, stop=None, workers=16):
+    """For photos scanned before this was kept (photos.own_date): was the date in the photo, or is it only the file's? A date
+    that isn't the file's (in any time zone) must have been in the photo; the others are opened."""
+    from datetime import datetime, timezone
+    progress = progress or (lambda *a: None)
+    rows = db.execute("SELECT p.id, p.path, p.mtime, IFNULL(e.orig_taken, p.taken) t FROM photos p LEFT JOIN photo_edits e ON e.photo_id=p.id "
+                      f"WHERE {OWN_TODO} ORDER BY p.id").fetchall()
+    look, sure = [], []
+    for r in rows:
+        try:
+            s = (datetime.fromtimestamp(r["mtime"], timezone.utc).replace(tzinfo=None) - datetime.strptime(r["t"][:19], "%Y-%m-%d %H:%M:%S")).total_seconds()
+            alike = abs(s) < 15 * 3600 and abs(s - round(s / 900) * 900) < 2
+        except (ValueError, TypeError, OverflowError, OSError):
+            alike = True
+        (look if alike else sure).append(r)
+    db.executemany("UPDATE photos SET own_date=1 WHERE id=?", [(r["id"],) for r in sure])
+    db.commit()
+
+    def one(r):
+        try:
+            return int(has_own_date(r["path"]))
+        except OSError:
+            return None  # can't open it now: next time
+    with ThreadPoolExecutor(workers) as pool:
+        for i in range(0, len(look), 400):
+            if stop and stop():
+                return
+            progress(f"Checking which photos say when they were taken: {i:,} of {len(look):,} …", i, len(look))
+            chunk = look[i:i + 400]
+            db.executemany("UPDATE photos SET own_date=? WHERE id=?", [(v, r["id"]) for r, v in zip(chunk, pool.map(one, chunk)) if v is not None])
+            db.commit()
 
 
 def read_locations(db, data_dir, progress=None, stop=None, workers=16):

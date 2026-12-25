@@ -1613,6 +1613,25 @@
   "Deleted {n} face, kept {n}": "已刪除 {1} 張人臉，保留 {2} 張",
   "Deleted {n} faces, kept {n}": "已刪除 {1} 張人臉，保留 {2} 張",
   "Deleted all {n} face of {x}": "已刪除{x}的全部 {n} 張人臉",
-  "Deleted all {n} face of an unnamed group": "已刪除一個未命名組的全部 {n} 張人臉"
+  "Deleted all {n} face of an unnamed group": "已刪除一個未命名組的全部 {n} 張人臉",
+  "Faces: all": "人臉：全部",
+  "Location: all": "位置：全部",
+  "Date: all": "日期：全部",
+  "Caption: all": "說明：全部",
+  "Location": "位置",
+  "People you named · {n}": "有你命名的人 · {n}",
+  "Only people without a name · {n}": "只有未命名的人 · {n}",
+  "Any face · {n}": "有人臉 · {n}",
+  "No faces · {n}": "沒有人臉 · {n}",
+  "With a location · {n}": "有位置 · {n}",
+  "Without a location · {n}": "沒有位置 · {n}",
+  "With its own date · {n}": "照片自帶日期 · {n}",
+  "Without one (shows the file’s date) · {n}": "沒有自帶日期（顯示檔案日期） · {n}",
+  "With a caption · {n}": "有說明 · {n}",
+  "Without a caption · {n}": "沒有說明 · {n}",
+  "No photos fit all of these.": "沒有照片同時符合這些條件。",
+  "Whoto is still checking the dates of {n} photos. Until then they count as having one.": "Whoto 還在檢查 {n} 張照片的日期。在此之前，它們算作有日期。",
+  "This photo doesn’t say when it was taken: this is its file’s date.": "這張照片沒有記錄拍攝時間：這是檔案的日期。",
+  "Checking which photos say when they were taken: {n} of {n} …": "正在檢查哪些照片記錄了拍攝時間：{1} / {2} …"
  }
 }

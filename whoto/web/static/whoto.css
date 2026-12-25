@@ -621,3 +621,5 @@ html:has(.gal.v-focus){scroll-snap-type:y proximity}
 @media (max-width:640px){.erow{flex-wrap:wrap}.echg{flex-basis:60%}}
 .pmodal:has(.mbox){padding-top:3vh;align-items:flex-start}.pmodal .mbox{margin-top:0}
 .mbox .mw input{height:17px;flex:none}
+.pfilt{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:14px 0 12px}.pfilt select{width:auto;max-width:230px;height:36px;margin:0;border-radius:999px;padding-left:14px}.pfilt select.set{border-color:var(--acc);color:var(--acc);background:var(--acc2);font-weight:600}.pfilt option{color:var(--ink);background:var(--card);font-weight:400}.pfilt .ncount{margin-left:6px}
+@media (max-width:640px){.pfilt select{flex:1 1 40%;max-width:calc(50% - 5px)}}

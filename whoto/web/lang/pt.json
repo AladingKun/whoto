@@ -1611,6 +1611,25 @@
   "Deleted {n} face, kept {n}": "{1} rosto excluído, {2} mantidos",
   "Deleted {n} faces, kept {n}": "{1} rostos excluídos, {2} mantidos",
   "Deleted all {n} face of {x}": "Todos os {n} rostos de {x} excluídos",
-  "Deleted all {n} face of an unnamed group": "Todos os {n} rostos de um grupo sem nome excluídos"
+  "Deleted all {n} face of an unnamed group": "Todos os {n} rostos de um grupo sem nome excluídos",
+  "Faces: all": "Rostos: todos",
+  "Location: all": "Lugar: todos",
+  "Date: all": "Data: todas",
+  "Caption: all": "Legenda: todas",
+  "Location": "Lugar",
+  "People you named · {n}": "Com pessoas nomeadas · {n}",
+  "Only people without a name · {n}": "Só pessoas sem nome · {n}",
+  "Any face · {n}": "Com rostos · {n}",
+  "No faces · {n}": "Sem rostos · {n}",
+  "With a location · {n}": "Com lugar · {n}",
+  "Without a location · {n}": "Sem lugar · {n}",
+  "With its own date · {n}": "Com data própria · {n}",
+  "Without one (shows the file’s date) · {n}": "Sem data própria (mostra a do arquivo) · {n}",
+  "With a caption · {n}": "Com legenda · {n}",
+  "Without a caption · {n}": "Sem legenda · {n}",
+  "No photos fit all of these.": "Nenhuma foto combina com tudo isso.",
+  "Whoto is still checking the dates of {n} photos. Until then they count as having one.": "O Whoto ainda está verificando as datas de {n} fotos. Até lá, contam como datadas.",
+  "This photo doesn’t say when it was taken: this is its file’s date.": "Esta foto não diz quando foi tirada: esta é a data do arquivo.",
+  "Checking which photos say when they were taken: {n} of {n} …": "Verificando quais fotos dizem quando foram tiradas: {1} de {2} …"
  }
 }

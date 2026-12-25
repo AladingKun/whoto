@@ -16,6 +16,7 @@ from .db import _FACE_CACHE, add_faces, bump_faces_version, bump_photos_version,
 from .grouping import recluster
 from .images import face_thumb, face_turn, list_images, load_for_scan, load_for_scan_fast
 from .metadata import after_scan
+from .places import is_date
 from .models import (
     _iou, ARCFACE_DST, Detector, Embedder, FINDERS, get_finder, load_models, pick_providers, scan_models,
 )
@@ -276,8 +277,8 @@ def _rescan_photo(db, pid, mtime, size, result, changed):
              embs[i].astype(np.float16).tobytes(), thumbs[i][0], None, 0, None, 0, thumbs[i][1]) for i in range(len(nb)) if i not in used_n]
     add_faces(db, rows)
     db.execute("DELETE FROM removed_faces WHERE photo_id=?", (pid,))
-    db.execute("UPDATE photos SET mtime=?, size=?, width=?, height=?, taken=COALESCE(?, taken), error=NULL, "
-               "nfaces=(SELECT COUNT(*) FROM faces WHERE photo_id=?) WHERE id=?", (mtime, size, w, h, taken, pid, pid))
+    db.execute("UPDATE photos SET mtime=?, size=?, width=?, height=?, taken=COALESCE(?, taken), own_date=?, error=NULL, "
+               "nfaces=(SELECT COUNT(*) FROM faces WHERE photo_id=?) WHERE id=?", (mtime, size, w, h, taken, int(is_date(taken)), pid, pid))
     if changed:  # the file itself changed
         db.execute("DELETE FROM photo_sig WHERE photo_id=?", (pid,))
         db.execute("DELETE FROM photo_gps WHERE photo_id=?", (pid,))
@@ -401,6 +402,7 @@ def _process_photo(db, path, mtime, size, result):
         # stay too, so the next scan tries it again.
         print(f"\nCouldn't read {path} ({err}): its faces are kept as they were.", flush=True)
         return None
+    own = int(is_date(taken))
     if taken is None:
         taken = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(mtime))
 
@@ -409,16 +411,16 @@ def _process_photo(db, path, mtime, size, result):
         # keep the user's labels if the file was only edited/re-saved
         prev = db.execute("SELECT b.emb, f.person_id, f.pinned, f.not_person, f.auto, f.ignored FROM faces f "
                           "JOIN face_blobs b ON b.id=f.id WHERE f.photo_id=?", (pid,)).fetchall()
-        db.execute("UPDATE photos SET mtime=?, size=?, width=?, height=?, taken=?, nfaces=?, error=? WHERE id=?",
-                   (mtime, size, w, h, taken, len(boxes), err, pid))
+        db.execute("UPDATE photos SET mtime=?, size=?, width=?, height=?, taken=?, own_date=?, nfaces=?, error=? WHERE id=?",
+                   (mtime, size, w, h, taken, own, len(boxes), err, pid))
         db.execute("DELETE FROM faces WHERE photo_id=?", (pid,))
         db.execute("DELETE FROM photo_sig WHERE photo_id=?", (pid,))  # the photo changed
         db.execute("DELETE FROM photo_gps WHERE photo_id=?", (pid,))
         after_scan(db, pid, taken)  # a date or place you changed stays
     else:
         prev = []
-        pid = db.execute("INSERT INTO photos(path, mtime, size, width, height, taken, nfaces, error) VALUES(?,?,?,?,?,?,?,?)",
-                         (path, mtime, size, w, h, taken, len(boxes), err)).lastrowid
+        pid = db.execute("INSERT INTO photos(path, mtime, size, width, height, taken, own_date, nfaces, error) VALUES(?,?,?,?,?,?,?,?,?)",
+                         (path, mtime, size, w, h, taken, own, len(boxes), err)).lastrowid
 
     carry = [None] * len(boxes)
     if prev and len(boxes):
