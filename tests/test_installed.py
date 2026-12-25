@@ -61,6 +61,7 @@ def test_opened_twice_it_finds_the_one_that_runs(serve, tmp_path, monkeypatch):
             self.wfile.write(b)
     port = serve(H)
     monkeypatch.setattr(desktop, "APP_DIR", tmp_path)
+    monkeypatch.setattr(desktop, "PORTS", range(1, 2))
     monkeypatch.setattr(desktop, "RUNNING", tmp_path / "running.json")
     assert desktop.already_running() is None  # no file
     desktop.RUNNING.write_text("nonsense")
@@ -73,6 +74,43 @@ def test_opened_twice_it_finds_the_one_that_runs(serve, tmp_path, monkeypatch):
     assert desktop.already_running() is None
     desktop.RUNNING.write_text(json.dumps({"port": 1}))  # left from a crash
     assert desktop.already_running() is None
+
+
+def test_started_from_the_folder_with_the_port_taken(serve, library, monkeypatch, capsys):
+    """Start Whoto.bat: another program has the usual port, or Whoto itself is already running."""
+    import types
+    from whoto.web import app as web
+
+    class Whoto(Quiet):
+        home = "elsewhere"
+
+        def do_GET(self):
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(json.dumps({"app": "whoto", "home": self.home}).encode())
+    port, ran = serve(Whoto), []
+    monkeypatch.setattr(desktop, "PORTS", range(port, port + 20))
+    monkeypatch.setattr(desktop, "RUNNING", library[0].parent / "running.json")
+    monkeypatch.setattr(desktop, "APP_DIR", library[0].parent)
+    monkeypatch.setattr(web, "APP_DIR", library[0].parent)
+    monkeypatch.setattr(web, "start_app", lambda *a: types.SimpleNamespace(run=lambda **k: ran.append(k["port"])))
+    go = lambda p=port: web.cmd_serve(types.SimpleNamespace(db=str(library[0]), models=None, port=p, no_browser=True))
+    go()
+    assert len(ran) == 1 and port < ran[0] < port + 20 and "Another program uses port" in capsys.readouterr().out
+    monkeypatch.setattr(desktop, "PORTS", range(port + 1, port + 20))
+    with pytest.raises(SystemExit, match="--port"):  # a port asked for is never changed quietly
+        go()
+    monkeypatch.setattr(desktop, "PORTS", range(port, port + 20))
+    Whoto.home = str(library[0].parent)
+    go()
+    assert len(ran) == 1 and "already running" in capsys.readouterr().out
+
+
+def test_every_usual_port_taken(serve, monkeypatch):
+    port = serve(Quiet)
+    monkeypatch.setattr(desktop, "PORTS", range(port, port + 1))
+    p = desktop.free_port()
+    assert p != port and desktop.port_free(p)
 
 
 def test_a_port_in_use_is_skipped(serve, monkeypatch):

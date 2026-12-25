@@ -14,6 +14,8 @@
 
 一個私密的 AI 照片整理工具，完全在你的電腦上執行。沒有雲端，不用帳號，沒有訂閱。**你的照片始終屬於你。**
 
+[![下載 Windows 版](https://img.shields.io/badge/%E2%AC%87%20%20%E4%B8%8B%E8%BC%89%20Windows%20%E7%89%88-2ea44f?style=for-the-badge)](https://github.com/AladingKun/whoto/releases/latest/download/WhotoSetup.exe)
+
 ![Whoto](docs/images/tour.gif)
 
 ## ✨ 功能
@@ -68,6 +70,11 @@
 
 <a id="quick-start"></a>
 ## 🚀 快速開始
+
+**最簡單的方法（Windows 10 和 11）：** 下載並執行 **[WhotoSetup.exe](https://github.com/AladingKun/whoto/releases/latest/download/WhotoSetup.exe)**。Whoto 會在自己的視窗中開啟。如果 Windows 顯示「Windows 已保護您的電腦」，
+請點擊 **其他資訊 › 仍要執行**：這個檔案沒有數位簽章。如果你有 NVIDIA 顯示卡，在 **設定 › 顯示卡** 中點一次 **下載 NVIDIA 檔案**，掃描會快得多。
+
+**從原始碼執行**（會在瀏覽器中開啟）：
 
 你需要 **Python 3.9 或更新版本**。以下步驟適用於裝有 [Miniconda](https://docs.conda.io/en/latest/miniconda.html) 的 Windows，
 `Start Whoto.bat` 用的就是它。
@@ -623,8 +630,8 @@ SigLIP 2（ViT-B/16，224 像素）有一個影像編碼器 *g* 和一個文字�
 <a id="troubleshooting"></a>
 ## 🛠️ 疑難解答
 
-- **頁面打不開：** Whoto 沒在執行，或者連接埠 8765 被別的程式佔用。重新啟動它，或執行
-  `python -m whoto serve --port 8766` 並開啟那個連接埠。
+- **頁面打不開：** Whoto 沒在執行。重新啟動它，並在黑色視窗裡查看網址：如果連接埠 8765 被別的程式佔用，Whoto 會用下一個空閒的連接埠。
+  想自己指定連接埠：`python -m whoto serve --port 9000`。
 - **黑色視窗裡顯示「Couldn't read … folders or files」：** 硬碟斷開了，或 Whoto 沒有權限開啟。照片會留在資料庫裡。重新連接硬碟後再掃描。
 - **掃描後照片不見了：** 它們的檔案當時不在，例如硬碟沒有連接。什麼都沒有遺失：見**資料夾 → 遺失的照片**。連接硬碟並重新掃描，它們會帶著名字回來。
 - **硬碟代號變了，或資料夾移動了：** 在**資料夾**頁面使用 **⋯ → 資料夾移動了…**。

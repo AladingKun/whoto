@@ -41,29 +41,40 @@ def _ask(port, what="running", data=None):
 
 
 def already_running():
-    """The port of a Whoto that has this library open, or None."""
+    """The port of a Whoto that has this library open (in a window or in the browser), or None."""
     try:
         port = int(json.loads(RUNNING.read_text(encoding="utf-8"))["port"])
     except (OSError, ValueError, KeyError, TypeError):
-        return None
-    j = _ask(port)
-    return port if j and Path(j["home"]) == APP_DIR else None
+        port = PORTS[0]
+    for p in dict.fromkeys((port, PORTS[0])):
+        j = _ask(p)
+        if j and Path(j["home"]) == APP_DIR:
+            return p
+    return None
+
+
+def port_free(p):
+    """Asked both ways: on Windows two programs can listen on the same port, and then either may get the page."""
+    with socket.socket() as s:
+        s.settimeout(0.5)
+        if s.connect_ex(("127.0.0.1", p)) == 0:
+            return False
+    try:
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", p))
+        return True
+    except OSError:
+        return False
 
 
 def free_port():
     """The first port nothing answers on (another program, or Whoto run from its source folder, may use the usual one)."""
     for p in PORTS:
-        with socket.socket() as s:
-            s.settimeout(0.5)
-            if s.connect_ex(("127.0.0.1", p)) == 0:
-                continue
-        try:
-            with socket.socket() as s:
-                s.bind(("127.0.0.1", p))
+        if port_free(p):
             return p
-        except OSError:
-            continue
-    raise RuntimeError(f"Ports {PORTS[0]} to {PORTS[-1]} are all in use.")
+    with socket.socket() as s:  # all taken: any port Windows has left
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
 
 
 def _only_one():

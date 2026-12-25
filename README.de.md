@@ -14,6 +14,8 @@
 
 Ein privater Foto-Organizer mit KI, der komplett auf deinem Computer läuft. Keine Cloud, kein Konto, kein Abo. **Deine Fotos bleiben deine.**
 
+[![Für Windows herunterladen](https://img.shields.io/badge/%E2%AC%87%20%20F%C3%BCr%20Windows%20herunterladen-2ea44f?style=for-the-badge)](https://github.com/AladingKun/whoto/releases/latest/download/WhotoSetup.exe)
+
 ![Whoto](docs/images/tour.gif)
 
 ## ✨ Funktionen
@@ -68,6 +70,11 @@ Ein privater Foto-Organizer mit KI, der komplett auf deinem Computer läuft. Kei
 
 <a id="quick-start"></a>
 ## 🚀 Schnellstart
+
+**Am einfachsten (Windows 10 und 11):** **[WhotoSetup.exe](https://github.com/AladingKun/whoto/releases/latest/download/WhotoSetup.exe)** herunterladen und starten. Whoto öffnet sich in einem eigenen Fenster. Meldet Windows „Der Computer wurde durch Windows geschützt“,
+klicke auf **Weitere Informationen › Trotzdem ausführen**: Die Datei ist nicht signiert. Mit einer NVIDIA-Karte klicke einmal auf **NVIDIA-Dateien laden**, unter **Einstellungen › Grafikkarte**, dann gehen Scans viel schneller.
+
+**Aus dem Quellcode** (öffnet sich dann im Browser):
 
 Du brauchst **Python 3.9 oder neuer**. Diese Schritte gelten für Windows mit [Miniconda](https://docs.conda.io/en/latest/miniconda.html),
 das `Start Whoto.bat` erwartet.
@@ -626,8 +633,8 @@ Die [englische Fassung](README.md#method) enthält auch die Details der Gesichts
 <a id="troubleshooting"></a>
 ## 🛠️ Fehlerbehebung
 
-- **Die Seite öffnet sich nicht:** Whoto läuft nicht, oder ein anderes Programm nutzt Port 8765. Starte es neu, oder führe
-  `python -m whoto serve --port 8766` aus und öffne stattdessen diesen Port.
+- **Die Seite öffnet sich nicht:** Whoto läuft nicht. Starte es neu und sieh im schwarzen Fenster nach der Adresse: Nutzt ein anderes Programm Port 8765, nimmt Whoto den nächsten freien.
+  Selbst wählen: `python -m whoto serve --port 9000`.
 - **„Couldn't read … folders or files“** im schwarzen Fenster: Ein Laufwerk wurde getrennt, oder Whoto darf es nicht öffnen. Die Fotos bleiben in der Sammlung. Verbinde es wieder und scanne noch einmal.
 - **Nach einem Scan sind Fotos verschwunden:** Ihre Dateien waren nicht da, etwa weil ein Laufwerk nicht verbunden war. Nichts ist verloren: siehe **Ordner → Fehlende Fotos**. Verbinde das Laufwerk, scanne noch einmal, und sie kommen mit ihren Namen zurück.
 - **Das Laufwerk hat einen anderen Buchstaben, oder ein Ordner wurde verschoben:** Nutze unter **Ordner** **⋯ → Der Ordner wurde verschoben…**.

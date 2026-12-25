@@ -14,6 +14,8 @@
 
 Um organizador de fotos privado com IA que roda inteiramente no seu computador. Sem nuvem, sem conta, sem assinatura. **Suas fotos continuam suas.**
 
+[![Baixar para Windows](https://img.shields.io/badge/%E2%AC%87%20%20Baixar%20para%20Windows-2ea44f?style=for-the-badge)](https://github.com/AladingKun/whoto/releases/latest/download/WhotoSetup.exe)
+
 ![Whoto](docs/images/tour.gif)
 
 ## ✨ Recursos
@@ -68,6 +70,11 @@ Um organizador de fotos privado com IA que roda inteiramente no seu computador. 
 
 <a id="quick-start"></a>
 ## 🚀 Início rápido
+
+**O jeito mais fácil (Windows 10 e 11):** baixe o **[WhotoSetup.exe](https://github.com/AladingKun/whoto/releases/latest/download/WhotoSetup.exe)** e execute. O Whoto abre em sua própria janela. Se o Windows disser “O Windows protegeu o computador”,
+clique em **Mais informações › Executar assim mesmo**: o arquivo não é assinado. Com uma placa NVIDIA, clique uma vez em **Baixar os arquivos da NVIDIA**, em **Configurações › Placa de vídeo**, para análises muito mais rápidas.
+
+**A partir do código-fonte** (abre no navegador):
 
 Você precisa do **Python 3.9 ou mais recente**. Estes passos são para Windows com [Miniconda](https://docs.conda.io/en/latest/miniconda.html),
 que é o que o `Start Whoto.bat` espera.
@@ -626,8 +633,8 @@ A [versão em inglês](README.md#method) traz também os detalhes da detecção,
 <a id="troubleshooting"></a>
 ## 🛠️ Solução de problemas
 
-- **A página não abre:** o Whoto não está rodando, ou outro programa usa a porta 8765. Inicie-o de novo, ou rode
-  `python -m whoto serve --port 8766` e abra essa porta.
+- **A página não abre:** o Whoto não está rodando. Inicie-o de novo e veja o endereço na janela preta: se outro programa usa a porta 8765, o Whoto pega a próxima livre.
+  Para escolher você mesmo: `python -m whoto serve --port 9000`.
 - **“Couldn't read … folders or files”** na janela preta: um disco foi desconectado, ou o Whoto não tem permissão. As fotos continuam na biblioteca. Conecte de novo e verifique outra vez.
 - **Fotos sumiram depois de uma verificação:** os arquivos não estavam lá, por exemplo porque um disco não estava conectado. Nada se perdeu: veja **Pastas → Fotos que faltam**. Conecte o disco, verifique de novo, e elas voltam com os nomes.
 - **O disco tem outra letra, ou uma pasta foi movida:** em **Pastas**, use **⋯ → A pasta mudou de lugar…**.

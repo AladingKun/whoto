@@ -51,11 +51,23 @@ def start_app(db_path, models_dir=None):
 
 
 def cmd_serve(args):
+    import webbrowser
+    from ..desktop import already_running, free_port, PORTS, port_free
+    port = already_running() if Path(args.db).resolve() == (APP_DIR / "library.db").resolve() else None
+    if port:  # started twice: two of them would work on the same library
+        print(f"Whoto is already running at http://127.0.0.1:{port}/")
+        if not args.no_browser:
+            webbrowser.open(f"http://127.0.0.1:{port}/")
+        return
+    if not port_free(args.port):
+        if args.port != PORTS[0]:
+            raise SystemExit(f"Another program uses port {args.port}. Choose another one with --port, or leave --port out.")
+        args.port = free_port()
+        print(f"Another program uses port {PORTS[0]}, so Whoto uses {args.port}.")
     app = start_app(args.db, args.models)
     url = f"http://127.0.0.1:{args.port}/"
     print(f"Whoto is running at {url}  (Ctrl+C to stop)")
     if not args.no_browser:
         import threading
-        import webbrowser
         threading.Timer(1.0, lambda: webbrowser.open(url)).start()
     app.run(host="127.0.0.1", port=args.port, threaded=True)

@@ -14,6 +14,8 @@
 
 A private, AI-powered photo organiser that runs entirely on your computer. No cloud, no account, no subscription. **Your photos stay yours.**
 
+[![Download for Windows](https://img.shields.io/badge/%E2%AC%87%20%20Download%20for%20Windows-2ea44f?style=for-the-badge)](https://github.com/AladingKun/whoto/releases/latest/download/WhotoSetup.exe)
+
 ![A short tour: naming a face, a person through the years, a search and the family](docs/images/tour.gif)
 
 ## ✨ Features
@@ -69,6 +71,11 @@ A private, AI-powered photo organiser that runs entirely on your computer. No cl
 
 <a id="quick-start"></a>
 ## 🚀 Quick start
+
+**The easy way (Windows 10 and 11):** download **[WhotoSetup.exe](https://github.com/AladingKun/whoto/releases/latest/download/WhotoSetup.exe)** and run it. Whoto opens in its own window. If Windows says “Windows protected your PC”,
+click **More info › Run anyway**: the file isn't signed. With an NVIDIA card, click **Download NVIDIA's files** once, in **Settings › Graphics card**, for much faster scans.
+
+**From the source code** (it then opens in your browser):
 
 You need **Python 3.9 or newer**. These steps are for Windows with [Miniconda](https://docs.conda.io/en/latest/miniconda.html),
 which is what `Start Whoto.bat` expects.
@@ -788,8 +795,8 @@ python -m whoto evaluate --names --json results.json        # who was mixed up w
 <a id="troubleshooting"></a>
 ## 🛠️ Troubleshooting
 
-- **The page doesn't open:** Whoto isn't running, or something else uses port 8765. Start it again, or run
-  `python -m whoto serve --port 8766` and open that port instead.
+- **The page doesn't open:** Whoto isn't running. Start it again, and look in the black window for the address: if another program uses port 8765, Whoto takes the next free one.
+  To choose one yourself: `python -m whoto serve --port 9000`.
 - **"Couldn't read … folders or files"** in the black window: a drive dropped out, or Whoto isn't allowed to open them. Their photos
   stay in the library. Reconnect the drive and scan again.
 - **Photos disappeared after a scan:** their files weren't there, for example because a drive wasn't connected. Nothing is lost: see

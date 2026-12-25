@@ -14,6 +14,8 @@
 
 Un organizador de fotos privado con IA que funciona por completo en tu ordenador. Sin nube, sin cuenta, sin suscripción. **Tus fotos siguen siendo tuyas.**
 
+[![Descargar para Windows](https://img.shields.io/badge/%E2%AC%87%20%20Descargar%20para%20Windows-2ea44f?style=for-the-badge)](https://github.com/AladingKun/whoto/releases/latest/download/WhotoSetup.exe)
+
 ![Whoto](docs/images/tour.gif)
 
 ## ✨ Funciones
@@ -68,6 +70,11 @@ Un organizador de fotos privado con IA que funciona por completo en tu ordenador
 
 <a id="quick-start"></a>
 ## 🚀 Inicio rápido
+
+**Lo más fácil (Windows 10 y 11):** descarga **[WhotoSetup.exe](https://github.com/AladingKun/whoto/releases/latest/download/WhotoSetup.exe)** y ejecútalo. Whoto se abre en su propia ventana. Si Windows dice «Windows protegió su PC»,
+haz clic en **Más información › Ejecutar de todas formas**: el archivo no está firmado. Con una tarjeta NVIDIA, haz clic una vez en **Descargar los archivos de NVIDIA**, en **Ajustes › Tarjeta gráfica**, y los escaneos serán mucho más rápidos.
+
+**Desde el código fuente** (se abre en el navegador):
 
 Necesitas **Python 3.9 o posterior**. Estos pasos son para Windows con [Miniconda](https://docs.conda.io/en/latest/miniconda.html),
 que es lo que espera `Start Whoto.bat`.
@@ -626,8 +633,8 @@ La [versión en inglés](README.md#method) incluye además los detalles de la de
 <a id="troubleshooting"></a>
 ## 🛠️ Solución de problemas
 
-- **La página no se abre:** Whoto no está en marcha, u otro programa usa el puerto 8765. Vuelve a abrirlo, o ejecuta
-  `python -m whoto serve --port 8766` y abre ese puerto.
+- **La página no se abre:** Whoto no está en marcha. Vuelve a abrirlo y mira la dirección en la ventana negra: si otro programa usa el puerto 8765, Whoto toma el siguiente libre.
+  Para elegirlo tú: `python -m whoto serve --port 9000`.
 - **«Couldn't read … folders or files»** en la ventana negra: un disco se desconectó, o Whoto no tiene permiso. Las fotos siguen en la biblioteca. Vuelve a conectarlo y escanea de nuevo.
 - **Desaparecieron fotos tras un escaneo:** sus archivos no estaban, por ejemplo porque el disco no estaba conectado. No se ha perdido nada: mira **Carpetas → Fotos que faltan**. Conecta el disco, escanea de nuevo y vuelven con sus nombres.
 - **El disco tiene otra letra, o la carpeta se movió:** en **Carpetas**, usa **⋯ → La carpeta se movió…**.

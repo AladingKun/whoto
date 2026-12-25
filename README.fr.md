@@ -14,6 +14,8 @@
 
 Un classeur de photos privé, avec IA, qui fonctionne entièrement sur votre ordinateur. Pas de cloud, pas de compte, pas d’abonnement. **Vos photos restent les vôtres.**
 
+[![Télécharger pour Windows](https://img.shields.io/badge/%E2%AC%87%20%20T%C3%A9l%C3%A9charger%20pour%20Windows-2ea44f?style=for-the-badge)](https://github.com/AladingKun/whoto/releases/latest/download/WhotoSetup.exe)
+
 ![Whoto](docs/images/tour.gif)
 
 ## ✨ Fonctions
@@ -68,6 +70,11 @@ Un classeur de photos privé, avec IA, qui fonctionne entièrement sur votre ord
 
 <a id="quick-start"></a>
 ## 🚀 Démarrage rapide
+
+**Le plus simple (Windows 10 et 11) :** téléchargez **[WhotoSetup.exe](https://github.com/AladingKun/whoto/releases/latest/download/WhotoSetup.exe)** et lancez-le. Whoto s’ouvre dans sa propre fenêtre. Si Windows affiche « Windows a protégé votre ordinateur »,
+cliquez sur **Informations complémentaires › Exécuter quand même** : le fichier n’est pas signé. Avec une carte NVIDIA, cliquez une fois sur **Télécharger les fichiers de NVIDIA**, dans **Réglages › Carte graphique**, pour des analyses bien plus rapides.
+
+**Depuis le code source** (il s’ouvre alors dans le navigateur) :
 
 Il vous faut **Python 3.9 ou plus récent**. Ces étapes sont pour Windows avec [Miniconda](https://docs.conda.io/en/latest/miniconda.html),
 ce qu’attend `Start Whoto.bat`.
@@ -626,8 +633,8 @@ La [version anglaise](README.md#method) contient aussi les détails de la détec
 <a id="troubleshooting"></a>
 ## 🛠️ Dépannage
 
-- **La page ne s’ouvre pas :** Whoto ne tourne pas, ou un autre programme utilise le port 8765. Relancez-le, ou lancez
-  `python -m whoto serve --port 8766` et ouvrez ce port à la place.
+- **La page ne s’ouvre pas :** Whoto ne tourne pas. Relancez-le et regardez l’adresse dans la fenêtre noire : si un autre programme utilise le port 8765, Whoto prend le suivant de libre.
+  Pour le choisir vous-même : `python -m whoto serve --port 9000`.
 - **« Couldn't read … folders or files »** dans la fenêtre noire : un disque s’est déconnecté, ou Whoto n’a pas le droit d’ouvrir. Les photos restent dans la photothèque. Reconnectez le disque et relancez l’analyse.
 - **Des photos ont disparu après une analyse :** leurs fichiers n’étaient pas là, par exemple parce qu’un disque n’était pas connecté. Rien n’est perdu : voir **Dossiers → Photos manquantes**. Connectez le disque, relancez l’analyse, et elles reviennent avec leurs noms.
 - **Le disque a une autre lettre, ou un dossier a été déplacé :** dans **Dossiers**, utilisez **⋯ → Le dossier a été déplacé…**.

@@ -14,6 +14,8 @@
 
 내 컴퓨터에서만 작동하는 비공개 AI 사진 정리 앱입니다. 클라우드도, 계정도, 구독도 없습니다. **사진은 언제나 내 것입니다.**
 
+[![Windows용 다운로드](https://img.shields.io/badge/%E2%AC%87%20%20Windows%EC%9A%A9%20%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C-2ea44f?style=for-the-badge)](https://github.com/AladingKun/whoto/releases/latest/download/WhotoSetup.exe)
+
 ![Whoto](docs/images/tour.gif)
 
 ## ✨ 기능
@@ -68,6 +70,11 @@
 
 <a id="quick-start"></a>
 ## 🚀 빠른 시작
+
+**가장 쉬운 방법(Windows 10, 11):** **[WhotoSetup.exe](https://github.com/AladingKun/whoto/releases/latest/download/WhotoSetup.exe)** 를 내려받아 실행하세요. Whoto가 자체 창에서 열립니다. “Windows의 PC 보호”가 나오면
+**추가 정보 › 실행**을 클릭하세요. 파일에 서명이 없어서 나오는 메시지입니다. NVIDIA 카드가 있다면 **설정 › 그래픽 카드**에서 **NVIDIA 파일 다운로드**를 한 번 클릭하면 스캔이 훨씬 빨라집니다.
+
+**소스 코드로 실행**(브라우저에서 열립니다):
 
 **Python 3.9 이상**이 필요합니다. 아래는 [Miniconda](https://docs.conda.io/en/latest/miniconda.html)를 설치한 Windows 기준이며,
 `Start Whoto.bat`도 이것을 사용합니다.
@@ -623,8 +630,8 @@ SigLIP 2(ViT-B/16, 224픽셀)에는 이미지 인코더 *g*와 글 인코더 *h*
 <a id="troubleshooting"></a>
 ## 🛠️ 문제 해결
 
-- **페이지가 열리지 않음:** Whoto가 실행 중이 아니거나 다른 프로그램이 포트 8765를 쓰고 있습니다. 다시 실행하거나
-  `python -m whoto serve --port 8766`을 실행하고 그 포트를 여세요.
+- **페이지가 열리지 않음:** Whoto가 실행 중이 아닙니다. 다시 실행하고 검은 창에서 주소를 확인하세요. 다른 프로그램이 포트 8765를 쓰고 있으면 Whoto는 다음 빈 포트를 사용합니다.
+  직접 고르려면: `python -m whoto serve --port 9000`.
 - **검은 창에 “Couldn't read … folders or files”가 나옴:** 드라이브 연결이 끊겼거나 열 권한이 없습니다. 사진은 라이브러리에 남습니다. 다시 연결하고 스캔하세요.
 - **스캔 후 사진이 사라짐:** 드라이브가 연결되지 않은 경우처럼 파일이 없었던 것입니다. 잃은 것은 없습니다. **폴더 → 없어진 사진**을 보세요. 연결하고 다시 스캔하면 이름과 함께 돌아옵니다.
 - **드라이브 문자가 바뀌었거나 폴더를 옮김:** **폴더**에서 **⋯ → 폴더가 옮겨졌어요…**를 쓰세요.

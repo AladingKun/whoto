@@ -14,6 +14,8 @@
 
 あなたのパソコンだけで動く、プライベートな AI 写真整理アプリです。クラウドなし、アカウントなし、サブスクリプションなし。**写真はずっとあなたのものです。**
 
+[![Windows 版をダウンロード](https://img.shields.io/badge/%E2%AC%87%20%20Windows%20%E7%89%88%E3%82%92%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89-2ea44f?style=for-the-badge)](https://github.com/AladingKun/whoto/releases/latest/download/WhotoSetup.exe)
+
 ![Whoto](docs/images/tour.gif)
 
 ## ✨ 機能
@@ -68,6 +70,11 @@
 
 <a id="quick-start"></a>
 ## 🚀 クイックスタート
+
+**いちばん簡単な方法（Windows 10 / 11）：** **[WhotoSetup.exe](https://github.com/AladingKun/whoto/releases/latest/download/WhotoSetup.exe)** をダウンロードして実行します。Whoto は専用のウィンドウで開きます。「Windows によって PC が保護されました」と出たら、
+**詳細情報 › 実行** をクリックしてください（ファイルに署名がないためです）。NVIDIA のカードがあれば、**設定 › グラフィックカード** で **NVIDIA のファイルをダウンロード** を一度クリックすると、スキャンがずっと速くなります。
+
+**ソースコードから**（この場合はブラウザーで開きます）：
 
 **Python 3.9 以降**が必要です。以下は [Miniconda](https://docs.conda.io/en/latest/miniconda.html) を入れた Windows での手順です。
 `Start Whoto.bat` はこれを前提にしています。
@@ -623,8 +630,8 @@ SigLIP 2（ViT-B/16、224 ピクセル）には画像エンコーダー *g* と�
 <a id="troubleshooting"></a>
 ## 🛠️ トラブルシューティング
 
-- **ページが開かない：** Whoto が動いていないか、ほかのプログラムがポート 8765 を使っています。もう一度起動するか、
-  `python -m whoto serve --port 8766` を実行してそのポートを開きます。
+- **ページが開かない：** Whoto が動いていません。もう一度起動し、黒いウィンドウに出るアドレスを確認してください。ほかのプログラムがポート 8765 を使っていると、Whoto は次の空いているポートを使います。
+  自分で選ぶには：`python -m whoto serve --port 9000`。
 - **黒いウィンドウに「Couldn't read … folders or files」と出る：** ドライブが外れたか、開く権限がありません。写真はライブラリに残ります。接続し直してもう一度スキャンしてください。
 - **スキャンのあと写真が消えた：** ドライブの未接続などでファイルが見つかりませんでした。何も失われていません。**フォルダー → 見つからない写真**を見てください。接続してもう一度スキャンすれば、名前と一緒に戻ります。
 - **ドライブの文字が変わった、フォルダーが移動した：** **フォルダー**で **⋯ → フォルダーが移動した…** を使います。
