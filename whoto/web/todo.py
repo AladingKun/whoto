@@ -15,6 +15,7 @@ from ..db import bump_faces_version, connect_db, face_data, FACES_COLS_ALL, get_
 from ..grouping import _Groups, find_suggestions, person_fit, side_faces
 from ..paths import shown_path
 from ..places import nice_date
+from ..strangers import ENOUGH_NAMES
 from .icons import ic
 
 
@@ -24,9 +25,9 @@ def register(app, S):
     from markupsafe import escape
     import threading
     _in, body, COPIES, copies_key, db, db_path, done, faces_grid = S._in, S.body, S.COPIES, S.copies_key, S.db, S.db_path, S.done, S.faces_grid
-    is_stranger, job_lock, memo, page, pager, people_summary = S.is_stranger, S.job_lock, S.memo, S.page, S.pager, S.people_summary
+    job_lock, memo, page, pager, people_summary = S.job_lock, S.memo, S.page, S.pager, S.people_summary
     per_arg, per_select, pg_arg, snapshot, state = S.per_arg, S.per_select, S.pg_arg, S.snapshot, S.state
-    unsorted_sets = S.unsorted_sets
+    unnamed, unsorted_sets = S.unnamed, S.unsorted_sets
 
     UTABS = (("worth", "Worth a look", "Clear faces in photos where people you named are: often relatives and friends."),
              ("other", "Other clear faces", "Clear faces in photos without anyone you named."),
@@ -115,14 +116,14 @@ def register(app, S):
         days they're in (static/js/strangers.js has the keys, the filter and the preview)."""
         d = db()
         tab = request.args.get("tab")
-        tab = tab if tab in ("name", "all") else "likely"
+        tab = tab if tab in ("unsure", "name", "all") else "likely"
 
         def num(k):
             v = request.args.get(k, "")
             return max(1, min(int(v), 999999)) if v.isdigit() and len(v) < 9 else None
         lim = {k: num(k) for k in ("pmin", "pmax", "dmin", "dmax")}
-        SORTS = {"few": "Fewest photos first", "most": "Most photos first", "new": "Newest first"}
-        usual = "most" if tab == "name" else "few"
+        SORTS = {"sure": "Most likely strangers first", "few": "Fewest photos first", "most": "Most photos first", "new": "Newest first"}
+        usual = "most" if tab == "name" else "sure"
         sort = request.args.get("sort")
         sort = sort if sort in SORTS else usual
         fd = face_data(d)
@@ -133,13 +134,12 @@ def register(app, S):
             ids, cnt = np.unique(person[m], return_counts=True)
             return dict(zip(ids.tolist(), cnt.tolist()))
         nf = memo("nfaces_by_person", make)
-        everyone = [r for r in memo("people", lambda: people_summary(d)) if not r["name"] and not r["hidden"]]
-        tabs = {"likely": [r for r in everyone if is_stranger(r)], "name": [r for r in everyone if not is_stranger(r)], "all": everyone}
+        tabs = unnamed(d)
         fits = lambda v, lo, hi: (lo is None or v >= lo) and (hi is None or v <= hi)
         groups = [r for r in tabs[tab] if fits(r["np"], lim["pmin"], lim["pmax"]) and fits(r["nd"], lim["dmin"], lim["dmax"])]
         groups.sort(key=lambda r: r["id"])
-        groups.sort(key={"few": lambda r: r["np"], "most": lambda r: -r["np"], "new": lambda r: r["last"]}[sort], reverse=sort == "new")
-        groups.sort(key=lambda r: r["mark"] == 2)  # "later": at the end
+        groups.sort(key={"sure": lambda r: r["score"], "few": lambda r: r["np"], "most": lambda r: -r["np"], "new": lambda r: r["last"]}[sort], reverse=sort == "new")
+        groups.sort(key=lambda r: r["mark"] == 2)  # "later": after the others
         total, tfaces, per = len(groups), sum(nf.get(r["id"], 0) for r in groups), per_arg("groups")
         pg = min(pg_arg(), max(1, -(-total // per)))
         rows = groups[(pg - 1) * per: pg * per]
@@ -159,12 +159,41 @@ def register(app, S):
             a = {**({"tab": tab_} if tab_ != "likely" else {}), **kw}
             return "/strangers" + ("?" + "&".join(f"{k}={v}" for k, v in a.items()) if a else "")
         base = link(tab, **set_, **({"sort": sort} if sort != usual else {}))
-        NAMES = {"likely": "Likely strangers", "name": "Groups to name", "all": "All unnamed"}
+        NAMES = {"likely": "Likely strangers", "unsure": "Unsure", "name": "Groups to name", "all": "All unnamed"}
         head = ('<div class="tabs">' + "".join(f'<a href="{link(k, **set_)}" class="{"on" if k == tab else ""}">{NAMES[k]} '
                                                f'<span class="muted">{len(v):,}</span></a>' for k, v in tabs.items()) + "</div>")
-        rule = {"likely": "Whoto’s guess: groups in 10 photos or fewer, or on one day only (a tour guide, wedding guests). Friends you met once are here too.",
-                "name": "Groups in more than 10 photos, on more than one day, and those you said you know.",
+        rule = {"likely": "Small in the picture, in crowds, or never with people you named. This is Whoto’s guess: have a look before you hide them.",
+                "unsure": "Whoto can’t tell, or you left them for later.",
+                "name": "They may be people you know: close to the camera, with people you named, or alike to someone you named.",
                 "all": "Every group without a name that isn’t hidden."}[tab]
+        few = len(next(iter(tabs["all"]), {"names": ()})["names"]) < ENOUGH_NAMES
+        if few and tab != "all":
+            rule = f"<span>{rule}</span> <span>The guess gets better once more people have a name.</span>"
+
+        def because(r):
+            """Why Whoto thinks so, in a few words: the two things that say most."""
+            w = r["why"]
+            if not w:
+                return ""
+            n = lambda k, one, many: f"<span>{one if w[k] == 1 else many.format(w[k])}</span>"
+            for_, against = [], []
+            if w["with"]:
+                more = f' <span class="muted">+{len(w["with"]) - 2}</span>' if len(w["with"]) > 2 else ""
+                for_.append(f'<span>With</span> <span class="notr">{escape(", ".join(r["names"][i] for i in w["with"][:2]))}</span>{more}')
+            if w["main"]:
+                for_.append(n("main", "Main person in 1 photo", "Main person in {} photos"))
+            if w["alone"]:
+                for_.append(n("alone", "Alone in 1 photo", "Alone in {} photos"))
+            if w["days"] > 3:
+                for_.append(n("days", "", "Seen on {} days"))
+            if w["size"] < 0.07:
+                against.append("<span>Always small in the picture</span>")
+            if w["crowd"] >= 8:
+                against.append("<span>In crowds</span>")
+            if not w["with"]:
+                against.append("<span>Never with people you named</span>")
+            l = against[:2] if r["kind"] == "stranger" else for_[:2] if r["kind"] == "known" else for_[:1] + against[:1]
+            return " · ".join(l or for_[:1] or against[:1])
         box = lambda k, what: (f'<input type="number" id="f-{k}" name="{k}" min="1" step="1" inputmode="numeric" placeholder="{"any" if k.endswith("max") else "1"}" '
                                f'value="{lim[k] or ""}" aria-label="{what}">')
         opts = "".join(f'<option value="{"" if k == usual else k}"{" selected" if k == sort else ""}>{v}</option>' for k, v in SORTS.items())
@@ -184,16 +213,19 @@ def register(app, S):
                          f'<div class="qfaces">{imgs}</div><div class="c"><span><span>{r["np"]:,} photo{"s" if r["np"] != 1 else ""}</span>'
                          + (f' · <span>{r["nd"]:,} day{"s" if r["nd"] != 1 else ""}</span>' if r["nd"] else "") + "</span>"
                          f'<a href="/p/{r["id"]}" target="_blank" title="Open this group in a new tab" onclick="event.stopPropagation()">open ↗</a></div>'
-                         f'<div class="c">{when or "<span>No date</span>"}{tag}</div>'
+                         f'<div class="c">{when or "<span>No date</span>"}{tag}</div><div class="why">{because(r)}</div>'
+                         + (f'<button class="glike" data-name="{escape(r["names"][r["like"]])}" title="Yes, the same person: merge them" '
+                            f'onclick="event.stopPropagation();gSame(this.closest(\'.gcard\'))"><span>Looks like</span> <b class="notr">{escape(r["names"][r["like"]])}?</b>'
+                            f' <kbd class="kb">Y</kbd></button>' if r["like"] else "") +
                          f'<button class="gpk" title="Show the photo (Space)" onclick="event.stopPropagation();gPeek(this.closest(\'.gcard\'))">{ic("eye", 16)}</button></div>')
         if rows:
-            likely = [r["id"] for r in groups if is_stranger(r) and r["mark"] != 2]
-            rest = [r["id"] for r in groups if not (is_stranger(r) and r["mark"] != 2)]
+            likely = [r["id"] for r in groups if r["kind"] == "stranger" and not r["mark"]]
+            rest = [r["id"] for r in groups if r["kind"] != "stranger" or r["mark"]]
             B = lambda key, cls, do, text, tip: f'<button {cls} onclick="{do}" title="{tip}">{text} <kbd class="kb">{key}</kbd></button>'
             listing = ('<div class="bar sticky gbar">'
                        + B("S", 'class="pri"', "gAct('hide')", "Stranger", "Hide: keep them out of People; new photos of them stay hidden too")
                        + ("" if tab == "name" else B("K", "", "gAct(1)", "I know them", "Keep for naming: moves to Groups to name"))
-                       + B("N", "", "gName()", "Name…", "Say who it is now") + B("L", "", "gAct(2)", "Later", "Not sure: moves to the end of the list")
+                       + B("N", "", "gName()", "Name…", "Say who it is now") + B("L", "", "gAct(2)", "Later", "Not sure: moves to Unsure")
                        + '<span id="gselc" class="selc"></span><span class="selhint muted">Point at a group, press a key</span>'
                        '<span class="sp"></span>' + B("A", "", "gall('.gcard')", "Select page", "Select every group on this page")
                        + '<button data-needg disabled onclick="gall(null)">Clear <kbd class="kb">C</kbd></button>'
@@ -203,7 +235,8 @@ def register(app, S):
         else:
             listing = ('<p class="muted">No groups fit these numbers.</p>' if set_ else '<p class="muted">No unnamed groups here. 🎉</p>')
         body = (f'<h1>Unnamed people</h1>{head}<p class="muted">{rule}</p>'
-                '<details class="help"><summary>How this works</summary><p>Point at a group, or go there with the arrow keys, and press a key: S hides a stranger, K keeps someone you know for later naming, N names them now, L leaves them for the end.</p>'
+                '<details class="help"><summary>How this works</summary><p>Point at a group, or go there with the arrow keys, and press a key: S hides a stranger, K keeps someone you know for later naming, N names them now, L leaves them for later, under Unsure.</p>'
+                '<p>Whoto’s guess comes from the photos, not the face: how large the face gets, how crowded the photos are, how many people you named are in them, and on how many days.</p>'
                 '<p>Space shows the whole photo with the face marked: often you recognise someone by where they were and with whom.</p>'
                 '<p>To do many at once, click them (shift-click selects a range), then press the key.</p>'
                 '<p>Hiding deletes nothing: hidden groups are under People › Hidden, and new photos of them stay hidden too.</p>'

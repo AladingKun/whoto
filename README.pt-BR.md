@@ -334,7 +334,9 @@ Clique numa seção para abri-la.
 - **Rostos não organizados:** rostos vistos menos de 3 vezes, ou pequenos ou borrados. Abas: **Vale a pena olhar** (rostos nítidos em fotos com pessoas
   que você nomeou, muitas vezes parentes e amigos), **Outros rostos nítidos**, **Pequenos ou pouco nítidos** e **Todos**.
   **Mostrar por foto** dá uma linha por foto, com um botão **Excluir** para todos os rostos não organizados dela.
-- **Pessoas sem nome** (em A fazer), em três abas: **Prováveis desconhecidos** (grupos em 10 fotos ou menos, ou em um só dia: gente ao fundo, um guia, convidados de casamento), **Grupos para dar nome** (os maiores e os que você disse que conhece) e **Todos sem nome**.
+- **Pessoas sem nome** (em A fazer), em quatro abas: **Prováveis desconhecidos**, **Em dúvida**, **Grupos para dar nome** (gente que você talvez conheça) e **Todos sem nome**.
+  - **O palpite do Whoto** vem das fotos, não do rosto: o tamanho que o rosto chega a ter, quanta gente há nas fotos, quantas pessoas com nome aparecem e em quantos dias. Cada cartão diz por quê, por exemplo *Sempre pequeno na foto · Em multidões*. Ele só ordena a lista: nada é ocultado sozinho.
+  - **Parece Anna?** em um cartão: talvez a mesma pessoa, separada. Aperte **Y** para juntar. Esses grupos nunca ficam entre os prováveis desconhecidos.
   - **Filtrar por números:** digite quantas **fotos** e quantos **dias**, de – até. Vazio quer dizer sem limite; o mesmo número duas vezes, exatamente essa quantidade. Os dois precisam combinar.
   - **Uma tecla por grupo:** aponte para ele (ou use as setas) e aperte **S** Desconhecido (ocultar), **K** Eu conheço (guardar para nomear), **N** Nomear… ou **L** Depois. Clique em vários para fazer todos de uma vez.
   - **Espaço** mostra a foto inteira com o rosto marcado, quando, onde e com quem, e as fotos tiradas por volta dela. As mesmas teclas funcionam ali.

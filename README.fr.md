@@ -334,7 +334,9 @@ Cliquez sur une section pour l’ouvrir.
 - **Visages non triés :** visages vus moins de 3 fois, ou petits ou flous. Onglets : **À regarder** (visages nets sur des photos avec des personnes
   que vous avez nommées, souvent des proches et des amis), **Autres visages nets**, **Petits ou flous** et **Tout**.
   **Afficher par photo** donne une ligne par photo, avec un bouton **Supprimer** pour tous ses visages non triés.
-- **Personnes sans nom** (depuis À faire), en trois onglets : **Probables inconnus** (groupes sur 10 photos ou moins, ou sur un seul jour : gens à l’arrière-plan, un guide, des invités de mariage), **Groupes à nommer** (les plus grands et ceux que vous avez dit connaître) et **Tous sans nom**.
+- **Personnes sans nom** (depuis À faire), en quatre onglets : **Probables inconnus**, **Incertains**, **Groupes à nommer** (des gens que vous connaissez peut-être) et **Tous sans nom**.
+  - **La supposition de Whoto** vient des photos, pas du visage : la taille maximale du visage, le nombre de personnes sur les photos, combien ont un nom, et sur combien de jours. Chaque carte dit pourquoi, par exemple *Toujours petit sur la photo · Dans la foule*. Elle ne fait que trier : rien n’est masqué tout seul.
+  - **Ressemble à Anna ?** sur une carte : peut-être la même personne, séparée. **Y** les fusionne. Ces groupes ne sont jamais parmi les probables inconnus.
   - **Filtrer par nombres :** tapez combien de **photos** et de **jours**, de – à. Une case vide veut dire sans limite ; deux fois le même nombre, exactement ce nombre. Les deux doivent correspondre.
   - **Une touche par groupe :** pointez-le (ou utilisez les flèches) et appuyez sur **S** Inconnu (masquer), **K** Je connais (garder pour nommer), **N** Nommer… ou **L** Plus tard. Cliquez sur plusieurs pour les traiter ensemble.
   - **Espace** affiche la photo entière avec le visage marqué, quand, où et avec qui, et les photos prises autour. Les mêmes touches y fonctionnent.

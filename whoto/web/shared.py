@@ -21,6 +21,7 @@ from ..grouping import maybe_faces, person_fit, side_faces, UNSURE_MARGIN
 from ..paths import can_pick_folder, scan_roots, shown_path
 from ..places import ensure_map_files, map_offline, read_locations
 from ..scan import scan_folders, scan_notes
+from ..strangers import judge
 from . import gallery
 from .icons import ic
 from .langs import I18N_ZH, LANGS, SERVER_EN
@@ -609,9 +610,8 @@ def build(app, db_path, models_dir):
         """Everything left to sort out, in a sensible order, with one button each. The two slow counts
         (questions and faces to check) are filled in by /api/todo/counts after the page shows."""
         d = db()
-        people = memo("people", lambda: people_summary(d))
-        small = sum(1 for r in people if not r["name"] and not r["hidden"] and is_stranger(r))
-        big = sum(1 for r in people if not r["name"] and not r["hidden"] and not is_stranger(r))
+        people, U = memo("people", lambda: people_summary(d)), unnamed(d)
+        small, big = len(U["likely"]), len(U["name"])
         unsorted_n = len(unsorted_sets(d)["worth"])
         changes = d.execute("SELECT COUNT(*) FROM undo").fetchone()[0]
         lr = d.execute("SELECT v FROM meta WHERE k='last_regroup'").fetchone()
@@ -631,13 +631,13 @@ def build(app, db_path, models_dir):
             task("check", None, "Faces to check", "Faces in your named people that might be someone else, one at a time: "
                  "yes, no or someone else (keys Y, N, S).", "Start checking", "/check",
                  done_text="All faces of your named people look right"),
-            task("name", big, "Groups to name", "Unnamed groups seen in more than 10 photos, on more than one day, and those you said you know. "
-                 "Open one and type a name.", "Name them", "/strangers?tab=name", done_text="Every big group has a name"),
+            task("name", big, "Groups to name", "Unnamed groups that may be people you know: close to the camera, or with people you named. "
+                 "Open one and type a name.", "Name them", "/strangers?tab=name", done_text="Everyone you may know has a name"),
             task("copies", None, "Duplicate photos", "The same photo in more than one folder counts everyone in it twice. "
                  "Leave out the extra copies (your files aren't touched).", "Check them", "/copies",
                  done_text="No copies found"),
-            task("strangers", small, "Strangers to clean up", "Small unnamed groups (10 photos or fewer), or seen on one day only: mostly people in the "
-                 "background. Hide them, or delete their faces.", "Clean up", "/strangers", done_text="No small groups left"),
+            task("strangers", small, "Strangers to clean up", "Unnamed groups that look like strangers: small in the picture, in crowds, not with people you named. "
+                 "Go through them and hide them.", "Clean up", "/strangers", done_text="No likely strangers left"),
             task("unsorted", unsorted_n, 'Unsorted faces <span class="tag opt">optional</span>',
                  "Clear faces not in any group, in photos where people you named are: often relatives and friends. "
                  "Assign the ones you care about; delete the rest.", "Sort them", "/unsorted",
@@ -674,12 +674,26 @@ def build(app, db_path, models_dir):
                 + f'" autocomplete="off" spellcheck="false" onkeydown="if(event.key===\'Enter\')addFolder()">'
                 f'<button{"" if pick else " class=pri"} onclick="addFolder()">{ic("plus", 16)}Add and scan</button></div>')
 
-    # Someone you know turns up on many days; a stranger at one event (a tour guide, wedding guests) only on that
-    # day, however many photos. On this library: 9 of 138 named people were seen on one day only (all with 1-5
-    # photos), but 64% of unnamed groups, and 308 of the 949 unnamed groups with more than 10 photos.
-    # (What you said yourself comes first: mark 1 is "I know them".)
-    def is_stranger(r):
-        return r.get("mark") != 1 and (r["np"] <= 10 or r.get("nd") == 1)
+    JUDGED = {}  # kept between calls: what doesn't change with every answer
+
+    def unnamed(d):
+        """The groups without a name (not hidden) as the Unnamed people page has them: {"likely", "unsure", "name", "all"}.
+        What you said yourself comes first (mark 1: "I know them", 2: "later"), then Whoto's guess (strangers.py)."""
+        def make():
+            people = memo("people", lambda: people_summary(d))
+            rows = [r for r in people if not r["name"] and not r["hidden"]]
+            named = {r["id"]: r["name"] for r in people if r["name"] and not r["hidden"]}
+            with jlock:
+                J = judge(d, face_data(d), state(d)[0], set(named), {r["id"]: r["nd"] for r in rows}, JUDGED)
+            out = {"likely": [], "unsure": [], "name": [], "all": []}
+            for r in rows:
+                j = J.get(r["id"]) or {"score": 0.0, "like": None, "kind": "unsure", "why": {}}
+                r = {**r, **j, "names": named}
+                out["all"].append(r)
+                out["name" if r["mark"] == 1 else "unsure" if r["mark"] == 2 else {"stranger": "likely", "known": "name", "unsure": "unsure"}[r["kind"]]].append(r)
+            return out
+        return memo("unnamed", make)
+    jlock = threading.Lock()
 
     I18N_SCRIPT = {}
 

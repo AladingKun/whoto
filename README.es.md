@@ -334,7 +334,9 @@ Haz clic en una sección para abrirla.
 - **Caras sin ordenar:** caras vistas menos de 3 veces, o pequeñas o borrosas. Pestañas: **Vale la pena mirar** (caras nítidas en fotos con personas
   a las que pusiste nombre, a menudo parientes y amigos), **Otras caras nítidas**, **Pequeñas o poco claras** y **Todo**.
   **Mostrar por foto** da una fila por foto, con un botón **Eliminar** para todas sus caras sin ordenar.
-- **Personas sin nombre** (desde Pendientes), en tres pestañas: **Probables desconocidos** (grupos en 10 fotos o menos, o en un solo día: gente del fondo, un guía, invitados de boda), **Grupos a los que poner nombre** (los más grandes y los que dijiste que conoces) y **Todos sin nombre**.
+- **Personas sin nombre** (desde Pendientes), en cuatro pestañas: **Probables desconocidos**, **Dudosos**, **Grupos a los que poner nombre** (gente que quizá conoces) y **Todos sin nombre**.
+  - **La suposición de Whoto** sale de las fotos, no de la cara: lo grande que llega a ser la cara, cuánta gente hay en las fotos, cuántas personas con nombre aparecen y en cuántos días. Cada tarjeta dice por qué, por ejemplo *Siempre pequeño en la foto · Entre multitudes*. Solo ordena la lista: nada se oculta solo.
+  - **Se parece a Anna?** en una tarjeta: quizá la misma persona, separada. Pulsa **Y** para combinarlas. Nunca están entre los probables desconocidos.
   - **Filtrar por números:** escribe cuántas **fotos** y cuántos **días**, de – a. Vacío significa sin límite; el mismo número dos veces, exactamente esa cantidad. Deben cumplirse los dos.
   - **Una tecla por grupo:** señálalo (o usa las flechas) y pulsa **S** Desconocido (ocultar), **K** Lo conozco (guardar para nombrar), **N** Nombrar… o **L** Más tarde. Haz clic en varios para hacerlos a la vez.
   - **Espacio** muestra la foto entera con la cara marcada, cuándo, dónde y con quién, y las fotos de alrededor. Allí sirven las mismas teclas.

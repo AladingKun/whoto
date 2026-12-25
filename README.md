@@ -338,8 +338,10 @@ Click a section to open it.
 - **Unsorted faces:** faces seen fewer than 3 times, or small or blurry. Tabs: **Worth a look** (clear faces in photos with people
   you named, often relatives and friends), **Other clear faces**, **Small or unclear** and **All**.
   **Show by photo** gives one row per photo, with one **Delete** button for all its unsorted faces.
-- **Unnamed people** (from To do), in three tabs: **Likely strangers** (groups in 10 photos or fewer, or on one day only: background people, a tour guide,
-  wedding guests), **Groups to name** (the bigger ones, and those you said you know) and **All unnamed**.
+- **Unnamed people** (from To do), in four tabs: **Likely strangers**, **Unsure**, **Groups to name** (people you may know) and **All unnamed**.
+  - **Whoto's guess** comes from the photos, not the face: how large the face gets, how crowded the photos are, how many people you named are in them, and on how many days.
+    Every card says why, for example *Always small in the picture · In crowds* or *With Anna, Ben*. It only sorts the list: nothing is hidden by itself. [How well it works](#method-strangers).
+  - **Looks like Anna?** on a card: maybe the same person, split off. Press **Y** to merge them. These are never among the likely strangers.
   - **Filter by numbers:** type how many **photos** and **days**, from – to. Leave a box empty for no limit; the same number twice means exactly that many. Both have to fit.
   - **One key per group:** point at it (or use the arrow keys) and press **S** Stranger (hide), **K** I know them (keep for naming), **N** Name…, or **L** Later. Click several to do them at once.
   - **Space** shows the whole photo with the face marked, when, where and with whom, and the photos taken around it. The same keys work there.
@@ -652,7 +654,37 @@ Each answer becomes a merge or a cannot-link constraint.
 
 </details>
 
+<a id="method-strangers"></a>
+<details>
+<summary>🙈 <b>Strangers</b></summary>
+
+Which unnamed groups are strangers? A face doesn't say; the photos around it do (`strangers.py`). Each group gets a score, the sum of:
+
+| Clue | Weight | Learned? |
+|---|---|---|
+| log₂ of the largest the face gets (its side, as a share of the picture's) | +1.1 | From the author's library |
+| log₂ of how many faces their photos have, on average (deleted ones included) | −1.5 | From the author's library |
+| log₂ of 1 + how many different people with a name are in those photos | +2.2 | From the author's library |
+| log₂ of on how many days they were seen | +0.5 | Set by hand |
+
+Below −2 a group is a *likely stranger*, above 1 it's one *to name*, between them *unsure*. With fewer than 10 names, the third clue is left out and the others weigh differently.
+A group whose average face is close to a named person's (cosine 0.45 or more) is asked about ("Looks like Anna?") and never counts as a stranger.
+
+**How well it works.** The test: 699 groups made of 14,553 faces the author had deleted as strangers, against 124 named people, each cut down to what a single meeting leaves
+(one day's photos, 3 or more):
+
+| | Strangers found | Friends met once, wrongly listed as strangers |
+|---|---|---|
+| Before: 10 photos or fewer, or one day only | 94% | 100% |
+| Now | 71% | 2% |
+
+A friend scores above a stranger 96% of the time (AUC; the library in five parts, each scored with weights learned from the other four). With the first two clues alone it's 89%; photo counts alone give 77%. Sharpness, the place in the picture,
+being the largest face and being alone in a photo were tried too and added nothing. One library, one person's choices: in others the numbers will differ.
+
+</details>
+
 <a id="method-searching"></a>
+
 <details>
 <summary>🔍 <b>Searching</b></summary>
 
@@ -870,6 +902,7 @@ whoto/
 ├── places.py       where photos were taken
 ├── stats.py        library statistics
 ├── evaluate.py     testing how well grouping works, on confirmed faces
+├── strangers.py    which unnamed groups are likely strangers
 ├── search.py       understanding a search: names, places and dates in a sentence
 ├── look.py         searching by what a photo shows (SigLIP 2)
 └── web/            the pages in the browser

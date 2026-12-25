@@ -38,5 +38,6 @@ async function refresh(msg,o={}){const my=++REFRESH,main=document.querySelector(
   else{const e=o.hold?document.querySelector(o.hold):at&&document.getElementById(at.id);if(e)scrollTo({top:scrollY+e.getBoundingClientRect().top-top,behavior:'instant'})}
   if(o.back)for(const e of came.slice(0,200)){e.classList.add('cameback');setTimeout(()=>e.classList.remove('cameback'),1400)}};
  keyed(main);keyed(nm);fuseEnd();
- if(document.startViewTransition&&MOTION()&&!document.hidden)try{await document.startViewTransition(swap).updateCallbackDone}catch(e){console.error(e)}else swap();
+ if(document.startViewTransition&&MOTION()&&!document.hidden)try{const t=document.startViewTransition(swap);t.ready.catch(()=>{});t.finished.catch(()=>{});await t.updateCallbackDone}catch(e){console.error(e)}  // (a faster next one skips this one's motion)
+else swap();
  if(msg)ntoast(msg,3000)}

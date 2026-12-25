@@ -334,7 +334,9 @@ Klicke auf einen Abschnitt, um ihn zu öffnen.
 - **Unsortierte Gesichter:** Gesichter, die weniger als 3-mal gesehen wurden, oder kleine oder verschwommene. Reiter: **Sehenswert** (deutliche Gesichter auf Fotos mit Personen,
   die du benannt hast, oft Verwandte und Freunde), **Andere deutliche Gesichter**, **Klein oder undeutlich** und **Alle**.
   **Nach Foto zeigen** gibt eine Zeile pro Foto, mit einer Schaltfläche **Löschen** für alle seine unsortierten Gesichter.
-- **Unbenannte Personen** (über Zu tun), in drei Reitern: **Wahrscheinlich Unbekannte** (Gruppen auf höchstens 10 Fotos oder nur an einem Tag: Leute im Hintergrund, ein Reiseleiter, Hochzeitsgäste), **Gruppen benennen** (die größeren und die, die du kennst) und **Alle unbenannten**.
+- **Unbenannte Personen** (über Zu tun), in vier Reitern: **Wahrscheinlich Unbekannte**, **Unsicher**, **Gruppen benennen** (die du vielleicht kennst) und **Alle unbenannten**.
+  - **Whotos Vermutung** kommt aus den Fotos, nicht aus dem Gesicht: wie groß das Gesicht wird, wie voll die Fotos sind, wie viele Leute mit Namen darauf sind und an wie vielen Tagen. Jede Karte sagt, warum, zum Beispiel *Immer klein im Bild · In Menschenmengen*. Sie sortiert nur; nichts wird von selbst ausgeblendet.
+  - **Sieht aus wie Anna?** auf einer Karte: vielleicht dieselbe Person, abgespalten. **Y** führt sie zusammen. Solche Gruppen stehen nie bei den wahrscheinlich Unbekannten.
   - **Nach Zahlen filtern:** Gib an, auf wie vielen **Fotos** und an wie vielen **Tagen**, von – bis. Ein leeres Feld heißt ohne Grenze; zweimal dieselbe Zahl heißt genau so viele. Beides muss passen.
   - **Eine Taste pro Gruppe:** Zeig darauf (oder nimm die Pfeiltasten) und drück **S** Unbekannt (ausblenden), **K** Kenne ich (zum Benennen behalten), **N** Benennen … oder **L** Später. Klick mehrere an, um sie zusammen zu erledigen.
   - **Leertaste** zeigt das ganze Foto mit markiertem Gesicht, wann, wo und mit wem, und die Fotos davor und danach. Dort gelten dieselben Tasten.
