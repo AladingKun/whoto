@@ -12,6 +12,8 @@
 
 **사진 속에 누가 있는지, 개인 AI가 찾아 줍니다.**
 
+![Whoto](docs/images/people.jpg)
+
 Whoto는 iCloud나 Google 포토의 "인물"처럼 사진 라이브러리를 사진 속 사람별로 정리합니다.
 다른 점은 **모든 것이 내 컴퓨터에서 실행된다는 것입니다.** 사진과 얼굴 데이터는 밖으로 나가지 않습니다.
 
@@ -476,7 +478,7 @@ Whoto가 인터넷에서 가져오는 것은 얼굴 모델과 도시 목록(각�
 <a id="code-and-tests"></a>
 ## 코드와 테스트
 
-코드 구성, 언어 추가 방법, 테스트 실행 방법은 [영어 README](README.md#how-the-code-is-organised)를 보세요.
+코드 구성, 언어 추가 방법, 테스트 실행 방법은 [영어 README](docs/development.md)를 보세요.
 
 ---
 

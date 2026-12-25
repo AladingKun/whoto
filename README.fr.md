@@ -12,6 +12,8 @@
 
 **Qui est sur vos photos, trouvé par une IA privée.**
 
+![Whoto](docs/images/people.jpg)
+
 Whoto classe votre photothèque selon les personnes qui y figurent, comme la vue « Personnes » d’iCloud ou de Google Photos.
 La différence : **tout tourne sur votre propre ordinateur.** Vos photos et les données des visages n’en sortent jamais.
 
@@ -479,7 +481,7 @@ Les seules choses que Whoto télécharge sont les modèles de visages et la list
 <a id="code-and-tests"></a>
 ## Code et tests
 
-L’organisation du code, l’ajout d’une langue et le lancement des tests : voir le [README en anglais](README.md#how-the-code-is-organised).
+L’organisation du code, l’ajout d’une langue et le lancement des tests : voir le [README en anglais](docs/development.md).
 
 ---
 

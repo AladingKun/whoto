@@ -12,6 +12,8 @@
 
 **Quién sale en tus fotos, encontrado por una IA privada.**
 
+![Whoto](docs/images/people.jpg)
+
 Whoto ordena tu biblioteca de fotos por las personas que aparecen en ella, como la vista «Personas» de iCloud o Google Fotos.
 La diferencia: **todo funciona en tu propio ordenador.** Tus fotos y los datos de las caras nunca salen de él.
 
@@ -479,7 +481,7 @@ Lo único que Whoto descarga de internet son los modelos de caras y la lista de 
 <a id="code-and-tests"></a>
 ## Código y pruebas
 
-Cómo está organizado el código, cómo añadir un idioma y cómo ejecutar las pruebas: mira el [README en inglés](README.md#how-the-code-is-organised).
+Cómo está organizado el código, cómo añadir un idioma y cómo ejecutar las pruebas: mira el [README en inglés](docs/development.md).
 
 ---
 

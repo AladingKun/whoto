@@ -12,6 +12,8 @@
 
 **Quem está nas suas fotos, encontrado por uma IA privada.**
 
+![Whoto](docs/images/people.jpg)
+
 O Whoto organiza sua biblioteca de fotos pelas pessoas que aparecem nela, como a visualização "Pessoas" do iCloud ou do Google Fotos.
 A diferença: **tudo roda no seu próprio computador.** Suas fotos e os dados dos rostos nunca saem dele.
 
@@ -479,7 +481,7 @@ As únicas coisas que o Whoto busca na internet são os modelos de rosto e a lis
 <a id="code-and-tests"></a>
 ## Código e testes
 
-Como o código é organizado, como adicionar um idioma e como rodar os testes: veja o [README em inglês](README.md#how-the-code-is-organised).
+Como o código é organizado, como adicionar um idioma e como rodar os testes: veja o [README em inglês](docs/development.md).
 
 ---
 

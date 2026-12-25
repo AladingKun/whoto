@@ -10,38 +10,34 @@
 
 # Whoto
 
-**Who's in your photos, found by private AI.**
+### Find the people in your memories.
 
-Whoto sorts your photo library by the people in it, like the "People" view in iCloud or Google Photos.
-The difference: **everything runs on your own computer.** Your photos and face data never leave it.
+A private, AI-powered photo organiser that runs entirely on your computer. No cloud, no account, no subscription. **Your photos stay yours.**
 
-- **People:** everyone found in your photos, ready to name, merge, hide or clean up. A **To do** list walks you through it.
-- **Photos, Calendar, Places:** browse every photo by date, on a calendar, or on a map.
-- **Photos together:** find photos that two or more people are both in.
-- **Search:** write what you're looking for, like “Anna and Ben in Beijing in 2019” or “beach at sunset”.
+![The People page: everyone Whoto found, with their names](docs/images/people.jpg)
+
+## What it does
+
+- **Finds everyone in your photos** and groups them by person. You give the names, and Whoto gets better with every answer.
+- **Shows someone through the years:** their best photo of every year, from first steps to today.
+- **Search as you would say it:** “Anna and Ben in Beijing in 2019”, or “beach at sunset”.
+- **Photos, Calendar, Places:** every photo by date, on a calendar, or on a map. **Photos together** finds the ones with two or more people.
 - **Family:** set a few relations and Whoto draws the family tree, working out the rest.
-- **Also:** duplicate photo finder, export to folders, automatic backups, and **Undo** for almost everything.
-- In English, 简体中文 (Simplified Chinese), 繁體中文 (Traditional Chinese), Español, Français, Deutsch, Português, 日本語 or 한국어; light or dark.
+- **Careful with your work:** automatic backups, **Undo** for almost everything, and names that stay when a drive is away or a folder moves.
+- **Also:** duplicate photo finder, export to folders, light and dark, and nine languages: English, 简体中文, 繁體中文, Español, Français, Deutsch, Português, 日本語 and 한국어.
 
-Your photos are only ever read: never changed, moved or uploaded.
+| Through the years | Search | Family |
+|---|---|---|
+| ![Someone's best photo of every year](docs/images/years.jpg) | ![A search with names, a place and a date](docs/images/search.jpg) | ![The family and its relations](docs/images/family.jpg) |
 
----
+<sub>The family in these pictures is invented and drawn.</sub>
 
-## Contents
+## Private by design
 
-- [Quick start](#quick-start)
-- [How it works](#how-it-works) (with diagrams)
-- [Your first hour with Whoto](#your-first-hour-with-whoto)
-- [Guide to every page](#guide-to-every-page)
-- [Settings for advanced users](#settings-for-advanced-users)
-- [Troubleshooting](#troubleshooting)
-- [Where your data lives](#where-your-data-lives)
-- [Method](#method) (the technical description, with references)
-- [How the code is organised](#how-the-code-is-organised)
-- [Tests](#tests)
-- [Credits and licences](#credits-and-licences)
-
----
+- **Everything runs on your computer.** Your photos, faces and names are never uploaded.
+- **Your photos are only ever read:** never changed, moved or deleted.
+- **What does use the internet:** downloading the AI models and a list of towns, once each, and the map pictures on Places. The map server sees which part of the map you look at,
+  not your photos. **Settings → Map: Offline only** turns that off.
 
 ## Quick start
 
@@ -106,370 +102,34 @@ Swap the `onnxruntime` package for one of these. Whoto picks the GPU on its own;
 
 </details>
 
----
-
 ## How it works
 
-Whoto does the same job as the "People" feature in phone photo apps, in five steps.
-For the models, formulas and measurements, see [Method](#method).
+1. **Find faces.** One AI model finds every face, and a second one turns each face into 512 numbers that are alike for the same person.
+2. **Group them.** Faces with similar numbers become groups, one for each person.
+3. **Learn from you.** You name a group and confirm faces. They become examples that Whoto compares other faces with, so new photos sort themselves.
 
-```mermaid
-flowchart TD
-    A["Your photo folders"] --> B["1. Find faces"]
-    B --> C["2. Straighten each face"]
-    C --> D["3. Turn each face<br/>into 512 numbers"]
-    D --> E[("library.db")]
-    E --> F["4. Group look-alike<br/>faces into people"]
-    F --> G["People page"]
-    G -- "you name, confirm<br/>and fix faces" --> H["5. Update groups,<br/>learning from you"]
-    H --> G
-```
-
-### 1. Find faces
-
-A face detector called **SCRFD** looks at each photo and draws a box around every face. For each face it also marks
-**5 points** (both eyes, the nose and the two corners of the mouth) and gives a **score**: how sure it is that this is a face.
-
-Each photo gets two looks:
-
-- **The normal look** at the whole photo, shrunk to 640 pixels.
-- **A close-up look** for faces too big for the normal look, such as a face that fills the photo or has its chin cut off.
-  The photo is shrunk with a border around it, which finds them every time. This adds about 10–15% to a scan.
-
-```mermaid
-flowchart TD
-    P["A photo"] --> R["Open it, turned the right way up<br/>(at most 2048 pixels)"]
-    R --> N["Normal look"]
-    R --> X["Close-up look"]
-    N --> F["Faces: a box, 5 points and a score each"]
-    X --> F
-    F --> S["Saved with a small picture of each face"]
-```
-
-Photos already scanned and unchanged since are skipped, so a second scan only reads new and changed photos.
-
-### 2. Straighten each face
-
-People tilt their heads and stand at different distances. Using the 5 points, each face is turned, scaled and cropped to a
-**112 × 112 pixel** picture with the eyes, nose and mouth always in the same place. Whoto also works out how far each face is
-**turned to the side**; side-on faces are never picked as anyone's picture.
-
-### 3. Turn each face into 512 numbers
-
-A face recognition model called **ArcFace** reads each straightened face and gives back **512 numbers** (an "embedding").
-It was trained so that **photos of the same person give similar numbers**, and different people give different ones.
-
-Two faces are compared by how similar their numbers are, from **−1** (opposite) to **1** (identical).
-Two photos of the same person usually score **above 0.5**; two different people usually score much lower.
-
-```mermaid
-graph LR
-    A1(("Anna<br/>photo 1")) ---|0.72| A2(("Anna<br/>photo 2"))
-    A2 ---|0.64| A3(("Anna<br/>photo 3"))
-    A1 ---|0.58| A3
-    B1(("Ben<br/>photo 1")) ---|0.70| B2(("Ben<br/>photo 2"))
-    A3 -. "0.21: too weak, ignored" .- B1
-```
-
-*An example: lines show how similar two faces are. Only links of 0.5 or more count.*
-
-### 4. Group look-alike faces into people
-
-Now Whoto has a pile of faces and needs to split them into people. It does this in two steps:
-
-1. **Link each face to its closest look-alikes.** For every face, Whoto finds the 20 most similar faces and keeps the links of **0.5 or more**.
-   Two faces in the same photo are only linked if they are clearly the same person (a mirror or a collage), because one person
-   is rarely in a photo twice.
-2. **Split the web of links with "Chinese whispers".** Every face starts as its own group. Then, round after round, each face
-   joins the group that its links pull hardest towards (the group with the highest total of link strengths). Groups spread
-   through tightly linked faces like a whisper passed around a room, and stop at weak links. After a few rounds nothing changes,
-   and the groups are done.
-
-```mermaid
-flowchart LR
-    S["Every face is<br/>its own group"] --> R["Each face joins the group<br/>its strongest links point to"]
-    R --> Q{"Did any face<br/>change group?"}
-    Q -- yes --> R
-    Q -- no --> D["Done: each group<br/>is one person"]
-```
-
-Someone in thousands of photos still comes out as several groups, so Whoto then compares **whole groups** and joins those that are clearly
-the same person. Groups often seen side by side in photos are never joined: they're two people.
-
-A group with **3 or more faces** becomes a person on the People page. Smaller groups, and faces that are **small (under 40 pixels)
-or unclear (score under 0.65)**, go to **Unsorted faces**, where you can sort them by hand.
-
-### 5. Update groups, learning from you
-
-Grouping is never perfect, so Whoto learns from what you do. Naming a person, confirming faces, or answering **Same person?**
-all feed into the next **Update groups** (on To do):
-
-```mermaid
-flowchart TD
-    A["Faces you confirmed"] --> T["Each named person's trusted faces:<br/>confirmed ones, plus faces that came with<br/>the group and agree with their neighbours"]
-    T --> M["Every other face is compared<br/>with all trusted faces"]
-    M --> Q1{"Close to at least 2 trusted<br/>faces of one person (0.5+)?"}
-    Q1 -- yes --> J["Joins that person"]
-    Q1 -- no --> Q2{"Matches their confirmed faces<br/>from within 2 years? (0.45+)"}
-    Q2 -- yes --> J
-    Q2 -- no --> C["Grouped with the other leftovers<br/>(Chinese whispers, as in step 4)"]
-    C --> N["3+ faces: a new unnamed group<br/>fewer: Unsorted faces"]
-```
-
-A few rules keep one mistake from turning into many:
-
-- **Faces you confirm never move.** Not at an update, not at a rescan.
-- **Faces Whoto added on its own** (marked *auto*) are never trusted, and must earn their place again at every update.
-  A wrong face can't pull in more wrong faces.
-- **Each look of a person backs itself up.** A person can look very different as a child and as an adult. A face is trusted when it
-  agrees with its closest neighbours in the group, not with an "average" face, so no look gets pushed out.
-- **Unclear faces don't vouch for anyone.** The back of a head or a blurred face looks alike to the model whoever it is. Such faces can
-  join a person, but aren't used to recognise others. (On this author's library they were 5% of the faces but 75% of the mix-ups;
-  leaving them out cut mix-ups in a test from 13 to 0.)
-- **Growing up.** Children change, and a face matches the same person's photos from nearby years best. A face that just misses the
-  usual bar can still join a person if it matches their confirmed faces from within 2 years of the photo, and clearly no one else.
-- **A face only leaves a named person for a better place:** another named person it fits clearly better, or a group that is mostly
-  someone else.
-- **One person per photo, usually.** Whoto only adds a second face of someone to a photo they're already in if it clearly looks like
-  their other face there (a collage or a mirror). Faces you put there yourself always stay.
-
-**Same person?** questions come from comparing whole groups: Whoto asks about pairs of groups that look alike but never appear in the same
-photo (two people side by side in photos are two different people).
-
-### Searching for photos
-
-A search like *Anna at the beach in 2019* is read in two steps:
-
-1. **Names, places and dates** are picked out with simple rules, and only photos that fit them are kept.
-2. **The rest** ("beach") goes to a second AI model, **SigLIP 2** by Google. It turns every photo, and your words, into 768 numbers, so that a photo of a
-   beach and the word "beach" come out alike. The closest photos come first.
-
-This model is optional: you turn it on in **Settings**. Like the face models, it runs on your computer. [More about it](#searching).
-
----
+On the author's library of 169,000 faces, naming the 25 biggest groups put 91% of the checked faces under the right name.
+[How it works, with diagrams](docs/how-it-works.md) · [Methodology: models, formulas and measurements](docs/methodology.md)
 
 ## Your first hour with Whoto
 
 1. **Scan your photos** (see [Quick start](#quick-start)).
 2. **Open To do** at the top of the menu and work from the top down. It lists what's left, with a button for each:
+   - **Groups to name:** start here. Name the biggest groups first: about 25 names, then **Update groups**, sort most of a library.
    - **Same person?** Is this group the same person as that one? One click merges them.
-   - **Groups to name:** the biggest unnamed groups. Name your family and friends first.
    - **Faces to check:** faces in your named people that Whoto is unsure about.
    - **Duplicate photos**, **Strangers to clean up** and **Unsorted faces** (optional).
    - **Update groups:** run it after a batch of changes. Named people pull the right faces towards them, so quality improves as you go.
 3. **Made a mistake?** Press **↶ Undo** (or Ctrl+Z).
 
----
+## Documentation
 
-## Guide to every page
-
-Click a section to open it.
-
-<details>
-<summary><b>People</b>: naming, merging and fixing groups</summary>
-
-- **People** shows each group of faces Whoto thinks is one person. Click one and type a name.
-  **Sort** by **Most photos**, **Name** or **Recently seen** (who's in your newest photos). Your choice is remembered.
-- **Hover a card** for four small buttons that work without reloading the page:
-  - **★** (top left): make a named person a favourite. Favourites always come first.
-  - **Picture** (top right): choose the face shown for them.
-  - **✎** (bottom right): type a name in place. An existing person's name merges the two (it asks first).
-    **Enter** saves, **Esc** cancels.
-  - **Hide** (bottom left): the card goes away at once (**Unhide** on People → Hidden).
-- **Naming a person locks it in:** later scans add new photos of them automatically.
-- **Choosing a picture:** click **✎** on the picture, or the picture on the person's page, and pick one of their clearest faces.
-  Or right-click any face of them and choose **Use as … picture**.
-- **Naming or merging a group doesn't vouch for every face in it.** A named person has three kinds of faces:
-  - **Confirmed ✓:** faces you confirmed, moved or assigned yourself. They never move.
-  - **Came with the group** when you named or merged it. The ones that agree with others in the group are trusted.
-    When you merge, a face that looks like neither group comes in as *auto* instead.
-  - **auto:** faces Whoto added on its own. Never trusted, and checked again at every update.
-- **At a group update** a face that isn't confirmed only leaves a named person for a better place. A person's page shows what joined or left.
-- **Review faces:** faces that might not be the person are marked **check**.
-  - **Least sure first** finds faces that don't belong; **Most sure first** lets you confirm whole pages quickly.
-  - Click faces to select them (**shift-click** selects a range), then **Not this person** or **Move to…**.
-  - **Confirm selected**, or **Confirm whole page** to confirm every face you didn't select.
-  - Tabs: **Not confirmed** and **Confirmed ✓**.
-- **Same person?** shows one person at a time with every group that might be them, likeliest first.
-  Click the groups that are them (**Select very likely** picks the likeliest), then **Yes for selected, No for the rest**.
-  **Pairs** shows one question at a time instead.
-- **Look-alikes** (a tab on a person's page): faces that look like them but aren't in their group. Handy for telling relatives apart.
-  Pick the right ones and click **Yes**, or **Not *name*** so they aren't shown again.
-- **Same person split in two?** Give both groups the same name, or use **Merge into…**.
-- **Unsorted faces:** faces seen fewer than 3 times, or small or blurry. Tabs: **Worth a look** (clear faces in photos with people
-  you named, often relatives and friends), **Other clear faces**, **Small or unclear** and **All**.
-  **Show by photo** gives one row per photo, with one **Delete** button for all its unsorted faces.
-- **Strangers to clean up** (on To do): unnamed groups, fewest photos first, mostly people in the background.
-  **Groups seen on one day only** count as strangers too (a tour guide, wedding guests); they get a **one day** tag.
-  Filter by size, select the groups you don't know, then **Hide selected** or **Delete their faces…**.
-  **Hide all N in this list** hides every group the filter shows, in one step.
-- **⋯ More** (on a person's page): **Merge into…**, **Hide**, **Break up group** (keep the faces, drop the group) and
-  **Delete all faces…** (for a group of strangers; asks first).
-- **Hide** keeps strangers out of the list, also as new photos come in.
-- **A person can be in a photo more than once** (a collage, a mirror, a photo of a photo). Faces you put there yourself always stay.
-  When Whoto sorts on its own, it only adds a second face that clearly looks like their other face in that photo.
-- **Finding people:** wherever you type a name, suggestions appear as you type (part of a name is enough).
-  **↑↓** and **Enter** pick one, or choose **＋ New person**. Press **/** to jump to the **Find a person** box.
-- **Selecting:** on Review faces, Unsorted, Strangers and Look-alikes, the bar at the top shows what you can do once you select something.
-  **Show N per page** shows more at once (for example 1,000 faces).
-- **Undo** (**↶ Undo** or Ctrl+Z) takes back your last change, up to 50 steps. **Update groups** clears the history, because faces move around.
-- **Keyboard keys** are shown on the buttons (for example Strangers **A/C/H/D**, Same person? **1–9, Y, O, S**).
-
-</details>
-
-<details>
-<summary><b>Photos, the viewer and a photo's page</b></summary>
-
-- **Photos:** every photo in one long list, newest first (or **Oldest first**), grouped by month, with **Jump to…** a year.
-  More photos load as you scroll.
-- **The viewer:** click any photo to see it full screen.
-  - **← →** (or swipe) for the previous or next photo, **F** shows or hides names on faces, **Esc** closes.
-  - **Show in folder** (or **O**) opens the folder in File Explorer with the photo selected.
-  - **Zoom:** mouse wheel or pinch to zoom where the pointer is, drag to move, double-click to zoom in and again (or **0**) to fit.
-- **A photo's page** (**Details** in the viewer) has the photo and a panel beside it:
-  - **People:** every face with its name, **Name…** for faces without one, **✓ Yes** for names Whoto guessed, **Not them?** to fix one.
-  - **When**, **Where** (place and a small map), **Camera** (camera, lens, exposure, size) and **File** (folder, copies of this photo).
-  - Under the photo: photos from the **Same day** and **Nearby** (within 1 km).
-- **Right-click a face box** to fix just that face: **Name this face…**, **✓ Yes, this is …**, **Remove from …** or **Delete this face**
-  (for things that aren't faces; it doesn't come back on a rescan).
-- **Select faces in a photo:** click face boxes (they turn blue), then **Delete the N selected faces**, or right-click for
-  **Keep selected, delete the other N** (handy for your family in a crowd).
-- **Delete all faces** (the **Delete** key in the viewer): for photos of people you don't know. **Undo** brings them back.
-- **Find more faces:** looks at one photo again more closely (small, far-away and close-up faces). Names are kept.
-- **Add a face** (**A** in the viewer): drag a box around a face Whoto missed, then type who it is.
-- **Photos without people** (link on Places): every photo with no faces found, to check for missed ones.
-
-</details>
-
-<details>
-<summary><b>Calendar, Places, Photos together and search</b></summary>
-
-- **Calendar:** your photos by date, in four levels (**Calendar › 2018 › September › 2 September**).
-  - **Calendar:** **On this day** (today's date in earlier years), then a card for every year.
-  - **A year:** twelve small months, each day shaded by how many photos (darker is more).
-  - **A month:** a big calendar with a photo from each day.
-  - **A day:** all its photos, and **Who** is in them.
-  - **‹ ›** or **← →** go to the year, month or day before and after.
-  - Type a name at the top to see the calendar of just that person; add up to 5 people to see only the days they're **all** in.
-  - Photos without a date aren't on the calendar; the page says how many.
-- **Places:** a map of where your photos were taken, from the location phones save in each photo.
-  - Photos are grouped into bubbles; click one to zoom in. The photos in view are listed under the map.
-  - Type a name at the top to see only their photos; add up to 5 people to see where they were together.
-  - Place names are worked out on your computer from a list of the world's towns (GeoNames, downloaded once, 3.5 MB).
-  - The map pictures come from OpenStreetMap: it sees which part of the map you look at, not your photos or their locations.
-    **Without internet** Whoto draws a plainer map itself. **Settings → Map: Offline only** always uses it.
-- **Photos together** (also the **Who?** box on Photos): photos that several people (up to 5) are all in.
-  **Just them** shows only photos with no one else in them.
-- **The search box at the top** finds people, dates and places: a year (`2015`), a month (`March 2015`, `2015-03`, `2015年3月`),
-  a day (`2015-03-09`), or part of a place's name (`beij`).
-- **Search with a sentence:** type it in the same box and press **Enter**, for example `Anna and Ben in Beijing in 2019` or `张三2015年以后在北京的照片`.
-  - It finds the **names** you gave, **places** (also by their names in other languages: 北京, Pékin) and **dates**: a year, month or day, `2015-2019`,
-    `before 2015`, `since 2015`, `last year`, `in March`. **Only** or **just** leaves out photos with anyone else. All of it has to fit.
-  - The page shows how each part was understood. Only photos with a location can be found by place.
-- **Search by what's in the photo:** `beach at sunset`, `birthday cake`, or together with the rest: `Anna on a bike in 2019`. The photos that fit best come first.
-  - Turn it on once, on the Search page or in **Settings**. It downloads a model (about 500 MB with a graphics card, 410 MB without), then looks
-    at every photo in the background. **Stop** keeps what's done. New photos are added after each scan.
-  - It needs the `tokenizers` package: if you installed Whoto before this feature, run `pip install -r requirements.txt` again in the Whoto folder.
-- **Show: All photos · With people · With people you named** (on Places and day pages) leaves out photos without people.
-
-</details>
-
-<details>
-<summary><b>Family</b>: relations and the family tree</summary>
-
-- **Family** (a tab on a named person's page): pick a relation (parent, child, sibling, half-sibling, step-sibling, spouse, ex-spouse,
-  grandparent, grandchild, aunt or uncle, niece or nephew, cousin, relative) and type a name.
-  It reads both ways: "Parent: Anna" on Ben's page shows "Child: Ben" on Anna's.
-- **Worked out automatically** (marked, with the reason): a parent's parent is a grandparent, a parent's sibling an aunt or uncle, their
-  children cousins, children of one person are siblings, and so on. If Ben is Anna's child and Cara is Ben's sibling, Cara is Anna's child.
-  The two parents of a child are taken to be a couple, unless you set them as **ex-spouses**.
-  Half- and step-siblings, exes and other relatives pass nothing on. **×** on a worked-out one stops it coming back.
-- **Impossible relations are refused**, with the reason: nobody can be their own ancestor, a child has at most two parents,
-  and a sibling, spouse or cousin can't also be an ancestor. Marrying a cousin, step-sibling or sibling-in-law is allowed.
-  **Family → Problems** lists older mistakes, with **Remove** for each.
-- **Family → Family tree:** one person's family. Arrows go **down** or **up a level**: **Close family**, **+ Grandparents**,
-  **+ Aunts, uncles & cousins**, **+ In-laws**. Click someone and **Show their family** to move the tree to them.
-- **Family → Relations:** the whole family as a web you can drag around, each relation coloured by kind.
-- Merging groups keeps their relations, and **Undo** takes back adding or removing one.
-
-</details>
-
-<details>
-<summary><b>Folders and scanning</b></summary>
-
-- **Settings → Folders and scanning** lists the folders Whoto looks in, with how many photos and faces each has.
-  - **Add a folder** and it's scanned right away. **Scan for new photos** finds new, changed and moved photos.
-  - Scans run in the background with a progress bar; **Stop** keeps what's done. Groups are updated afterwards.
-  - **Something can't be read?** Photos in a folder Whoto can't read stay in the library with their names, and so does a changed
-    photo it can't open (half copied, or locked). The next scan tries again. The black window lists what couldn't be read.
-  - **Names are never lost because a file isn't there.** A photo whose file is gone is only hidden, and its faces and names are kept (its faces still
-    help to recognise people). When the file is back, so is the photo. **Missing photos** lists them, and only you can remove them for good.
-  - **Moved or renamed a folder inside your library?** The next scan recognises the photos by name, size and date, and their names come along.
-  - **⋯ → The folder moved…** is for a whole folder in another place, or a drive with another letter. Whoto checks that the photos are there first.
-  - **⋯ → Take out of Whoto…** removes a folder's photos and faces from the library (asks first and saves a backup; files aren't touched).
-- **Face finder** (on Settings; scans from the terminal use it too):
-  - **Standard** (SCRFD-10G): the fastest.
-  - **Accurate** (SCRFD-34G): about half as fast, finds about 6% more faces (sideways and upside-down ones, small ones in the background).
-    Downloads 39 MB once.
-- **Full rescan…** (on Folders): reads every photo again with the chosen finder (about 35 minutes for 80,000 photos with Accurate).
-  Faces of named people and faces you confirmed are kept exactly as they are.
-- Scans decode big JPEGs at half size (at least 1,400 pixels), about 15% faster with the same faces found.
-
-</details>
-
-<details>
-<summary><b>Duplicate photos, Export and Backups</b></summary>
-
-- **Duplicate photos** (on To do): the same photo in more than one folder counts everyone in it twice.
-  Whoto finds copies by comparing the faces and then the whole photo, so shots taken a second apart aren't mixed up with copies.
-  - **Copies** shows each set with the best one marked **Keep** (the biggest; click another to keep that instead).
-  - **Leave out the others** moves names and confirmations to the photo you keep. **Your files aren't touched**, and Undo brings them back.
-  - **Nearly the same shot** lists photos that may be different shots: look before leaving any out.
-  - **Not copies** stops a set showing again; **Left out** lists every copy, with **Bring back**.
-- **Export** (**Export…** on People, or **⋯ More → Export their photos…** on a person's page): type a folder, then
-  **Copy the photos** (a folder per person), **Link the photos** (takes no space, same drive only) or **Just a list** (`people.csv`).
-  Exporting again only adds what's new.
-- **Backups:** a copy of the library (everything you sorted, not your photos) is saved in `backups/` once a day, and before big steps
-  such as taking a folder out or updating groups. The newest 2 are kept (change it in **Settings**), plus any you make with **Back up now**.
-  To go back to one, stop Whoto and run `python -m whoto backup --restore "NAME"` (`backup --list` shows them).
-- **Start over:** `python -m whoto reset --yes` removes every group, name and answer (photos and faces stay) and groups again from
-  scratch. It saves a backup first.
-
-</details>
-
-<details>
-<summary><b>Settings</b></summary>
-
-- **Language:** English, 简体中文 (Simplified Chinese), 繁體中文 (Traditional Chinese), Español, Français, Deutsch, Português, 日本語 or 한국어.
-- **Appearance:** Light, Dark, or Same as system.
-- **Face finder:** Standard or Accurate (see Folders and scanning).
-- **Map:** Online (OpenStreetMap pictures) or Offline only (nothing goes over the internet).
-- **Backups:** how often (every day, every week, or only before big steps) and how many to keep (1, 2, 3, 5 or 10).
-
-</details>
-
----
-
-## Settings for advanced users
-
-The grouping settings, from the terminal:
-
-| Setting | Default | What it does |
-|---|---|---|
-| `--threshold` | 0.50 | How similar two faces must be to count as one person. Higher: fewer mix-ups, more split groups. |
-| `--min-faces` | 3 | How many faces a group needs to show on People. |
-| `--det-size` (scan) | 640 | The size photos are shrunk to for finding faces. Bigger finds smaller faces in group shots, but is slower. Any size but 640 uses the Standard face finder, also if you chose Accurate. |
-
-```bash
-python -m whoto cluster --threshold 0.55        # stricter
-python -m whoto cluster --min-faces 2           # also make groups for people seen twice
-python -m whoto scan "D:\Photos" --det-size 960
-python -m whoto stats
-```
-
-Start with the defaults. Name your main people first, then update groups.
-
----
+| | |
+|---|---|
+| [Guide to every page](docs/guide.md) | Everything you can do, page by page, and settings for advanced users |
+| [How it works](docs/how-it-works.md) | From photo to person, with diagrams |
+| [Methodology](docs/methodology.md) | For researchers: models, formulas, evaluation, limits and references |
+| [Development](docs/development.md) | How the code is organised, languages and tests |
 
 ## Troubleshooting
 
@@ -484,8 +144,6 @@ Start with the defaults. Name your main people first, then update groups.
 - **"Couldn't open the folder: Exec format error"** (Show in folder, in WSL): WSL can't start Windows programs when systemd is on.
   Fix it once in a WSL terminal: `echo ':WSLInterop:M::MZ::/init:PF' | sudo tee /usr/lib/binfmt.d/WSLInterop.conf`,
   then run `wsl --shutdown` in Windows PowerShell and start Whoto again.
-
----
 
 ## Where your data lives
 
@@ -504,325 +162,6 @@ Everything is kept in the Whoto folder (the one holding `Start Whoto.bat`), so m
 Use `--db path\to\other.db` to keep separate libraries. Your photos are never modified, moved or uploaded.
 The only things Whoto fetches from the internet are the face models and the list of towns (once each), the search model if you turn on searching
 by what's in the photo (once), and the map pictures on Places.
-
----
-
-## Method
-
-*For developers and researchers: the technical version of [How it works](#how-it-works).*
-
-### Overview
-
-Whoto treats sorting a photo library by person as **semi-supervised, open-set identity clustering**. The number of people isn't
-known, most faces have no label, and the labels come from the user a few at a time. Two pretrained networks turn photos into face
-embeddings. Everything after that works on the embeddings, without training: matching against the user's labelled faces, then graph
-clustering of the rest.
-
-```mermaid
-flowchart LR
-    I["Photo"] --> D["Detector<br/>SCRFD (frozen)"]
-    D --> A["Alignment<br/>5 points, 112 × 112"]
-    A --> E["Encoder<br/>ArcFace R50 (frozen)"]
-    E --> Z[("512-d unit<br/>embeddings")]
-    Z --> S["1. Match to named people<br/>(supervised, nearest neighbours)"]
-    S -- "not matched" --> C["2. Chinese whispers<br/>(unsupervised)"]
-    S --> P["People"]
-    C --> P
-    P -- "name, confirm, reject" --> L["User labels"]
-    L --> S
-```
-
-| Part | Model or algorithm | Learned? |
-|---|---|---|
-| Face detection | SCRFD-10G [1], or SCRFD-34G (Accurate) | Pretrained, frozen |
-| Alignment | Least-squares similarity transform to the ArcFace template | No |
-| Face encoder | ArcFace [2], ResNet-50 trained on WebFace600K [3] | Pretrained, frozen |
-| Named people | Nearest neighbours among trusted faces | No training: the user's labels are the reference set |
-| Unnamed people | Chinese whispers [4] on a nearest-neighbour graph | No, unsupervised |
-
-**The networks are never fine-tuned.** Confirming a face changes the reference set, not a weight, so its effect can be traced and
-undone, and no photo or label is needed to train anything.
-
-### Detection and alignment
-
-A photo is decoded to at most 2048 pixels and seen twice: at 640 × 640, and at 320 × 320 with a 25% black border. The second look finds
-faces too large for the first. Detections scoring at least 0.5 are kept, with non-maximum suppression at IoU 0.4, and faces under
-20 pixels are dropped. The five landmarks (eyes, nose, corners of the mouth) give the similarity transform to a 112 × 112 crop.
-
-### Embedding
-
-The encoder *f* maps an aligned crop *x* to a unit vector, so the similarity of two faces is the cosine of the angle between them:
-
-```math
-z_i = \frac{f(x_i)}{\lVert f(x_i) \rVert_2} \in \mathbb{R}^{512}, \qquad s_{ij} = z_i^\top z_j
-```
-
-One threshold, τ = 0.5 (`--threshold`), sets the scale for every decision below. Neighbour searches are exact, not approximate.
-
-### Step 1: matching to named people
-
-Each named person *p* has a set of **trusted faces** *T<sub>p</sub>*. It holds the faces the user confirmed, and faces that came with the
-group when it was named and whose mean similarity to their 5 nearest such faces in the group is at least τ. Two kinds of face are kept out:
-
-- **Faces Whoto assigned itself.** They would be pseudo-labels, and trusting them would let one mistake recruit more (confirmation bias).
-- **Faces with a detection score under 0.75**, unless the person has nothing clearer. Blurred faces and the backs of heads resemble each
-  other whoever they are.
-
-Faces the user confirmed never move. Any other face *i* is compared with all trusted faces. With *p* the person of its nearest
-trusted face, and *s*₁ ≥ *s*₂ its two highest similarities, it is accepted when
-
-```math
-s_1 \ge \tau \quad\text{and}\quad \big[\, (s_2 \ge \tau - 0.05 \ \text{and both are faces of } p) \ \ \text{or}\ \ s_1 \ge \tau + 0.1 \ \ \text{or}\ \ |T_p| = 1 \,\big]
-```
-
-Constraints on top of this rule:
-
-- **Cannot-link, from the user:** a face taken out of a person is never matched to them again.
-- **Cannot-link, from the photo (soft):** a second face of the same person in one photo needs a similarity of τ + 0.08 to the first.
-- **Hysteresis:** a face that came with a named group moves to another person only if it fits there at least 0.05 better. Faces Whoto
-  assigned itself get no such protection: they are matched from scratch at every update.
-- **Group check:** the faces about to join are first clustered as in Step 2. A group joins *p* only if its median best similarity to *p* is at
-  least τ + 0.10. Otherwise it stays a group of its own, and **Same person?** asks. Single faces of two siblings often pass τ; a whole group of
-  one person's faces passes it by far.
-- **Ageing:** similarity falls as the years between two photos grow. A clear face that misses the rule can still join *p* if its mean
-  similarity to their 2 closest confirmed faces from within 2 years is at least 0.45, and 0.1 above its best match with anyone else.
-- **Hard faces:** an unclear, side-on or small face can join from 0.42 (the mean similarity to their 2 closest confirmed faces), if that is
-  0.15 above its best match with anyone else.
-
-### Step 2: clustering the rest
-
-The remaining faces with a detection score of at least 0.65 and a size of at least 40 pixels form a graph. Each is linked to its 20
-nearest neighbours where *s<sub>ij</sub>* ≥ τ, and the similarity is the weight of the link. Every face starts with its own label, then takes
-the label with the most weight around it:
-
-```math
-\ell_i \leftarrow \arg\max_{\ell} \sum_{j \in \mathcal{N}(i)} s_{ij}\, \mathbf{1}[\ell_j = \ell]
-```
-
-This repeats until nothing changes, or for 30 rounds. The number of clusters is never set. Chinese whispers normally visits nodes in random
-order; here the order comes from the face ids, so results are repeatable and a few new faces don't reshuffle the other groups.
-Clusters of 3 or more faces become people, and the rest stay unsorted.
-
-**Joining clusters.** Each face only sees its 20 nearest neighbours, and for someone in thousands of photos those are near-copies of the same
-moment. So Chinese whispers alone splits people with many photos into many clusters. A second pass compares whole clusters with *S(A, B)*, the measure
-defined in the next part, and joins two when it is at least τ + 0.10. Each round joins a cluster with at most one other, likeliest first, and
-compares the joined ones again, until nothing changes. Two clusters that share more than 5% of the smaller one's photos are never joined.
-
-### Asking the user
-
-**Same person?** picks the pairs of groups worth a question. Two groups *A* and *B* (up to 60 of the clearest faces each) are compared by
-their median best match, which a few wrong faces in either group hardly affect:
-
-```math
-S(A,B) = \tfrac{1}{2}\Big( \underset{a \in A}{\mathrm{median}} \max_{b \in B} s_{ab} + \underset{b \in B}{\mathrm{median}} \max_{a \in A} s_{ab} \Big)
-```
-
-A pair is asked about from τ − 0.10, or τ − 0.15 if one of them has a name. Groups often seen in the same photo are left out: they are two people.
-Each answer becomes a merge or a cannot-link constraint.
-
-### Searching
-
-| Part of the search | How it's found | Learned? |
-|---|---|---|
-| Names, places, dates | Rules (`search.py`): names in the library, GeoNames spellings, date patterns | No |
-| What the photo shows | **SigLIP 2** [5], `siglip2-base-patch16-224` (`look.py`) | Pretrained, frozen |
-
-```mermaid
-flowchart LR
-    Q["Anna at the beach in 2019"] --> R["Rules"]
-    R -- "Anna, 2019" --> F["Filter the photos"]
-    R -- "beach" --> T["Text encoder<br/>SigLIP 2 (frozen)"]
-    P["Every photo, once,<br/>in the background"] --> V["Image encoder<br/>SigLIP 2 (frozen)"]
-    V --> D[("library.look.db<br/>768 numbers a photo")]
-    D --> C["Rank by cosine<br/>similarity"]
-    T --> C
-    F --> C
-    C --> O["Best photos first"]
-```
-
-**Rules first.** Names, places and dates filter the photos exactly; no model is involved.
-
-**Then the model, for what's left.** SigLIP 2 works like CLIP: an image encoder *g* and a text encoder *h*, trained together on pictures and their captions, put both in
-one space of 768 dimensions. It was trained on many languages, so a search needn't be in English. A photo *I* and a text *q* are compared by cosine similarity:
-
-```math
-\mathrm{score}(I, q) = \frac{g(I)^\top h(q)}{\lVert g(I) \rVert_2 \, \lVert h(q) \rVert_2}
-```
-
-- **Photos** are scaled to 224 × 224 pixels and encoded once, in the background. Their vectors are kept in `library.look.db`, so a search only encodes its own text.
-- **Text** is put in small letters and cut to 64 tokens. English text is written as "this is a photo of …", like the captions the model knows.
-- **Versions:** the image encoder runs in 16-bit on a graphics card, or in 8-bit on the processor. The text encoder always runs in 8-bit on the processor.
-- **Check:** before its first use, the model has to match four plain colours with their names. If a graphics card fails that, the processor is used.
-
-There is no threshold: the score orders the photos, it doesn't decide which ones fit. With no beach in the library, the closest photos still come up. The quality of
-this ranking hasn't been measured yet.
-
-### What was measured
-
-These are the experiments behind the design choices, on the author's own library (about 77,000 photos and 169,000 faces, some 35,000 of
-them confirmed by hand):
-
-| Question | Test | Result |
-|---|---|---|
-| Should unclear faces recognise others? | 36,573 confirmed faces | They were 5% of the faces and 75% of the mix-ups |
-| Does leaving them out help? | Forget 15% of the confirmed faces, group again | Faces put with the wrong person: 13 → 0 |
-| Should side-on faces be left out too? | The same test | No: side-on faces left unplaced rose from 2.6% to 6.5%, with no gain |
-| Does the ageing rule help? | Forget one whole year of each person's confirmed faces | 6 of the 81 faces the usual rule missed were placed, none wrongly |
-| Is the bordered second look needed? | Crops where a face fills 75% of the photo | Found 13% of the time without it, 100% with it |
-| SCRFD-34G or 10G? | 597 photos | 34G found 6% more faces; both found 99.7% of the confirmed ones |
-
-### Evaluation
-
-`python -m whoto evaluate` measures the grouping on any library with confirmed faces. It takes the names of some confirmed faces away,
-updates the groups, and counts how many come back. It works on a temporary copy without names, file paths or pictures, and only reads the library.
-
-| Test | What loses its name |
-|---|---|
-| `random` | 15% of each person's confirmed faces. The easiest: photos taken seconds apart may keep theirs |
-| `day` | Every face of a person from 15% of the days they were photographed |
-| `year` | Every face of a person from one whole year |
-| `unknown` | Whole people, a third of them at a time: do their faces stay out of the other named people? |
-| `fresh` | Everyone: clustering alone, scored with BCubed precision and recall |
-
-Results on the author's library, for the 33 people with 10 or more confirmed faces (`fresh` scores all 35,399 confirmed faces):
-
-| Test | Seeds | Faces | Right person | Wrong person | Unplaced | Right, average per person |
-|---|---|---|---|---|---|---|
-| `day` | 0 | 5,165 | 98.37% | 0.02% | 1.61% | 80% |
-| `year` | 0, 1 | 4,197 | 92.97% | 0.02% | 7.01% | 75% |
-| `unknown` | 0, 1, 2 | 35,176 | - | 1.19% | 98.81% | - |
-
-- **Once everyone has a name, mistakes are rare.** Faces left out are the usual failure: in `year`, 25% of unclear faces and 14% of
-  side-on faces weren't placed, against 5% of clear ones facing the camera.
-- **Relatives who look alike are kept apart.** Two of the people with the most photos look so alike that a typical face of one scores
-  0.55 against the other, above the bar. Before faces were checked as a group (Step 1), naming only one of them pulled in many
-  of the other's faces, and `unknown` gave 27% wrong. The price is in `year`: 2% more of the faces wait for an answer to **Same person?**.
-- **People with few confirmed faces do worse.** Three people have 80% of the confirmed faces, so the average per person is well below the total.
-- **Joining clusters matters most when nobody has a name yet.** It nearly quadruples the recall of `fresh`, and precision stays the same:
-
-  | `fresh` | Precision | Recall | F1 | Groups per person (median, most) |
-  |---|---|---|---|---|
-  | Chinese whispers alone | 99.74% | 22.33% | 36.49% | 4, 84 |
-  | With clusters joined | 99.75% | 82.47% | 90.29% | 2, 23 |
-
-  The margin of 0.10 was chosen on this same library.
-
-To compare two versions of the code, or two thresholds, run both with the same `--seed`: the same faces are hidden.
-
-```bash
-python -m whoto evaluate                                    # every test, 3 runs each
-python -m whoto evaluate --tests year --threshold 0.45      # try another threshold
-python -m whoto evaluate --names --json results.json        # who was mixed up with whom; save the numbers
-```
-
-### Limits
-
-- **One private library.** The numbers come from one person's photos, and the design choices were made on the same library. They aren't a
-  benchmark, the data can't be shared, and other libraries may behave differently.
-- **Labels made with the tool.** Faces were confirmed in Whoto, where its own grouping is what the user sees first. That can make results look
-  better than they are.
-- **Inherited bias.** Face recognition models can be less accurate for some groups of people, such as children. This hasn't been
-  measured here.
-- **Fixed encoder.** It can't learn what sets two similar relatives apart. A small layer trained on the confirmed faces is a possible next
-  step. It isn't built, and would have to beat the current method on people and years it wasn't trained on.
-
-### References
-
-1. J. Guo, J. Deng, A. Lattas, S. Zafeiriou. *Sample and Computation Redistribution for Efficient Face Detection.* 2021. [arXiv:2105.04714](https://arxiv.org/abs/2105.04714)
-2. J. Deng, J. Guo, J. Yang, N. Xue, I. Kotsia, S. Zafeiriou. *ArcFace: Additive Angular Margin Loss for Deep Face Recognition.* 2018. [arXiv:1801.07698](https://arxiv.org/abs/1801.07698)
-3. Z. Zhu et al. *WebFace260M: A Benchmark Unveiling the Power of Million-Scale Deep Face Recognition.* 2021. [arXiv:2103.04098](https://arxiv.org/abs/2103.04098)
-4. C. Biemann. *Chinese Whispers: an Efficient Graph Clustering Algorithm and its Application to Natural Language Processing Problems.* TextGraphs, 2006. [ACL Anthology W06-3812](https://aclanthology.org/W06-3812/)
-
-5. M. Tschannen et al. *SigLIP 2: Multilingual Vision-Language Encoders with Improved Semantic Understanding, Localization, and Dense Features.* 2025. [arXiv:2502.14786](https://arxiv.org/abs/2502.14786)
-
----
-
-## How the code is organised
-
-Whoto is a Python package, `whoto/`, started with `python -m whoto`. Each file is one part of the job:
-
-```
-whoto/
-├── __main__.py     python -m whoto (runs cli.py)
-├── cli.py          the commands: scan, serve, export, backup, cluster, reset, stats, evaluate
-├── common.py       settings and paths every part shares
-├── models.py       the face models: finder (SCRFD) and reader (ArcFace)
-├── images.py       opening photos, small face pictures
-├── db.py           the library database (library.db)
-├── paths.py        photo folders, Windows / WSL paths, choosing a folder
-├── scan.py         scanning folders for new and changed photos
-├── grouping.py     grouping faces into people (Chinese whispers, Update groups)
-├── family.py       relations between people
-├── copies.py       copies of the same photo
-├── backups.py      backups of the library
-├── export.py       a folder per person
-├── places.py       where photos were taken
-├── stats.py        library statistics
-├── evaluate.py     testing how well grouping works, on confirmed faces
-├── search.py       understanding a search: names, places and dates in a sentence
-├── look.py         searching by what a photo shows (SigLIP 2)
-└── web/            the pages in the browser
-    ├── app.py      makes the web app and adds each part below
-    ├── shared.py   what the pages share: library connection, page layout, photo grids, background jobs
-    ├── security.py only this computer's own Whoto pages may talk to Whoto
-    ├── people.py   People, a person's page, Same person?, Review faces
-    ├── actions.py  the buttons: name, merge, hide, confirm, move or delete faces, Undo
-    ├── photos.py   Photos, a photo's page, thumbnails and face pictures
-    ├── browse.py   Photos together, Calendar, Places, search
-    ├── find.py     the Search page
-    ├── family.py   Family tree and relations
-    ├── missing.py  Missing photos, folders that moved
-    ├── todo.py     To do, Strangers, Unsorted, Duplicate photos
-    ├── settings.py Settings, Folders and scanning, Backups, Export
-    ├── icons.py    the icons
-    ├── langs.py    the languages; each one's text is a file in lang/ (zh.json, zh-TW.json, es.json …)
-    └── static/     whoto.css, whoto.js and i18n.js (the pages' look and code)
-```
-
-Each part of `web/` has a `register(app, S)` function that adds its pages; `S` holds what `shared.py` made for them
-(for example `S.db()` for the library and `S.page()` to wrap a page in the menu and header).
-
-### How the languages work
-
-Pages are written in English in the code and translated in the browser:
-
-1. Settings keeps your language in a cookie. In English, nothing more happens.
-2. For another language, `page()` in `shared.py` adds `/i18n/<code>.js`: `static/i18n.js` with the texts of `lang/<code>.json`.
-3. The script translates all the text on the page, tooltips and messages included, and whatever is added later.
-
-One translation covers many texts: "1,234 photos" is looked up as `{n} photos`. `{n}` is a number, `{m}` a month, `{w}` a weekday
-and `{x}` a name in Chinese characters.
-
-Only the family problem messages are written by the server, because they hold names and lists: see `rel_problem_text()` in `shared.py`,
-`SERVER_EN` in `langs.py`, and `server` in each language's file.
-
-**To add or change a text,** write it in English in the code and add it to `text` in every file in `lang/`, then restart Whoto.
-The tests compare the languages with `zh.json`, so a text missing there too isn't noticed. To find those, open the page in
-another language and type `I18N.miss` in the browser's console.
-
-To add a language, copy `web/lang/es.json`, translate its texts (the notes at the top of `web/langs.py` say how)
-and add its code to `ORDER` in `langs.py`; the tests check that nothing is missing. The README comes in the same languages
-(`README.<code>.md`, linked at the top of each); the sections for developers (Method, this one and Tests) are only in English.
-
-The steps in [How it works](#how-it-works) map to `models.py` (steps 1–3), `scan.py` (running them on your photos) and
-`grouping.py` (steps 4–5).
-
----
-
-## Tests
-
-Before changing the code, and again after, run the tests (about 20 seconds):
-
-```bash
-pip install -r requirements-dev.txt   # once
-python -m pytest
-```
-
-They build small made-up libraries in a temporary folder, so your own library is never touched. They check scanning, missing and moved photos, grouping, searching, `evaluate`, the family rules,
-security checks, backups, export, and that every page loads in every language. With [Node.js](https://nodejs.org) installed they
-also check the JavaScript on every page.
-
----
 
 ## Credits and licences
 

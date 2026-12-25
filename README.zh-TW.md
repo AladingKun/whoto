@@ -12,6 +12,8 @@
 
 **你的照片裡有誰？由私有 AI 找出來。**
 
+![Whoto](docs/images/people.jpg)
+
 Whoto 按照片裡的人整理你的照片庫，就像 iCloud 或 Google 相簿裡的「人物」。
 不同的是：**一切都在你自己的電腦上執行。** 你的照片和人臉資料從不離開它。
 
@@ -476,7 +478,7 @@ Whoto 只從網上取得人臉模型和城鎮列表（各一次），以及地�
 <a id="code-and-tests"></a>
 ## 代碼和測試
 
-代碼結構、如何新增語言以及如何執行測試，請看[英文 README](README.md#how-the-code-is-organised)。
+代碼結構、如何新增語言以及如何執行測試，請看[英文 README](docs/development.md)。
 
 ---
 

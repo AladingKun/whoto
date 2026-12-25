@@ -12,6 +12,8 @@
 
 **Wer auf deinen Fotos ist, gefunden von privater KI.**
 
+![Whoto](docs/images/people.jpg)
+
 Whoto sortiert deine Fotosammlung nach den Personen darauf, wie die Ansicht „Personen“ in iCloud oder Google Fotos.
 Der Unterschied: **Alles läuft auf deinem eigenen Computer.** Deine Fotos und Gesichtsdaten verlassen ihn nie.
 
@@ -479,7 +481,7 @@ Aus dem Internet holt Whoto nur die Gesichtsmodelle und die Liste der Orte (je e
 <a id="code-and-tests"></a>
 ## Code und Tests
 
-Wie der Code aufgebaut ist, wie man eine Sprache hinzufügt und wie man die Tests ausführt: siehe die [englische README](README.md#how-the-code-is-organised).
+Wie der Code aufgebaut ist, wie man eine Sprache hinzufügt und wie man die Tests ausführt: siehe die [englische README](docs/development.md).
 
 ---
 
