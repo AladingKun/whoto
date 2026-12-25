@@ -1,5 +1,7 @@
 """About Whoto: who made it, and what it is built with."""
 
+from ..common import VERSION
+
 AUTHOR, SITE, CODE = "Alading Kun", "https://aladingkun.com", "https://github.com/AladingKun/whoto"
 BUILT_WITH = (  # what, name, link, licence
     ("Face models", "InsightFace", "https://github.com/deepinsight/insightface", "non-commercial use only"),
@@ -19,7 +21,8 @@ def register(app, S):
         rows = "".join(f'<div><span class="muted">{what}</span><span>{out(url, name)}' + (f' <span class="muted">· <span>{lic}</span></span>' if lic else "")
                        + '</span></div>' for what, name, url, lic in BUILT_WITH)
         body = ('<div class="about"><div class="abhead"><span class="lg"></span><h1 class="notr">Whoto</h1>'
-                '<p class="muted">Find the people in your memories. A private photo organiser that runs entirely on your computer.</p></div>'
+                '<p class="muted">Find the people in your memories. A private photo organiser that runs entirely on your computer.</p>'
+                f'<p class="muted">Version <span class="notr">{VERSION}</span></p></div>'
                 f'<section class="abcard abme"><span class="muted">Created by</span>'
                 f'<h2 class="notr">{AUTHOR}</h2><div class="bar">{out(SITE, SITE.split("//")[1], "btn pri")}{out(CODE, "GitHub", "btn")}</div></section>'
                 f'<section class="abcard"><h2>Built with</h2><div class="abrows">{rows}</div></section></div>')

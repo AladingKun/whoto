@@ -53,3 +53,7 @@ bench/
 
 # --- Pictures and files the Claude app saves here ---
 Claude outputs/
+
+# --- Building the installer ---
+build/
+dist/

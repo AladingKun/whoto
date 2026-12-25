@@ -1320,6 +1320,13 @@
   "The graphics card stopped working partway, so the processor did the rest.": "グラフィックカードが途中で動かなくなったため、残りはプロセッサーが処理しました。",
   "Scanning photos: {n} of {n}": "写真をスキャン中：{1} / {2}",
   "Full rescan: {n} of {n}": "完全再スキャン：{1} / {2}",
-  "{n} new faces": "新しい顔 {n} 個"
+  "{n} new faces": "新しい顔 {n} 個",
+  "Downloading NVIDIA’s files: {n} MB of {n} MB": "NVIDIA のファイルをダウンロード中：{1} MB / {2} MB",
+  "The download stopped:": "ダウンロードが止まりました：",
+  "Your graphics card can make scans much faster. It needs some files from NVIDIA first: a one-time download of about {n} MB, kept in Whoto’s own folder.": "グラフィックカードを使うとスキャンがずっと速くなります。最初に NVIDIA のファイルが必要です。ダウンロードは一度だけ、約 {n} MB で、Whoto のフォルダーに保存されます。",
+  "Download NVIDIA’s files": "NVIDIA のファイルをダウンロード",
+  "NVIDIA’s licence applies": "NVIDIA のライセンスが適用されます",
+  "NVIDIA’s files are here, but your graphics card couldn’t start. Restart Whoto. If that doesn’t help, update your graphics card’s driver.": "NVIDIA のファイルはありますが、グラフィックカードを起動できませんでした。Whoto を再起動してください。それでもだめなら、グラフィックカードのドライバーを更新してください。",
+  "Version": "バージョン"
  }
 }

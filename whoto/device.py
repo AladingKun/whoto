@@ -10,6 +10,8 @@ import threading
 import numpy as np
 import onnxruntime as ort
 
+from .common import APP_DIR, INSTALLED
+
 CPU, CUDA, DML = "CPUExecutionProvider", "CUDAExecutionProvider", "DmlExecutionProvider"
 MIN_DRIVER = {"13": 580, "12": 528, "11": 453}  # the oldest NVIDIA driver (on Windows) for each CUDA version
 
@@ -55,11 +57,21 @@ def failed(error=None):
 
 
 def preload():
-    if hasattr(ort, "preload_dlls"):
-        try:  # load CUDA/cuDNN from the nvidia-* pip packages, if installed
+    """Load NVIDIA's files, from Whoto's own folder if they were downloaded there (see nvidia.py), else from the nvidia-*
+    pip packages, if installed."""
+    if not hasattr(ort, "preload_dlls"):
+        return
+    own = APP_DIR / "nvidia" / f"cuda{_cuda_major()}"
+    try:
+        if (own / "ready").exists():
+            if hasattr(os, "add_dll_directory") and str(own) not in os.environ.get("PATH", ""):
+                os.add_dll_directory(str(own))
+                os.environ["PATH"] = f"{own}{os.pathsep}{os.environ.get('PATH', '')}"  # cuDNN looks for its parts here
+            ort.preload_dlls(directory=str(own))
+        else:
             ort.preload_dlls()
-        except Exception:
-            pass
+    except Exception as e:
+        print(f"NVIDIA's files couldn't be loaded: {type(e).__name__}: {e}", flush=True)
 
 
 def options(providers, threads=0):
@@ -139,7 +151,9 @@ def try_again():
 
 
 def fix_commands(state):
-    """What to run (in Whoto's Python) to make the card work."""
+    """What to run (in Whoto's Python) to make the card work. Nothing for the installed app: it has no Python to add to."""
+    if INSTALLED:
+        return []
     py = f'"{sys.executable}"' if " " in sys.executable else sys.executable
     out = [f"{py} -m pip uninstall -y onnxruntime"] if state == "package" else []
     return out + [f'{py} -m pip install "onnxruntime-gpu[cuda,cudnn]"']

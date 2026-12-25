@@ -1320,6 +1320,13 @@
   "The graphics card stopped working partway, so the processor did the rest.": "그래픽 카드가 도중에 멈춰 나머지는 프로세서가 처리했습니다.",
   "Scanning photos: {n} of {n}": "사진 스캔 중: {1} / {2}",
   "Full rescan: {n} of {n}": "전체 다시 스캔: {1} / {2}",
-  "{n} new faces": "새 얼굴 {n}개"
+  "{n} new faces": "새 얼굴 {n}개",
+  "Downloading NVIDIA’s files: {n} MB of {n} MB": "NVIDIA 파일 다운로드 중: {1}MB / {2}MB",
+  "The download stopped:": "다운로드가 중단되었습니다:",
+  "Your graphics card can make scans much faster. It needs some files from NVIDIA first: a one-time download of about {n} MB, kept in Whoto’s own folder.": "그래픽 카드를 쓰면 스캔이 훨씬 빨라집니다. 먼저 NVIDIA 파일이 필요합니다. 약 {n}MB를 한 번만 내려받아 Whoto 폴더에 보관합니다.",
+  "Download NVIDIA’s files": "NVIDIA 파일 다운로드",
+  "NVIDIA’s licence applies": "NVIDIA 라이선스가 적용됩니다",
+  "NVIDIA’s files are here, but your graphics card couldn’t start. Restart Whoto. If that doesn’t help, update your graphics card’s driver.": "NVIDIA 파일은 있지만 그래픽 카드를 시작할 수 없었습니다. Whoto를 다시 시작하세요. 그래도 안 되면 그래픽 카드 드라이버를 업데이트하세요.",
+  "Version": "버전"
  }
 }

@@ -4,6 +4,7 @@ import json
 
 import numpy as np
 
+from .. import nvidia
 from ..common import SIDE_TURN
 from ..db import face_data, get_settings
 from ..grouping import _Groups, find_suggestions, person_fit, side_faces
@@ -132,6 +133,7 @@ def register(app, S):
                 '<div id="scanjob" class="scanjob" style="display:none"><div class="sjtext"></div><div class="prog"><i></i></div>'
                 '<button class="sjstop" onclick="stopScan()">Stop</button></div>'
                 + ("" if running else addf_html())
+                + ('<div id="devst" class="devst wgpu" data-offer="1"></div><script>devCheck()</script>' if nvidia.can_download() and not nvidia.have() else "")
                 + '<p class="muted wmore">You can add more folders later, in Settings → Folders.</p></div>'
                 '<script>scanPoll()</script>')
 

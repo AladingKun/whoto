@@ -1,0 +1,11 @@
+# What the installed app comes with. The versions are fixed, so every build is the one that was tested.
+onnxruntime-gpu==1.32.0    # uses an NVIDIA card (CUDA 13; whoto/nvidia.py downloads NVIDIA's files), or the processor
+opencv-python-headless
+numpy
+pillow
+pi-heif                    # iPhone photos, reading only (pillow-heif also brings a GPL encoder Whoto doesn't need)
+flask
+onnx
+tokenizers<1
+pystray                    # the icon next to the clock
+pyinstaller==6.22.3

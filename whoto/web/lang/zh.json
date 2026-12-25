@@ -1311,6 +1311,13 @@
   "The graphics card stopped working partway, so the processor did the rest.": "显卡中途停止工作，其余部分由处理器完成。",
   "Scanning photos: {n} of {n}": "正在扫描照片：{1} / {2}",
   "Full rescan: {n} of {n}": "全部重新扫描：{1} / {2}",
-  "{n} new faces": "{n} 张新人脸"
+  "{n} new faces": "{n} 张新人脸",
+  "Downloading NVIDIA’s files: {n} MB of {n} MB": "正在下载 NVIDIA 文件：{1} MB / {2} MB",
+  "The download stopped:": "下载停止了：",
+  "Your graphics card can make scans much faster. It needs some files from NVIDIA first: a one-time download of about {n} MB, kept in Whoto’s own folder.": "你的显卡可以让扫描快得多。它需要先从 NVIDIA 下载一些文件：只需一次，约 {n} MB，保存在 Whoto 自己的文件夹里。",
+  "Download NVIDIA’s files": "下载 NVIDIA 文件",
+  "NVIDIA’s licence applies": "适用 NVIDIA 许可协议",
+  "NVIDIA’s files are here, but your graphics card couldn’t start. Restart Whoto. If that doesn’t help, update your graphics card’s driver.": "NVIDIA 文件已下载，但显卡无法启动。请重新启动 Whoto。如果没有用，请更新显卡驱动。",
+  "Version": "版本"
  }
 }

@@ -837,6 +837,8 @@ whoto/
 ├── common.py       settings and paths every part shares
 ├── models.py       the face models: finder (SCRFD) and reader (ArcFace)
 ├── device.py       the graphics card: does it work, and what to do if not
+├── nvidia.py       NVIDIA's files, downloaded once
+├── desktop.py      Whoto as an installed app
 ├── images.py       opening photos, small face pictures
 ├── db.py           the library database (library.db)
 ├── paths.py        photo folders, Windows / WSL paths, choosing a folder
@@ -912,6 +914,27 @@ python -m pytest
 They build small made-up libraries in a temporary folder, so your own library is never touched. They check scanning, missing and moved photos, grouping, searching, `evaluate`, the family rules,
 security checks, backups, export, and that every page loads in every language. With [Node.js](https://nodejs.org) installed they
 also check the JavaScript on every page.
+
+<details>
+<summary>📦 <b>The Windows installer</b></summary>
+
+`WhotoSetup.exe` is this same code, packed with Python and every package, so nobody needs a terminal. GitHub builds it on a Windows
+computer, installs it there and tries it (`.github/workflows/installer.yml`):
+
+- **To try a build:** on GitHub, **Actions › Installer › Run workflow**. The file is under **Artifacts** when it's done. A push that changes `installer/` does the same.
+- **To publish one:** set `VERSION` in `whoto/common.py`, commit, then `git tag v1.0.0` and `git push origin main v1.0.0`. The installer is added to a new release.
+
+What's different in the installed app (`whoto/desktop.py`):
+
+- **Data** is in `%LOCALAPPDATA%\Whoto`, not in the program's folder, so updating or uninstalling keeps the library. What goes wrong is written to `whoto.log` there.
+- **No black window:** an icon next to the clock, with **Open Whoto** and **Quit**. Opening Whoto twice shows the one that's running.
+- **NVIDIA cards:** it comes with the CUDA 13 version of `onnxruntime`, which also runs on the processor. NVIDIA's own files (844 MB) aren't in the installer:
+  Whoto downloads them once, when you click the button on the Welcome page or in **Settings › Graphics card** (`whoto/nvidia.py`, each file checked by its SHA-256).
+  This needs an NVIDIA driver 580 or newer, and doesn't work with the GTX 10 series or older: those use the processor.
+
+`installer/whoto.spec` packs the app (PyInstaller), `installer/whoto.iss` makes the setup file (Inno Setup), and `Whoto.exe --self-test FILE` checks that nothing is missing.
+
+</details>
 
 ---
 

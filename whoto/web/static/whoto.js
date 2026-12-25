@@ -95,7 +95,9 @@ addEventListener('click',async e=>{const b=e.target.closest('.seg[data-set] butt
 // Settings › Graphics card: what Whoto runs on (the first check takes a few seconds)
 async function devCheck(again){const box=document.getElementById('devst');if(!box)return;
  if(again)box.innerHTML='<span class="muted">Checking your graphics card …</span>';
- const j=again?await apiq('/api/device/again',{}):await (await fetch('/api/device')).json();if(j)box.innerHTML=j.html}
+ const j=again?await apiq('/api/device/again',{}):await (await fetch('/api/device'+(box.dataset.offer?'?offer=1':''))).json();if(j)devShow(j)}
+function devShow(j){const box=document.getElementById('devst');if(!box)return;box.innerHTML=j.html;clearTimeout(devShow.t);if(box.querySelector('[data-nv=running]'))devShow.t=setTimeout(()=>devCheck(),1500)}
+async function nvGo(what){const j=await apiq('/api/nvidia/'+what,{});if(j)devShow(j)}
 // ---- relations (a person's page)
 function relInit(){const t=document.querySelector('.relpage .relwho');if(!t||t._ac)return;t._ac=1;
  acAttach(t,{allowNew:false,onPick:async x=>{const r=await apiq('/api/relations',{pid:+t.dataset.pid,other:x.id,role:document.querySelector('.relpage .relrole').value});

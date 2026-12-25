@@ -130,7 +130,7 @@ def build(app, db_path, models_dir):
         la, th = lang(), theme()
         return (f'<!doctype html><html lang="{LANGS[la]["html"] if la in LANGS else "en"}"' + (f' data-theme="{th}"' if th != "auto" else "") + '><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
                 + (f'<script src="/i18n/{la}.js?v={I18N_V[la]}"></script>' if la in LANGS else "")
-                + f'<title>{escape(title)} · Whoto</title><style>{CSS_T[th]}</style><script>{JS}</script>'
+                + f'<title>{escape(title)} · Whoto</title><link rel="icon" type="image/png" href="/icon.png"><style>{CSS_T[th]}</style><script>{JS}</script>'
                 + ('<script>MAPOFF=1</script>' if memo("mapoff", lambda: map_offline(d)) else "")
                 + '</head><body>'
                 f'<aside class="side"><a class="logo" href="/"><span class="lg"></span>Whoto</a><nav>{navh}</nav>'

@@ -524,3 +524,4 @@ button.sm{height:28px;padding:0 9px;font-size:12.5px}.pok{font-size:12.5px;color
 /* Settings: graphics card */
 .devst p{margin:6px 0 0}.devst .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--mute);margin-right:8px}.devst .dot.on{background:var(--ok)}
 .devst button,.devst .btn{margin-top:10px}.devcmd{margin:8px 0 0;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}.devwhy{font-size:12.5px;overflow-wrap:anywhere}
+.wgpu:not(:empty){background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0;text-align:left}

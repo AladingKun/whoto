@@ -1320,6 +1320,13 @@
   "The graphics card stopped working partway, so the processor did the rest.": "Die Grafikkarte ist mittendrin ausgefallen, den Rest hat der Prozessor erledigt.",
   "Scanning photos: {n} of {n}": "Fotos werden gescannt: {1} von {2}",
   "Full rescan: {n} of {n}": "Vollständiger Neuscan: {1} von {2}",
-  "{n} new faces": "{n} neue Gesichter"
+  "{n} new faces": "{n} neue Gesichter",
+  "Downloading NVIDIA’s files: {n} MB of {n} MB": "NVIDIA-Dateien werden geladen: {1} MB von {2} MB",
+  "The download stopped:": "Der Download wurde abgebrochen:",
+  "Your graphics card can make scans much faster. It needs some files from NVIDIA first: a one-time download of about {n} MB, kept in Whoto’s own folder.": "Deine Grafikkarte kann Scans viel schneller machen. Dafür braucht sie zuerst Dateien von NVIDIA: ein einmaliger Download von etwa {n} MB, der im Ordner von Whoto bleibt.",
+  "Download NVIDIA’s files": "NVIDIA-Dateien laden",
+  "NVIDIA’s licence applies": "Es gilt die Lizenz von NVIDIA",
+  "NVIDIA’s files are here, but your graphics card couldn’t start. Restart Whoto. If that doesn’t help, update your graphics card’s driver.": "Die NVIDIA-Dateien sind da, aber deine Grafikkarte konnte nicht starten. Starte Whoto neu. Hilft das nicht, aktualisiere den Treiber der Grafikkarte.",
+  "Version": "Version"
  }
 }

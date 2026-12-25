@@ -5,7 +5,7 @@ import os
 import sqlite3
 from contextlib import closing
 
-from .. import device
+from .. import device, nvidia
 from ..backups import (
     backup_conf, BACKUP_EVERY, BACKUP_KEEPS, BACKUP_WHY, list_backups, make_backup, pending_restore_file,
 )
@@ -301,6 +301,11 @@ def register(app, S):
             return (out + say(f'The driver of your graphics card is too old: it is version {escape(c["driver"])}, and at least {c["need"]} is needed. '
                               'Update it, then restart Whoto.')
                     + '<a class="btn" href="https://www.nvidia.com/drivers" target="_blank" rel="noopener noreferrer">NVIDIA drivers</a>')
+        if c["state"] == "broken" and nvidia.can_download() and not nvidia.have():
+            return out + nvidia_html()
+        if c["state"] == "broken" and nvidia.have():  # downloaded, but this run of Whoto can't use them (yet)
+            return out + say("NVIDIA’s files are here, but your graphics card couldn’t start. Restart Whoto. If that doesn’t help, "
+                             "update your graphics card’s driver.") + why(c["why"]) + again
         cmds = "".join(f'<pre class="notr devcmd">{escape(x)}</pre>' for x in device.fix_commands(c["state"]))
         if c["state"] == "package":
             return out + say("Your graphics card was found, but Whoto needs another package to use it. "
@@ -308,8 +313,34 @@ def register(app, S):
         return out + say("Your graphics card was found, but it couldn’t start. Usually some of NVIDIA’s files are missing. "
                          "Stop Whoto, run this in a terminal, and start it again.") + cmds + why(c["why"]) + again
 
+    def nvidia_html():
+        """The one-time download that makes an NVIDIA card work, and how far it is."""
+        j, gb = nvidia.JOB, lambda n: f"{n / 1e6:,.0f} MB"
+        if j["state"] == "running":
+            pct = 100 * j["done"] / j["total"]
+            return (f'<div data-nv="running"><p class="muted">Downloading NVIDIA’s files: {gb(j["done"])} of {gb(j["total"])}</p>'
+                    f'<div class="lookbar"><i style="width:{pct:.1f}%"></i></div><button onclick="nvGo(\'stop\')">Stop</button> '
+                    '<span class="muted">You can keep using Whoto.</span></div>')
+        err = (f'<p class="lookerr">The download stopped:</p><p class="muted notr devwhy">{escape(j["text"])}</p>' if j["state"] == "error" else "")
+        return (f'<p class="muted">Your graphics card can make scans much faster. It needs some files from NVIDIA first: a one-time download of about '
+                f'{gb(j["total"])}, kept in Whoto’s own folder.</p>{err}<button class="pri" onclick="nvGo(\'start\')">{ic("export", 16)}'
+                f'{"Carry on" if j["done"] or j["state"] == "error" else "Download NVIDIA’s files"}</button> '
+                f'<a class="muted" href="{nvidia.LICENCE}" target="_blank" rel="noopener noreferrer">NVIDIA’s licence applies</a>')
+
+    @app.post("/api/nvidia/<what>")
+    def api_nvidia(what):
+        if what == "start" and nvidia.can_download():
+            nvidia.start()
+        elif what == "stop":
+            nvidia.JOB["stop"] = True
+        return jsonify(ok=True, html=device_html())
+
     @app.route("/api/device")
     def api_device():
+        if request.args.get("offer"):  # the Welcome page: only when a download would help
+            c = device.check()
+            offer = c["choice"] == "auto" and c["state"] == "broken" and nvidia.can_download() and not nvidia.have()
+            return jsonify(html=nvidia_html() if offer else "")
         return jsonify(html=device_html())
 
     @app.post("/api/device/again")
