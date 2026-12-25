@@ -641,9 +641,8 @@ details.more .menu.pinf{left:0;right:auto;width:310px;padding:14px}.pinf>b{displ
 .photos.trash>a{position:relative}.trb{position:absolute;right:6px;top:6px;width:34px;height:34px;padding:0;justify-content:center;border-radius:50%;background:#000a;color:#fff;border:0;opacity:0;transition:opacity .12s}.photos.trash>a:hover .trb,.trb:focus-visible{opacity:1}.trb:hover{background:var(--acc)}@media (hover:none){.trb{opacity:1}}
 .trnone{width:64px;height:64px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:var(--card2);color:var(--mute)}.svend h2{margin:14px 0 8px}.trwhy{margin:6px 0 0;padding-left:18px}.trfav{color:var(--warn)}
 .dbox .trnb{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;margin:0 0 10px;border:1px solid var(--bad);border-radius:10px;cursor:pointer}.dbox .trnb input{width:18px;height:18px;margin:2px 0 0;flex:none}#ptrash{display:inline-flex}
-/* what kind of picture */
-.fnote{font-size:12.5px;margin:6px 9px 0;max-width:270px;line-height:1.45}.kinds{margin-top:10px}.kinds button.on:after{content:'✓'}
-.pkind{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pkind .sm{margin-left:auto}
+/* what is it? */
+.kinds{margin-top:10px}.kinds button.on:after{content:'✓'}
 /* Clean up */
 .clgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin:16px 0}.clcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:var(--shadow)}
 .clcard h2{display:flex;align-items:center;gap:9px;font-size:16px;margin:0 0 12px}.clcard p{margin:8px 0}.clcard .bar{margin:12px 0 0}.clcard:first-child{grid-column:1/-1}

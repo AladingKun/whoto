@@ -1,6 +1,6 @@
 """The filter of Photos, in the address. The list, the calendar, the map, a person's page and the search all use this one:
 
-who (people, all in the photo), alone, faces | at (places), box (a part of the map), place | when, date | kind, caption | show
+who (people, all in the photo), alone, faces | at (places), box (a part of the map), place | when, date | caption, kind (only from Clean up: it needs the numbers of every photo) | show
 (what the photo shows: this orders the photos, it doesn't take any out). as: calendar or map (else the list).
 """
 
@@ -282,7 +282,7 @@ def register(app, S):
         """What the filter's windows offer, each with how many photos it would leave."""
         d, of = db(), request.args.get("of", "")
         f = Filter(d, request.args, int(of) if of.isdigit() else None)
-        count = lambda k, p: {v: int((f.rest(p) & f.fit(k, v)).sum()) for v in FILTERS[k]}
+        count = lambda k, p, m=True: {v: int((f.rest(p) & f.fits[k, v] & m).sum()) for v in FILTERS[k]}
         # people: with those picked already
         fd, person, q = face_data(d), S.state(d)[0], Query()
         q.people = f.q.people
@@ -307,5 +307,5 @@ def register(app, S):
                 years[r["taken"][:4]] = years.get(r["taken"][:4], 0) + 1
         return jsonify(total=int(f.rest().sum()), who=who, picked=picked, alone=f.q.only, faces=count("faces", "people"),
                        places=sorted(np_.items(), key=lambda x: (-x[1], x[0])), at=f.q.places, place=count("place", "places"),
-                       years=sorted(years.items(), reverse=True), date=count("date", "dates"), caption=count("caption", "more"),
-                       kind=count("kind", "more"), looked=S.kinds(d, f.ids)[1], every=len(f.ids), now=f.now)
+                       years=sorted(years.items(), reverse=True), date=count("date", "dates"), now=f.now,
+                       caption=count("caption", "more", f.fit("kind", f.now["kind"]) if "kind" in f.now else True))

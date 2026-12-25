@@ -1,4 +1,4 @@
-"""What kind of picture each photo is (kinds.py): for the filter of Photos and a photo's page, and changing it."""
+"""What kind of picture each photo is (kinds.py): for Clean up, and correcting it."""
 
 import numpy as np
 

@@ -15,7 +15,6 @@ from ..places import nice_date, photo_exif
 from ..scan import add_face_by_hand, find_more_faces
 from . import gallery
 from .icons import ic
-from .kind import ONE as KIND_ONE
 
 
 def register(app, S):
@@ -141,10 +140,7 @@ def register(app, S):
         sp = shown_path(ph["path"])
         cut = max(sp.rfind("/"), sp.rfind(chr(92)))  # D:\Photos\a.jpg or /home/me/a.jpg
         folder, fname = sp[:cut], sp[cut + 1:]
-        kind, said_so = S.kind_of(d, phid)
-        what = (f'<p class="pkind"><span>{KIND_ONE[kind]}</span> <span class="muted">{"You said so." if said_so else "Guessed by Whoto"}</span>'
-                f'<button class="sm" onclick="kindEdit([{phid}])">Not right?</button></p>' if kind else "")
-        filesec = (f'<section><h3>File</h3><p class="pfile"><b>{escape(fname)}</b><br><span class="path">{escape(folder)}</span></p>{what}'
+        filesec = (f'<section><h3>File</h3><p class="pfile"><b>{escape(fname)}</b><br><span class="path">{escape(folder)}</span></p>'
                    f'<button onclick="reveal({phid},this)" title="Open the folder with this photo selected">Show in folder</button></section>')
 
         # --- strips under the photo

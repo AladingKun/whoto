@@ -74,14 +74,13 @@ def test_filter_and_correcting(colours, said):  # noqa: F811
     assert shown(c, "kind=document") == ids["red"] and shown(c, "kind=receipt") == ids["blue"] and shown(c, "kind=photo") == ids["green"]
     assert len(shown(c, "kind=nonsense")) == 24
     j = get(c, "/api/photos/facets?kind=document").get_json()
-    assert j["kind"]["document"] == 8 and j["kind"]["photo"] == 8 and j["looked"] == j["every"] == 24 and j["now"] == {"kind": "document"} and j["total"] == 8
+    assert j["now"] == {"kind": "document"} and j["total"] == 8 and j["caption"] == {"yes": 0, "no": 8}
     a, b = ids["red"][:2]
-    assert "Guessed by Whoto" in get(c, f"/photo/{a}").get_data(as_text=True)
     assert get(c, f"/api/kind?id={a}").get_json()["said"] is False
     r = post(c, "/api/kind", {"ids": [a, b, 9999], "kind": "photo"}).get_json()
     assert r["label"] == "Changed the kind of 2 photos"
     assert shown(c, "kind=photo") == sorted(ids["green"] + [a, b]) and a not in shown(c, "kind=document")
-    assert "You said so" in get(c, f"/photo/{a}").get_data(as_text=True)
+    assert get(c, f"/api/kind?id={a}").get_json()["said"] is True
     assert "error" in post(c, "/api/kind", {"ids": [a], "kind": "photo"}).get_json() and "error" in post(c, "/api/kind", {"ids": [a], "kind": "x"}).get_json()
     post(c, "/api/kind", {"ids": [a], "kind": None})
     assert a in shown(c, "kind=document")
@@ -93,11 +92,10 @@ def test_filter_and_correcting(colours, said):  # noqa: F811
 
 
 def test_without_the_search_model(family_library):
-    """Off: everything is a photo, except what you say; the window offers to turn it on."""
+    """Off: everything is a photo, except what you say."""
     path, _ = family_library
     c = client_for(path)
-    j = get(c, "/api/photos/facets").get_json()
-    assert j["looked"] is None and j["kind"]["photo"] == j["total"] and not j["kind"]["document"]
+    assert shown(c, "kind=photo") == shown(c, "") and not shown(c, "kind=document")
     i = shown(c, "")[0]
     post(c, "/api/kind", {"ids": [i], "kind": "card"})
     assert shown(c, "kind=card") == [i] and i not in shown(c, "kind=photo")
@@ -107,3 +105,12 @@ def test_without_the_search_model(family_library):
     db.commit()
     assert not db.execute("SELECT 1 FROM photo_kind").fetchone(), "it goes with the photo"
     db.close()
+
+
+def test_filters_doesnt_work_out_kinds(colours, said, monkeypatch):  # noqa: F811
+    """Opening Filters is quick: it doesn't read the numbers of every photo."""
+    db_path, models, _, db = ready(colours)
+    db.close()
+    c = client(db_path, models)
+    monkeypatch.setattr("whoto.web.kind.guess_kinds", lambda *a: pytest.fail("not needed"))
+    assert get(c, "/api/photos/facets").get_json()["total"] == 24 and "data-view" in get(c, "/photos").get_data(as_text=True)

@@ -2,6 +2,7 @@
 // at the bottom says what to do with them. The selection stays while you look at other pages and come back
 const PSEL=new Set(),PSKEY=()=>{const u=new URL(location.href);['page','view','start'].forEach(k=>u.searchParams.delete(k));return 'psel'+u.pathname+u.search};
 let PLAST=null;
+const PKIND=()=>!TRP()&&new URL(location.href).searchParams.has('kind');  // looking at the screenshots, receipts … of Clean up: a wrong one can be corrected
 const PCELL='.photos>a[data-view]',pcells=()=>[...document.querySelectorAll(PCELL)];
 function psMark(){if(!PSEL.size&&!document.querySelector('.psd'))return;pcells().forEach(a=>{const on=PSEL.has(a.dataset.view);if(on)ptick(a);a.classList.toggle('psd',on)})}
 function ptick(a){if(!a.querySelector(':scope>.tick')){const t=document.createElement('i');t.className='tick';t.title='Select';a.appendChild(t)}}
@@ -12,7 +13,7 @@ function psShow(){document.body.classList.toggle('psel',PSEL.size>0);psMark();tr
   const t=b.querySelector('.pst'),d2=b.querySelector('.psd2');t.textContent=TRP()?'Restore':'Move to Trash';t.onclick=()=>TRP()?trBack([...PSEL]):trAdd([...PSEL]);d2.hidden=!TRP();d2.onclick=()=>trDelete([...PSEL]);if(TRP())b.querySelector('.pse').hidden=true;
   b.querySelector('.psa').onclick=()=>{pcells().forEach(a=>PSEL.add(a.dataset.view));psShow()};b.querySelector('.x').onclick=psClear}
  b.classList.toggle('on',PSEL.size>0);if(PSEL.size)b.querySelector('.psn').textContent=PSEL.size.toLocaleString()+' selected';b.querySelector('.psr').hidden=PSEL.size!==1;
- b.querySelector('.psk').hidden=TRP()||!new URL(location.href).searchParams.get('kind')}  // only when looking at one kind: the others have it in the right-click menu
+ b.querySelector('.psk').hidden=!PKIND()}
 function psClear(){PSEL.clear();PLAST=null;psShow()}
 function psTog(a,shift){const all=pcells(),on=!PSEL.has(a.dataset.view),set=(x,v)=>v?PSEL.add(x.dataset.view):PSEL.delete(x.dataset.view);
  if(shift&&PLAST&&PLAST.isConnected){let i=all.indexOf(PLAST),k=all.indexOf(a);if(i>k)[i,k]=[k,i];for(;i<=k;i++)set(all[i],true);document.getSelection().removeAllRanges()}else set(a,on);PLAST=a;psShow()}
@@ -26,9 +27,9 @@ addEventListener('DOMContentLoaded',()=>{if(!document.querySelector('.photos'))r
 // right-click a photo
 document.addEventListener('contextmenu',e=>{const a=e.target.closest(PCELL);if(!a)return;e.preventDefault();fmenuClose();
  const id=a.dataset.view,many=PSEL.size>1&&PSEL.has(id),day=((a.title||'').match(/^\d{4}-\d\d-\d\d/)||[])[0];
- const it=many?[['Copy '+PSEL.size.toLocaleString()+' photos to a folder…',()=>psCopy([...PSEL])],['Edit date, place or caption…',()=>metaEdit([...PSEL])],['What are they?…',()=>kindEdit([...PSEL])],...(TRP()?[['Restore',()=>trBack([...PSEL])],['Delete from disk…',()=>trDelete([...PSEL])]]:[['Move '+PSEL.size.toLocaleString()+' photos to Trash',()=>trAdd([...PSEL])]]),['Clear the selection',psClear]]:
+ const it=many?[['Copy '+PSEL.size.toLocaleString()+' photos to a folder…',()=>psCopy([...PSEL])],['Edit date, place or caption…',()=>metaEdit([...PSEL])],...(PKIND()?[['What are they?…',()=>kindEdit([...PSEL])]]:[]),...(TRP()?[['Restore',()=>trBack([...PSEL])],['Delete from disk…',()=>trDelete([...PSEL])]]:[['Move '+PSEL.size.toLocaleString()+' photos to Trash',()=>trAdd([...PSEL])]]),['Clear the selection',psClear]]:
   [['Open',()=>vopen([...document.querySelectorAll('[data-view]')].indexOf(a))],[PSEL.has(id)?'Unselect':'Select',()=>psTog(a)],0,
-   ['Show in folder',()=>apiq('/api/photo/'+id+'/reveal',{})],['Copy to a folder…',()=>psCopy([id])],['Edit date, place or caption…',()=>metaEdit([id])],['What is it?…',()=>kindEdit([id])],0,
+   ['Show in folder',()=>apiq('/api/photo/'+id+'/reveal',{})],['Copy to a folder…',()=>psCopy([id])],['Edit date, place or caption…',()=>metaEdit([id])],...(PKIND()?[['What is it?…',()=>kindEdit([id])]]:[]),0,
    ...(day?[['Photos from this day',()=>{location.href='/photos?when='+day}]]:[]),['Details',()=>{location.href='/photo/'+id}],0,...(TRP()?[['Restore',()=>trBack([id])],['Delete from disk…',()=>trDelete([id])]]:[['Move to Trash',()=>trAdd([id])]])];
  const m=document.createElement('div');m.id='fmenu';m.className='fmenu pm';m.setAttribute('role','menu');
  it.forEach(x=>{const d=document.createElement('div');if(!x)d.className='fmsep';else{d.className='fmi';d.textContent=x[0];d.setAttribute('role','menuitem');d.onclick=()=>{fmenuClose();x[1]()}}m.appendChild(d)});
