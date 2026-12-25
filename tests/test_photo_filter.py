@@ -29,18 +29,50 @@ def test_the_filter(family_library):
         html = get(c, "/photos" + q).get_data(as_text=True)
         return {int(x) for x in re.findall(r'<a href="/photo/\d+" data-view="(\d+)"', html)}, html
     every.add(900)
-    for q, want in (("", every), ("?faces=named", named), ("?faces=unnamed", every - named - {900}), ("?faces=any", every - {900}), ("?faces=none", {900}),
-                    ("?place=yes", {a}), ("?place=no", every - {a}), ("?date=no", {a}), ("?date=yes", every - {a}), ("?caption=yes", {b}),
-                    ("?place=yes&date=no", {a}), ("?place=yes&faces=none", set()), ("?faces=nonsense", every)):
-        got, html = shown(q)
+    A, B = ids["A"], ids["B"]
+    both = {r[0] for r in whoto.open_db(path).execute("SELECT photo_id FROM faces WHERE person_id=? INTERSECT SELECT photo_id FROM faces WHERE person_id=?", (A, B))}
+    y = {r[0] for r in whoto.open_db(path).execute("SELECT id FROM photos WHERE taken LIKE '1999%'")}
+    cases = (("", every), ("faces=named", named), ("faces=unnamed", every - named - {900}), ("faces=any", every - {900}), ("faces=none", {900}),
+             ("place=yes", {a}), ("place=no", every - {a}), ("date=no", {a}), ("date=yes", every - {a}), ("date=none", set()), ("caption=yes", {b}),
+             ("place=yes&date=no", {a}), ("place=yes&faces=none", set()), ("faces=nonsense&who=x&when=2010-99", every), (f"who={A}", named), (f"who={A}&who={B}", both),
+             (f"who={A}&faces=none", named), ("at=X", {a}), ("at=Nowhere", every), ("when=1999", y), (f"who={A}&at=X", named & {a}), (f"who={A}&when=1999&caption=yes", named & y))
+    facets = lambda q: get(c, "/api/photos/facets?" + q).get_json()
+    for q, want in cases:
+        got, html = shown("?" + q)
         assert got == want, q
+        j = facets(q)
+        assert j["total"] == len(want)
         # what each choice says it would leave
-        for sel in re.findall(r'<select name="(\w+)".*?</select>', html):
-            for v, n in re.findall(r'<option value="(\w+)"[^>]*>[^<]* · ([\d,]+)</option>', re.search(f'<select name="{sel}".*?</select>', html)[0]):
-                rest = [x for x in q.lstrip("?").split("&") if x and not x.startswith(sel) and "nonsense" not in x]
-                assert len(shown("?" + "&".join(rest + [f"{sel}={v}"]))[0]) == int(n)
+        parts = [x for x in q.split("&") if x and "nonsense" not in x and "who=x" not in x and "-99" not in x and "Nowhere" not in x]
+        less = lambda *ks: [x for x in parts if x.split("=")[0] not in ks]
+        size = lambda l: facets("&".join(l))["total"]
+        for k, off in (("faces", ("who", "alone", "faces")), ("place", ("at", "place")), ("date", ("date", "when")), ("caption", ("caption",))):
+            assert j[k] == {v: size(less(*off) + [f"{k}={v}"]) for v in j[k]}, (q, k)
+        for i, _, _, n in j["who"]:
+            assert n == size([x for x in less("faces") if x != f"who={i}"] + [f"who={i}"]), (q, i)
+        for p, n in j["places"]:
+            assert n == size(less("at", "place") + [f"at={p}"])
+        for yy, n in j["years"]:
+            assert n == size(less("when", "date") + [f"when={yy}"])
+    html = shown(f"?who={A}&at=X&date=no")[1]
+    chips = re.sub(r"<[^>]+>", " ", html.split('class="pbar"')[1].split("</main>")[0])
+    assert "Person A" in chips and "Only the file’s date" in chips and "Clear all" in chips and f'href="/photos?who={A}&amp;date=no">×' in html
     assert "/photos?faces=any&sort=old" in shown("?faces=any")[1].replace("&amp;", "&") and "No photos fit" in shown("?place=yes&faces=none")[1]
     assert "file’s date" in get(c, f"/photo/{a}").get_data(as_text=True) and "its file’s date" not in get(c, f"/photo/{b}").get_data(as_text=True)
+
+
+def test_files_that_cant_be_opened(library):
+    db = whoto.open_db(library[0])
+    for i, (size, err) in enumerate(((0, "UnidentifiedImageError: cannot identify image file"), (5000, "OSError: image file is truncated"), (5000, "OSError: Unsupported BMP pixel depth (0)"),
+                                     (5000, "ValueError: <odd>"))):
+        db.execute("INSERT INTO photos(path, mtime, size, taken, error) VALUES(?,1,?,'2011-01-01 10:00:00',?)", (f"/x/bad{i}.jpg", size, err))
+    db.commit()
+    db.close()
+    c = client_for(library[0])
+    html = get(c, "/unreadable").get_data(as_text=True)
+    for t in ("The file is empty.", "the file is damaged", "isn’t really a photo", "&lt;odd&gt;"):
+        assert t in html
+    assert html.count('class="erow"') == 4 and re.search(r'/unreadable"><span>[^<]+</span><b>4</b>', get(c, "/photos").get_data(as_text=True))
 
 
 def test_which_photos_have_their_own_date(tmp_path):

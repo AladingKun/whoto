@@ -1,7 +1,8 @@
 // ---- how the photos are shown (gallery.py): the view, their size, masonry, focus. The choice is kept in cookies
 const gcook=(k,v)=>{document.cookie=k+'='+v+';path=/;max-age=31536000;samesite=lax'};
 const GTYPE='squares whole masonry timeline contact focus'.split(' '),gtype=g=>GTYPE.find(v=>g.classList.contains('v-'+v));
-const galHh=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hh'))||0;
+// how much of the top is covered: the header, and on Photos the filter line under it (--pb, see filter.js)
+const galHh=()=>{const s=getComputedStyle(document.documentElement),v=k=>parseFloat(s.getPropertyValue(k))||0;return v('--hh')+v('--pb')};
 // the first photo you can see (they are in order down the page)
 function galTop(g){const l=g.querySelectorAll(':scope>[data-view]');let lo=0,hi=l.length-1;if(hi<0)return null;const top=galHh()+1;
  while(lo<hi){const m=(lo+hi)>>1;if(l[m].getBoundingClientRect().bottom>top)hi=m;else lo=m+1}return[l[lo],lo]}

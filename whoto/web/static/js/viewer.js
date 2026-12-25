@@ -29,7 +29,7 @@ async function vrefresh(ids){const seg=location.pathname.split('/'),pid=seg[1]==
   if(pid&&!(j.faces||[]).some(f=>f.pid===pid))for(const a of document.querySelectorAll('[data-view="'+id+'"]'))if(!a.closest('.face'))gone.push(a)}
  dropEls(gone)}
 // the photo you were on: on screen (if it isn't), outlined for a moment
-function vspot(el){const r=el.getBoundingClientRect(),hh=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hh'))||0;
+function vspot(el){const r=el.getBoundingClientRect(),hh=galHh();
  if(r.top<hh||r.bottom>innerHeight)el.scrollIntoView({block:'center'});
  el.classList.remove('vback');void el.offsetWidth;el.classList.add('vback');setTimeout(()=>el.classList.remove('vback'),1600)}
 

@@ -23,7 +23,7 @@ async function refresh(msg,o={}){const my=++REFRESH,main=document.querySelector(
   if(!r.ok||r.redirected)return full();doc=new DOMParser().parseFromString(await r.text(),'text/html')}catch(e){return full()}
  if(my!==REFRESH)return;const nm=doc.querySelector('main');if(!nm)return full();
  const small=m=>[...m.querySelectorAll('script')].map(s=>s.textContent).filter(t=>t.includes('miniMap')).join();if(small(main)!==small(nm))return full();  // the photo is somewhere else now
- const came=[],swap=()=>{const hh=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hh'))||0;
+ const came=[],swap=()=>{const hh=galHh();
   let at=null,top=0;if(!o.top){at=o.hold?document.querySelector(o.hold):[...main.querySelectorAll('[id^="k-"]')].find(e=>{const r=e.getBoundingClientRect();return r.bottom>hh&&!e.classList.contains('okd')&&nm.querySelector('#'+e.id)});
    if(at)top=at.getBoundingClientRect().top}
   if(INF)INF.end();main.querySelectorAll('.okd').forEach(e=>e.classList.remove('okd'));

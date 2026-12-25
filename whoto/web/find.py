@@ -228,7 +228,8 @@ def register(app, S):
             if len(a) == 7:
                 return f"{calendar.month_name[int(a[5:])]} {a[:4]}"
             return nice_date(a + " 00:00:00").split(",")[0] if len(a) == 10 else a
-        return f"{a} or later" if a else f"{b} or earlier"
+        day_ = lambda x: nice_date(x + " 00:00:00").split(",")[0] if len(x) == 10 else x
+        return f"{day_(a)} or later" if a else f"{day_(b)} or earlier"
 
     def part_label(q, kind, label, v):
         """A date, month or season, in words."""
@@ -293,6 +294,8 @@ def register(app, S):
                 names.setdefault(p, []).append(w)
             return [[p, c, names.get(p, [p.lower()])] for p, c in sorted(n.items(), key=lambda x: (-x[1], x[0]))]
         return jsonify(memo("placenames", make))
+
+    S.add_filters, S.matching, S.part_label = add_filters, matching, part_label  # Photos filters with the same parts
 
     @app.route("/search")
     def search_page():

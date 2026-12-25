@@ -13,7 +13,7 @@ from whoto.web.langs import LANGS, ORDER
 PAGES = ["/", "/?hidden=1", "/?sort=az", "/photos", "/together", "/calendar", "/calendar?y=2012", "/calendar?y=2012&best=1", "/places", "/peoplemap",
          "/peoplemap?view=family", "/peoplemap?view=problems", "/todo", "/settings", "/folders", "/suggest",
          "/suggest?view=pairs", "/unsorted", "/edits", "/edits?tab=written", "/strangers", "/strangers?tab=name", "/strangers?tab=all&pmin=2&pmax=9&dmin=1&sort=new",
-         "/copies", "/edits", "/edits?tab=written", "/about", "/api/running", "/nopeople", "/check", "/missing", "/search", "/search?q=2010", "/search?q=photos+at+the+beach+in+2011"]
+         "/copies", "/edits", "/edits?tab=written", "/about", "/unreadable", "/api/photos/facets", "/api/running", "/nopeople", "/check", "/missing", "/search", "/search?q=2010", "/search?q=photos+at+the+beach+in+2011"]
 
 
 def first_ids(db_path):

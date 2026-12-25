@@ -44,7 +44,7 @@ function infInit(){if(INF)return;const pg=document.querySelector('.pager[data-in
  // where you are goes into the address (its page) and the history entry (which photo or person, how far down):
  // coming back to this page, or loading it again, lands there
  let T=0;const item='[data-view],[data-pid]',place=()=>{if(over||!per||VI>=0)return;const items=grid.querySelectorAll(':scope>'+item.replace(',',',:scope>'));let lo=0,hi=items.length-1;
-  if(hi<0)return;const top=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hh'))||0;
+  if(hi<0)return;const top=galHh();
   while(lo<hi){const m=(lo+hi)>>1;if(items[m].getBoundingClientRect().bottom>top)hi=m;else lo=m+1}  // they're in order down the page
   const e=items[lo],u=new URL(location.href),p=first+Math.floor(lo/per);u.searchParams.delete('start');u.searchParams.delete('view');
   if(scrollY<60&&first===1){u.searchParams.delete('page');history.replaceState(null,'',u);return}

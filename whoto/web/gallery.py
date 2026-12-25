@@ -123,7 +123,7 @@ def make(db, _in, pager, months, month_of):
         style = f' style="--gs:{size}px"' if size else ""
         return f'<div class="photos gal v-{view}"{style}>{"".join(out)}</div>'
 
-    def view_bar(timeline=True):
+    def view_bar(timeline=True, label=None):
         """The control above the photos: which view, and how big."""
         view = view_for(timeline)
         size = size_now(view)
@@ -132,14 +132,15 @@ def make(db, _in, pager, months, month_of):
                        for k, (i, n, t, *_) in VIEWS.items() if timeline or k != "timeline")
         per = json.dumps({k: v[5] for k, v in VIEWS.items() if v[5]})  # (others: the usual)
         return (f'<div class="gview" data-per="{escape(per)}">'
-                f'<details class="more"><summary class="btn" title="How the photos are shown">{ic(icon, 18)}<span>{name}</span></summary>'
+                f'<details class="more"><summary class="btn" title="How the photos are shown">{ic(icon, 18)}<span>{label or name}</span></summary>'
                 f'<div class="menu gmenu">{menu}</div></details>'
                 + (f'<label class="gsize" title="Size of the photos (+ and - keys)">{ic("image", 13)}<input type="range" min="{span[0]}" max="{span[1]}" value="{size or usual}" '
                    f'data-gs="{view}" aria-label="Size of the photos">{ic("image", 20)}</label>' if span else "") + "</div>")
 
-    def photo_grid(phs, pg, per, base, old):
+    def photo_grid(phs, pg, per, base, old, chips=None):
         """One page of photos with a heading for each month, a newest/oldest switch, a
-        way to jump to a date and how to show them. base: the page's URL without sort/page."""
+        way to jump to a date and how to show them. base: the page's URL without sort/page. chips: the filter (Photos):
+        then all of it is one line, which stays while you scroll."""
         rows = phs[(pg - 1) * per: pg * per]
         sep = "&" if "?" in base else "?"
         count = {}
@@ -170,6 +171,11 @@ def make(db, _in, pager, months, month_of):
                            for y, p_ in years.items())
             jump = (f'<select class="jump" data-pg="{pg}" onchange="jumpTo(this)" title="Jump to a year">'
                     f'<option value="" disabled>Jump to…</option>{opts}</select>')
+        if chips is not None:
+            flip = (f'<a class="btn psort" href="{base if old else base + sep + "sort=old"}" title="{"Newest first" if old else "Oldest first"}">'
+                    f'{"↑" if old else "↓"} <span>{"Oldest" if old else "Newest"}</span></a>')
+            return (rail + f'<div class="pbar">{chips}<span class="pmonth"></span>{flip}{view_bar(label="Layout")}</div>' + photo_cells(rows, count)
+                    + pager(pg, len(phs), per, sbase, "photos"))
         sw = (f'{view_bar()}<div class="tabs sortsw withview"><span class="tlbl">Sort</span><a href="{base}" class="{"" if old else "on"}">Newest first</a>'
               f'<a href="{base}{sep}sort=old" class="{"on" if old else ""}">Oldest first</a>{jump}</div>')
         return rail + sw + photo_cells(rows, count) + pager(pg, len(phs), per, sbase, "photos")
