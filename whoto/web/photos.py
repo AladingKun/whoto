@@ -6,19 +6,14 @@ import math
 import os
 import re
 from contextlib import closing
-from urllib.parse import quote, urlencode
-
-import numpy as np
-from werkzeug.datastructures import MultiDict
 
 from .. import metadata
 from ..copies import copy_sets
-from ..db import face_data, open_db, person_by_name
+from ..db import open_db, person_by_name
 from ..images import open_rgb
 from ..paths import reveal_in_folder, shown_path, wsl_form
 from ..places import nice_date, photo_exif
 from ..scan import add_face_by_hand, find_more_faces
-from ..search import Query
 from . import gallery
 from .icons import ic
 
@@ -29,9 +24,8 @@ def register(app, S):
     from markupsafe import escape
     import threading
     from collections import OrderedDict
-    _in, body, by_time, cache, COPIES, copies_key, db, db_path = S._in, S.body, S.by_time, S.cache, S.COPIES, S.copies_key, S.db, S.db_path
-    LEAFLET, memo, models_dir, month_of, page, per_arg = S.LEAFLET, S.memo, S.models_dir, S.month_of, S.page, S.per_arg
-    pg_arg, photo_grid, photo_order = S.pg_arg, S.photo_grid, S.photo_order
+    _in, body, cache, COPIES, copies_key, db, db_path = S._in, S.body, S.cache, S.COPIES, S.copies_key, S.db, S.db_path
+    LEAFLET, models_dir, page = S.LEAFLET, S.models_dir, S.page
 
     with closing(open_db(db_path)) as d0:
         lib_tag = d0.execute("SELECT v FROM meta WHERE k='library_id'").fetchone()[0]
@@ -97,7 +91,7 @@ def register(app, S):
                 named.append((f["person_id"], f["name"]))
         tog = ""
         if len(named) >= 2:
-            tog = (f'<a class="plink" href="/together?ids={",".join(str(x[0]) for x in named)}">{ic("venn", 15)}'
+            tog = (f'<a class="plink" href="/photos?{"&".join(f"who={x[0]}" for x in named[:5])}">{ic("venn", 15)}'
                    f'Other photos with {escape(", ".join(x[1] for x in named[:-1]))} and {escape(named[-1][1])} together</a>')
         people = (f'<section><h3>People <span class="muted">{nf}</span></h3>' + "".join(rows) + tog + '</section>' if nf else
                   '<section><h3>People</h3><p class="muted">No faces found. <b>Find more faces</b> looks again more closely, '
@@ -113,7 +107,7 @@ def register(app, S):
         cap = (f'<section><h3>Caption</h3><p class="pcap notr">{escape(ed["caption"])}</p></section>' if ed.get("caption") else "")
         when = (cap + f'<section><h3>When</h3><p class="pbig">{escape(S.about(taken, ed.get("prec")))}</p>' + said("taken", f'<span>{escape(nice_date(ed.get("orig_taken")))}</span>')
                 + ('<p class="muted ewas">This photo doesn’t say when it was taken: this is its file’s date.</p>' if ph["own_date"] == 0 and not ed.get("taken") else "")
-                + (f'<a class="plink" href="/calendar?d={day}">{ic("together", 15)}All {len(sameday):,} photos from that day</a>'
+                + (f'<a class="plink" href="/photos?when={day}">{ic("together", 15)}All {len(sameday):,} photos from that day</a>'
                    if len(sameday) > 1 else "") + '</section>')
 
         # --- where
@@ -129,7 +123,7 @@ def register(app, S):
             where = (f'<section><h3>Where</h3><p class="pbig">{escape(gp["place"] or f"{gp[0]:.4f}, {gp[1]:.4f}")}</p>'
                      f'<div id="mini" class="minimap" title="Show on the big map"></div>{LEAFLET}'
                      f'<script>miniMap({gp[0]},{gp[1]},{phid})</script>'
-                     f'<a class="plink" href="/places?photo={phid}">{ic("map", 15)}Show on the map'
+                     f'<a class="plink" href="/photos?as=map&photo={phid}">{ic("map", 15)}Show on the map'
                      + (f' · {len(near):,} photos within 1 km on other days' if near else "") + '</a></section>')
         else:  # no location in the file: say so
             where = ('<section><h3>Where</h3><p class="muted">No location saved in this photo '
@@ -168,10 +162,10 @@ def register(app, S):
             i = next((k for k, r in enumerate(sameday) if r[0] == phid), 0)
             lo = max(0, min(i - 12, len(sameday) - 30))
             under += (f'<div class="shead"><h3>Same day</h3><span class="muted">{len(sameday):,} photos</span>'
-                      f'<a href="/calendar?d={day}">See all</a></div>' + photo_strip(sameday[lo:lo + 30], phid))
+                      f'<a href="/photos?when={day}">See all</a></div>' + photo_strip(sameday[lo:lo + 30], phid))
         if near:
             under += (f'<div class="shead"><h3>Nearby</h3><span class="muted">{len(near):,} photos within 1 km, other days</span>'
-                      f'<a href="/places?photo={phid}">Show on the map</a></div>' + photo_strip(near[:30]))
+                      f'<a href="/photos?as=map&photo={phid}">Show on the map</a></div>' + photo_strip(near[:30]))
 
         gone = ""
         if ph["missing_since"] or not os.path.exists(ph["path"]):
@@ -185,160 +179,17 @@ def register(app, S):
                 f'<script>photoNav({phid})</script>')
         return page(os.path.basename(ph["path"]), body)
 
-    NOPEOPLE = "p.nfaces=0 AND p.error IS NULL AND p.missing_since IS NULL"
-
-    # what the filter on Photos can ask besides people, places and dates themselves: {name in the address: {value: what it says}}
-    FILTERS = {"faces": {"named": "People you named", "unnamed": "Only people without a name", "any": "Any face", "none": "No faces"},
-               "place": {"yes": "With a location", "no": "Without a location"},
-               "date": {"yes": "With its own date", "no": "Only the file’s date", "none": "No date"},
-               "caption": {"yes": "With a caption", "no": "Without a caption"}}
-    # its four parts, and what in the address belongs to each
-    PARTS = {"people": ("who", "alone", "faces"), "places": ("at", "place"), "dates": ("when", "date"), "more": ("caption",)}
-
-    def everything(d):
-        """Every photo that can be shown, newest first."""
-        po = photo_order(d)
-
-        def make():
-            ids = po["ids"][np.argsort(po["rank"], kind="stable")]  # rank: place when sorted newest first, undated last
-            ids = ids[np.isin(ids, po["good"])]  # files that can't be opened (damaged, or not really photos) have nothing to show
-            return [{"id": int(i), "taken": po["taken"].get(int(i))} for i in ids.tolist()]
-        return memo(("allphotos", len(po["ids"])), make)
-
-    class Filter:
-        """The filter in the address, over all photos."""
-
-        def __init__(self, d, args):
-            self.d, self.phs = d, everything(d)
-
-            def make():
-                phs = self.phs
-                ids = np.array([r["id"] for r in phs], np.int64)
-                fd, person = face_data(d), S.state(d)[0]
-                named = np.array([r[0] for r in d.execute("SELECT id FROM persons WHERE name IS NOT NULL AND hidden=0")], np.int64)
-                in_ = lambda q: np.isin(ids, np.array([r[0] for r in d.execute(q)], np.int64))
-                face, who = np.isin(ids, fd["photo"]), np.isin(ids, fd["photo"][np.isin(person, named)])
-                place, cap = in_("SELECT photo_id FROM photo_gps WHERE lat IS NOT NULL"), in_("SELECT photo_id FROM photo_edits WHERE caption<>''")
-                none = np.array([not month_of(r) for r in phs], bool)
-                guess = in_("SELECT id FROM photos WHERE own_date=0") & ~in_("SELECT photo_id FROM photo_edits WHERE taken IS NOT NULL") & ~none
-                wait = d.execute("SELECT COUNT(*) FROM photos WHERE own_date IS NULL AND missing_since IS NULL AND error IS NULL").fetchone()[0]
-                return ids, {("faces", "named"): who, ("faces", "unnamed"): face & ~who, ("faces", "any"): face, ("faces", "none"): ~face,
-                             ("place", "yes"): place, ("place", "no"): ~place, ("date", "yes"): ~guess & ~none, ("date", "no"): guess, ("date", "none"): none,
-                             ("caption", "yes"): cap, ("caption", "no"): ~cap}, wait
-            self.ids, self.fits, self.wait = memo(("photofacts", len(self.phs)), make)
-            self.q = Query()
-            self.mine, _ = S.add_filters(d, self.q, MultiDict([(k, v) for k in ("who", "at", "when", "alone") for v in args.getlist(k)]))
-            self.now = {k: v for k in FILTERS if (v := args.get(k)) in FILTERS[k]}
-            if self.q.people:
-                self.now.pop("faces", None)
-            if self.q.places:
-                self.now.pop("place", None)
-            self.on = {p: [k for k, _ in self.mine if k in keys] + [k for k in self.now if k in keys] for p, keys in PARTS.items()}
-            self.masks = {p: self.part(p) for p in PARTS}
-
-        def part(self, p):
-            """Which photos one part of the filter lets through."""
-            q, m = Query(), np.ones(len(self.phs), bool)
-            if p == "people":
-                q.people, q.only = self.q.people, self.q.only
-            elif p == "places":
-                q.places = self.q.places
-            elif p == "dates":
-                q.start, q.end, q.months = self.q.start, self.q.end, self.q.months
-            if q.people or q.places or q.start or q.end or q.months:
-                m &= np.isin(self.ids, np.array(S.matching(self.d, q), np.int64))
-            for k in PARTS[p]:
-                if k in self.now:
-                    m &= self.fits[k, self.now[k]]
-            return m
-
-        def rest(self, *skip):
-            return np.logical_and.reduce([np.ones(len(self.phs), bool)] + [m for p, m in self.masks.items() if p not in skip])
-
-        def url(self, without=()):
-            a = [(k, v) for k, v in [*self.mine, *self.now.items()] if k not in without]
-            return "/photos" + ("?" + urlencode(a, quote_via=quote) if a else "")
-
-        def chips(self):
-            said = {p: [] for p in PARTS}
-            for kind, label, v in self.q.found:
-                if kind in ("person", "place"):
-                    said["people" if kind == "person" else "places"].append(f'<span class="notr">{escape(label)}</span>')
-                else:
-                    said["dates"].append(f"<span>{S.part_label(self.q, kind, label, v)}</span>")
-            if self.q.only:
-                said["people"].append("<span>No one else</span>")
-            for p, keys in PARTS.items():
-                said[p] += [f"<span>{FILTERS[k][self.now[k]]}</span>" for k in keys if k in self.now]
-            out = ""
-            for p, (icon, name) in {"people": ("people", "People"), "places": ("map", "Places"), "dates": ("calendar", "Date"), "more": ("sliders", "Filters")}.items():
-                on = said[p]
-                text = ", ".join(on[:2]) + (f" +{len(on) - 2}" if len(on) > 2 else "") if on else f"<span>{name}</span>"
-                out += (f'<span class="fchip{" on" if on else ""}" data-part="{p}"><button type="button" class="fb" aria-haspopup="dialog" title="{name}">{ic(icon, 16)}'
-                        f'<span class="ft">{text}</span></button>'
-                        + (f'<a class="x" title="Clear" href="{escape(self.url(PARTS[p]))}">×</a>' if on else "") + "</span>")
-            return out + ('<a class="nclr" href="/photos">Clear all</a>' if sum(map(bool, said.values())) > 1 else "")
-
-    @app.route("/api/photos/facets")
-    def photo_facets():
-        """What the filter's windows offer, each with how many photos it would leave."""
-        d = db()
-        f = Filter(d, request.args)
-        count = lambda k, p: {v: int((f.rest(p) & f.fits[k, v]).sum()) for v in FILTERS[k]}
-        # people: with those picked already
-        fd, person = face_data(d), S.state(d)[0]
-        left = f.ids[f.rest("people") & np.isin(f.ids, np.array(S.matching(d, _people(f.q)), np.int64))] if f.q.people else f.ids[f.rest("people")]
-        names = {r["id"]: r["name"] for r in d.execute("SELECT id, name FROM persons WHERE name IS NOT NULL AND hidden=0")}
-        m = np.isin(person, np.array(list(names), np.int64)) & np.isin(fd["photo"], left)
-        pairs = np.unique(np.stack([person[m], fd["photo"][m]], 1), axis=0) if m.any() else np.zeros((0, 2), np.int64)
-        n = dict(zip(*(x.tolist() for x in np.unique(pairs[:, 0], return_counts=True))))
-        picked = list(f.q.people)
-        covers = S.pick_covers(d, list(names))
-        who = [[i, names.get(i) or "", covers.get(i), n.get(i, 0)] for i in picked + sorted((i for i in names if i not in picked and n.get(i)), key=lambda i: (-n[i], names[i]))]
-        # places
-        left, np_ = set(f.ids[f.rest("places")].tolist()), {}
-        for pid, place in d.execute("SELECT photo_id, place FROM photo_gps WHERE place IS NOT NULL AND lat IS NOT NULL"):
-            if pid in left:
-                for x in set(place.removeprefix("Near ").split(", ")):
-                    np_[x] = np_.get(x, 0) + 1
-        years = {}
-        for r, ok in zip(f.phs, f.rest("dates").tolist()):
-            if ok and month_of(r):
-                years[r["taken"][:4]] = years.get(r["taken"][:4], 0) + 1
-        return jsonify(total=int(f.rest().sum()), who=who, picked=picked, alone=f.q.only, faces=count("faces", "people"),
-                       places=sorted(np_.items(), key=lambda x: (-x[1], x[0])), at=f.q.places, place=count("place", "places"),
-                       years=sorted(years.items(), reverse=True), date=count("date", "dates"), caption=count("caption", "more"), now=f.now)
-
-    def _people(q):
-        x = Query()
-        x.people = q.people
-        return x
-
     @app.route("/photos")
     def all_photos():
-        """Every photo in the library, newest first (duplicates too: they're only left out when you say so)."""
+        """Every photo in the library (duplicates too: they're only left out when you say so), as a list, a calendar or a map."""
         d = db()
-        f = Filter(d, request.args)
-        every, all_ = len(f.phs), len(photo_order(d)["ids"])
-        if not every:
+        f = S.Filter(d, request.args)
+        if not f.phs:
             return page("Photos", '<h1>Photos</h1><p class="muted">No photos yet: add a folder on <a href="/folders">Folders</a>.</p>', "photos")
-        base, phs = f.url(), f.phs
-        if base != "/photos":
-            phs = [r for r, x in zip(phs, f.rest().tolist()) if x]
-        phs, old = by_time(phs)
-        n = lambda k, v: int(f.fits[k, v].sum())
-        line = lambda href, name, val: f'<a href="{href}"><span>{name}</span><b>{val}</b></a>'
-        info = ('<details class="more pinfo_"><summary title="About these photos">ⓘ</summary><div class="menu pinf"><b>Library information</b>'
-                + line("/photos", "Photos you can see", f"{every:,}")
-                + (line("/photos?date=none", "No date", f'{n("date", "none"):,}') if n("date", "none") else "")
-                + (line("/photos?date=no", "Only the file’s date", f'{n("date", "no"):,}') if n("date", "no") else "")
-                + (f'<p class="muted">Whoto is still checking the dates of {f.wait:,} photos.</p>' if f.wait else "")
-                + (line("/unreadable", "Files that can’t be opened", f"{all_ - every:,}") if all_ > every else "")
-                + line("/copies", "Duplicates", "<span>Included</span>") + "</div></details>")
-        head = (f'<div class="phead"><h1>Photos</h1><span class="pcount"><b>{len(phs):,}</b>' + (f' <span>of {every:,}</span>' if base != "/photos" else "") + f"</span>{info}</div>")
-        body = head + (photo_grid(phs, pg_arg(), per_arg("photos"), base, old, chips=f.chips()) if phs else
-                       f'<div class="pbar">{f.chips()}</div><p class="muted">No photos fit all of these.</p>')
-        return page("Photos", body, "photos")
+        if f.view != "grid":
+            return S.map_page(f) if f.view == "map" else S.calendar_page(f)
+        n, body = S.photo_list(f)
+        return page("Photos", S.photo_head(f, n) + body, "photos")
 
     @app.route("/unreadable")
     def unreadable():
@@ -360,20 +211,6 @@ def register(app, S):
         return page("Files that can’t be opened", '<a class="crumb" href="/photos">← Photos</a><h1>Files that can’t be opened</h1>'
                     '<p class="muted">Try opening one in another program. If it opens there, save it again as a JPEG. If you have a good copy, put it in the same place: '
                     'the next scan reads it.</p>' + (f'<div class="elist">{lst}</div>' if rows else '<p class="muted">Every photo can be opened. 🎉</p>'), "photos")
-
-    @app.route("/nopeople")
-    def nopeople():
-        d = db()
-        phs = memo("nopeople", lambda: [{"id": r[0], "taken": r[1]} for r in d.execute(
-            f"SELECT p.id, p.taken FROM photos p WHERE {NOPEOPLE} ORDER BY p.taken IS NULL, p.taken DESC, p.id DESC")])
-        phs, old = by_time(phs)
-        body = ('<h1>Photos without people</h1>'
-                f'<p class="muted">{len(phs):,} photos where Whoto found no faces: places, things, screenshots … '
-                'Some may have people it missed: small, far away, turned away or in the dark. '
-                'To check one, open it and click <b>Find more faces</b>, or draw a box with <b>Add a face</b>. '
-                'They still show on <a href="/places">Places</a> and on the day pages.</p>'
-                + (photo_grid(phs, pg_arg(), per_arg("photos"), "/nopeople", old) if phs else ""))
-        return page("Photos without people", body)
 
     # ---- one photo: look again for faces, or add one by hand
     @app.post("/api/photo/<int:phid>/findfaces")

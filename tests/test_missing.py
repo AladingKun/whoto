@@ -143,7 +143,7 @@ def test_missing_photos_are_hidden_but_people_keep_their_faces(lib):
     c = client_for(db_path)
     text = lambda u: get(c, u).get_data(as_text=True)
     view = f'data-view="{phid}"'
-    for u in ("/photos", "/calendar?d=2010-06-01", f"/together?ids={pid}", "/search?q=Anna", f"/p/{pid}"):
+    for u in ("/photos", "/photos?when=2010-06-01", f"/photos?who={pid}", "/photos?as=map", f"/p/{pid}"):
         assert view not in text(u), u
     assert view in text("/missing") and "/missing" in text("/todo") and "/missing" in text("/folders")
     assert "can’t be found right now" in text(f"/photo/{phid}")

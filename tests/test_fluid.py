@@ -76,19 +76,3 @@ def test_copy_chosen_photos(library, tmp_path, tmp_path_factory):
     (mine / "mine.jpg").write_bytes(b"x")
     copy_photos(c, app, ids[:1], mine)
     assert not list(mine.glob(".whoto*")) and (mine / "mine.jpg").read_bytes() == b"x"
-
-
-def test_a_search_where_nothing_fits_says_what_would(family_library):
-    db_path, ids = family_library
-    c = client_for(db_path)
-    page = lambda u: get(c, u).get_data(as_text=True).split("<main>")[1].split("</main>")[0]
-    html = page("/search?q=Person+A+in+1999")
-    links = re.findall(r'<a class="btn" href="([^"]+)"><span>Without</span> <b><span(?: class="(\w*)")?>([^<]+)</span></b> <span class="muted">([^<]+)</span>', html)
-    assert [(x[2], x[3]) for x in links] == [("1999", "4 photos")]  # without the name there's nothing either: not offered
-    html = page(links[0][0].replace("&amp;", "&"))
-    assert "1999" not in re.sub(r"<[^>]+>", "", html) and html.count("data-view") == 4
-    assert "tryit" not in page("/search?q=1999")  # only one part: nothing to leave out
-    # × on a part of a search that found something
-    html = page("/search?q=Person+A+in+2010")
-    assert html.count('title="Search without this"') == 2 and html.count("data-view") == 1
-    assert page("/search?q=Person+A+in+2010&drop=0,7,zz")  # numbers that aren't there don't matter

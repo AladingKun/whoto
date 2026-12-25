@@ -120,15 +120,15 @@ def build(app, db_path, models_dir):
         d = db()
         nphotos = len(photo_order(d)["ids"])
         nfaces = memo("nfaces", lambda: d.execute("SELECT COUNT(*) FROM faces").fetchone()[0])
-        tabs = [("people", "/", "People", "people"), ("photos", "/photos", "Photos", "image"), ("together", "/together", "Photos together", "venn"),
-                ("calendar", "/calendar", "Calendar", "calendar"),
-                ("places", "/places", "Places", "map"), ("peoplemap", "/peoplemap", "Family", "network"), ("todo", "/todo", "To do", "todo"),
+        tabs = [("people", "/", "People", "people"), ("photos", "/photos", "Photos", "image"),
+                ("calendar", "/photos?as=calendar", "Calendar", "calendar"), ("places", "/photos?as=map", "Places", "map"),  # the same photos, looked at another way
+                ("peoplemap", "/peoplemap", "Family", "network"), ("todo", "/todo", "To do", "todo"),
                 ("settings", "/settings", "Settings", "sliders")]
         nav = {"hidden": "people", "folders": "settings"}.get(nav, nav)  # where they live now
         if nav in ("suggest", "unsorted", "strangers", "copies", "edits"):  # the To do jobs: show where you came from
             nav = "todo"
             body = '<a class="crumb" href="/todo">← To do</a>' + body
-        navh = "".join(f'<a href="{u}" class="{"on" if nav == k else ""}">{ic(i, 20)}<span>{t}</span></a>' for k, u, t, i in tabs)
+        navh = "".join(f'<a href="{u}" class="{"sub" if "?as=" in u else ""}{" on" if nav == k else ""}">{ic(i, 18 if "?as=" in u else 20)}<span>{t}</span></a>' for k, u, t, i in tabs)
         people_js = memo("people_js", lambda: json.dumps(memo("named", lambda: named_people(d)), ensure_ascii=False).replace("</", "<\\/"))
         last = d.execute("SELECT label FROM undo ORDER BY id DESC LIMIT 1").fetchone()
         undo_btn = (f'<button id="undo" class="undo" onclick="undo()" title="Undo: {escape(last["label"])} (Ctrl+Z)">'
@@ -203,7 +203,7 @@ def build(app, db_path, models_dir):
             phs = [r for r in phs if month_of(r)][::-1] + [r for r in phs if not month_of(r)]  # no (or a broken) date
         return phs, old
 
-    photo_grid, photo_cells, view_bar = gallery.make(db, lambda *a: _in(*a), pager, MONTHS, month_of)
+    photo_grid, photo_cells, photo_bar = gallery.make(db, lambda *a: _in(*a), pager, MONTHS, month_of)
 
     def pg_arg():
         try:
@@ -441,11 +441,10 @@ def build(app, db_path, models_dir):
                    f'title="{"Favourite: shown first on the People page. Click to remove" if p["fav"] else "Make a favourite: shown first on the People page"}">★</button>'
                    if p["name"] else "") + '</div>'
                 f'<div class="muted">{np_:,} photos · {nf:,} faces{" · not confirmed yet — give it a name to keep it" if not p["locked"] else ""}</div></div></div>'
-                + f'<div class="bar"><div class="btngroup"><button data-who="{name or "this person"}" onclick="photosWith({pid},this.dataset.who)" '
-                f'title="Photos where this person and someone else are both in">{ic("venn", 16)}Photos with…</button>'
-                + (f'<a class="btn" href="/places?person={pid}" title="Where the {npl:,} photos of {name or "this person"} with a location were taken">'
+                + f'<div class="bar"><div class="btngroup"><a class="btn" href="/photos?who={pid}" title="Search and filter all photos, starting with this person">{ic("image", 16)}Open in Photos</a>'
+                + (f'<a class="btn" href="/photos?who={pid}&as=map" title="Where the {npl:,} photos of {name or "this person"} with a location were taken">'
                    f'{ic("map", 16)}Places</a>' if npl else "")
-                + f'<a class="btn" href="/calendar?person={pid}" title="The days {name or "this person"} is in photos">{ic("calendar", 16)}Calendar</a></div>'
+                + f'<a class="btn" href="/photos?who={pid}&as=calendar" title="The days {name or "this person"} is in photos">{ic("calendar", 16)}Calendar</a></div>'
                 + f'<details class="more"><summary class="btn" title="More: merge, hide, break up, delete">{ic("more", 16)}More</summary><div class="menu">'
                 + (f'<button data-who="{name}" onclick="exportDlg([{pid}],this.dataset.who)"><b>Export their photos…</b>'
                    f'<span>Copy every photo of {name} into a folder (or just make a list).</span></button><hr>' if p["name"] else "")
@@ -568,8 +567,7 @@ def build(app, db_path, models_dir):
             else:
                 body = f'<p class="muted">No more faces that look like {who}. Update groups (on To do), or confirm more faces, to find others.</p>'
         else:
-            sp, old = by_time(phs)
-            body = photo_grid(sp, pg, per_arg("photos"), f"/p/{pid}", old)
+            body = S.photo_list(S.Filter(d, request.args, of=pid))[1]
         return page(p["name"] or "Unnamed person", head + body)
 
     def unsorted_sets(d):

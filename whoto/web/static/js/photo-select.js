@@ -27,7 +27,7 @@ document.addEventListener('contextmenu',e=>{const a=e.target.closest(PCELL);if(!
  const it=many?[['Copy '+PSEL.size.toLocaleString()+' photos to a folder…',()=>psCopy([...PSEL])],['Edit date, place or caption…',()=>metaEdit([...PSEL])],['Clear the selection',psClear]]:
   [['Open',()=>vopen([...document.querySelectorAll('[data-view]')].indexOf(a))],[PSEL.has(id)?'Unselect':'Select',()=>psTog(a)],0,
    ['Show in folder',()=>apiq('/api/photo/'+id+'/reveal',{})],['Copy to a folder…',()=>psCopy([id])],['Edit date, place or caption…',()=>metaEdit([id])],0,
-   ...(day?[['Photos from this day',()=>{location.href='/calendar?d='+day}]]:[]),['Details',()=>{location.href='/photo/'+id}]];
+   ...(day?[['Photos from this day',()=>{location.href='/photos?when='+day}]]:[]),['Details',()=>{location.href='/photo/'+id}]];
  const m=document.createElement('div');m.id='fmenu';m.className='fmenu pm';m.setAttribute('role','menu');
  it.forEach(x=>{const d=document.createElement('div');if(!x)d.className='fmsep';else{d.className='fmi';d.textContent=x[0];d.setAttribute('role','menuitem');d.onclick=()=>{fmenuClose();x[1]()}}m.appendChild(d)});
  document.body.appendChild(m);m.style.left=Math.max(4,Math.min(e.clientX,innerWidth-m.offsetWidth-8))+'px';m.style.top=Math.max(4,Math.min(e.clientY,innerHeight-m.offsetHeight-8))+'px'});

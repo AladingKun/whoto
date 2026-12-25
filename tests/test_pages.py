@@ -10,10 +10,10 @@ import pytest
 from conftest import client_for, get
 from whoto.web.langs import LANGS, ORDER
 
-PAGES = ["/", "/?hidden=1", "/?sort=az", "/photos", "/together", "/calendar", "/calendar?y=2012", "/calendar?y=2012&best=1", "/places", "/peoplemap",
+PAGES = ["/", "/?hidden=1", "/?sort=az", "/photos", "/photos?as=calendar", "/photos?as=calendar&when=2012", "/photos?as=calendar&when=2012-06", "/photos?as=map", "/photos?when=2012-06-01", "/calendar?y=2012&best=1", "/peoplemap",
          "/peoplemap?view=family", "/peoplemap?view=problems", "/todo", "/settings", "/folders", "/suggest",
          "/suggest?view=pairs", "/unsorted", "/edits", "/edits?tab=written", "/strangers", "/strangers?tab=name", "/strangers?tab=all&pmin=2&pmax=9&dmin=1&sort=new",
-         "/copies", "/edits", "/edits?tab=written", "/about", "/unreadable", "/api/photos/facets", "/api/running", "/nopeople", "/check", "/missing", "/search", "/search?q=2010", "/search?q=photos+at+the+beach+in+2011"]
+         "/copies", "/edits", "/edits?tab=written", "/about", "/unreadable", "/api/photos/facets", "/api/running", "/check", "/missing", "/search", "/photos?show=beach&when=2011"]
 
 
 def first_ids(db_path):

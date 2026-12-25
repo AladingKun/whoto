@@ -137,11 +137,11 @@ def test_the_search_page(colours, monkeypatch):
     db.close()
     app = whoto.create_app(str(db_path), models)
     c = app.test_client()
-    shown = lambda q: [int(x) for x in __import__("re").findall(r'data-view="(\d+)"', get(c, "/search?q=" + q).get_data(as_text=True))]
+    shown = lambda q: [int(x) for x in __import__("re").findall(r'data-view="(\d+)"', c.get("/search?q=" + q, base_url="http://127.0.0.1:8765", follow_redirects=True).get_data(as_text=True))]
     assert sorted(shown("Anna")) == ids["red"]
     assert len(shown("photos+of+Anna+in+2012")) == 1 and len(shown("2012")) == 3 and not shown("Anna+1999")
     assert len(shown("Anna+2011-2013")) == 3
-    html = get(c, "/search?q=red").get_data(as_text=True)
+    html = get(c, "/photos?show=red").get_data(as_text=True)
     assert "lookStart" in html and not shown("red"), "not on yet: offers to turn it on"
     assert post(c, "/api/look/start").get_json()["ok"]
     for _ in range(200):
@@ -157,5 +157,5 @@ def test_the_search_page(colours, monkeypatch):
 
 def test_search_text_is_shown_as_text(library):
     c = client_for(library[0])
-    html = get(c, "/search?q=%3Cscript%3Ealert(1)%3C/script%3E%22x").get_data(as_text=True)
-    assert "<script>alert(1)" not in html and '"x"' not in html.split("<main>")[1].split("</main>")[0]
+    html = get(c, "/photos?show=%3Cscript%3Ealert(1)%3C/script%3E%22x").get_data(as_text=True)
+    assert "<script>alert(1)" not in html and '>"x' not in html.split("<main>")[1].split("</main>")[0]

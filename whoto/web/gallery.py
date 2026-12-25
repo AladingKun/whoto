@@ -50,7 +50,7 @@ def picture(view, size, ratio=1.0):
 
 
 def make(db, _in, pager, months, month_of):
-    """(photo_grid, photo_cells, view_bar): what the pages use. months: their names."""
+    """(photo_grid, photo_cells, photo_bar): what the pages use. months: their names."""
     from ..places import nice_date
     from .icons import ic
     plural = lambda n: f'{n:,} photo{"s" if n != 1 else ""}'
@@ -123,24 +123,27 @@ def make(db, _in, pager, months, month_of):
         style = f' style="--gs:{size}px"' if size else ""
         return f'<div class="photos gal v-{view}"{style}>{"".join(out)}</div>'
 
-    def view_bar(timeline=True, label=None):
+    def view_bar(timeline=True):
         """The control above the photos: which view, and how big."""
         view = view_for(timeline)
         size = size_now(view)
-        icon, name, _, span, usual, _ = VIEWS[view]
+        icon, _, _, span, usual, _ = VIEWS[view]
         menu = "".join(f'<button class="{"on" if k == view else ""}" data-gv="{k}" onclick="gvSet(this)">{ic(i, 18)}<span><b>{n}</b><i>{t}</i></span></button>'
                        for k, (i, n, t, *_) in VIEWS.items() if timeline or k != "timeline")
         per = json.dumps({k: v[5] for k, v in VIEWS.items() if v[5]})  # (others: the usual)
         return (f'<div class="gview" data-per="{escape(per)}">'
-                f'<details class="more"><summary class="btn" title="How the photos are shown">{ic(icon, 18)}<span>{label or name}</span></summary>'
+                f'<details class="more"><summary class="btn" title="How the photos are shown">{ic(icon, 18)}<span>Layout</span></summary>'
                 f'<div class="menu gmenu">{menu}</div></details>'
                 + (f'<label class="gsize" title="Size of the photos (+ and - keys)">{ic("image", 13)}<input type="range" min="{span[0]}" max="{span[1]}" value="{size or usual}" '
                    f'data-gs="{view}" aria-label="Size of the photos">{ic("image", 20)}</label>' if span else "") + "</div>")
 
-    def photo_grid(phs, pg, per, base, old, chips=None):
-        """One page of photos with a heading for each month, a newest/oldest switch, a
-        way to jump to a date and how to show them. base: the page's URL without sort/page. chips: the filter (Photos):
-        then all of it is one line, which stays while you scroll."""
+    def photo_bar(chips, sort, timeline=True):
+        """The line above the photos, which stays while you scroll: the filter, the month you're in, the order, the layout."""
+        return f'<div class="pbar">{chips}<span class="pmonth"></span>{sort}{view_bar(timeline)}</div>'
+
+    def photo_grid(phs, pg, per, base, old, chips, sort=None, notes=""):
+        """One page of photos with a heading for each month, under the line with the filter (chips, see filters.py). base: the
+        page's URL without sort/page. sort: another control for the order than newest/oldest. notes: what comes under the line."""
         rows = phs[(pg - 1) * per: pg * per]
         sep = "&" if "?" in base else "?"
         count = {}
@@ -157,26 +160,10 @@ def make(db, _in, pager, months, month_of):
                     days.append([k, []])
                 days[-1][1].append(r["id"])
             abort(jsonify([[k, len(l), [l[i * len(l) // min(len(l), 4)] for i in range(min(len(l), 4))]] for k, l in days]))
-        year = lambda r: r["taken"][:4] if month_of(r) else "No date"
-        years = {}  # year -> the page its first photo is on
-        for i, r in enumerate(phs):
-            years.setdefault(year(r), i // per + 1)
-        jump = rail = ""
-        if len(phs) > 60 and len(count) > 5:  # a line at the side to drag along (static/js/rail.js): the months, in this order
-            rail = f'<script type="application/json" id="raild">{json.dumps({"per": per, "months": list(count.items())})}</script>'
-        elif len(years) > 1:
-            now = year(rows[0]) if rows else None
-            ss = "&" if "?" in sbase else "?"
-            opts = "".join(f'<option value="{sbase}{ss}page={p_}#y{y if y != "No date" else "nodate"}"{" selected" if y == now else ""}>{y}</option>'
-                           for y, p_ in years.items())
-            jump = (f'<select class="jump" data-pg="{pg}" onchange="jumpTo(this)" title="Jump to a year">'
-                    f'<option value="" disabled>Jump to…</option>{opts}</select>')
-        if chips is not None:
-            flip = (f'<a class="btn psort" href="{base if old else base + sep + "sort=old"}" title="{"Newest first" if old else "Oldest first"}">'
-                    f'{"↑" if old else "↓"} <span>{"Oldest" if old else "Newest"}</span></a>')
-            return (rail + f'<div class="pbar">{chips}<span class="pmonth"></span>{flip}{view_bar(label="Layout")}</div>' + photo_cells(rows, count)
-                    + pager(pg, len(phs), per, sbase, "photos"))
-        sw = (f'{view_bar()}<div class="tabs sortsw withview"><span class="tlbl">Sort</span><a href="{base}" class="{"" if old else "on"}">Newest first</a>'
-              f'<a href="{base}{sep}sort=old" class="{"on" if old else ""}">Oldest first</a>{jump}</div>')
-        return rail + sw + photo_cells(rows, count) + pager(pg, len(phs), per, sbase, "photos")
-    return photo_grid, photo_cells, view_bar
+        # a line at the side to drag along (static/js/rail.js): the months, in this order
+        rail = (f'<script type="application/json" id="raild">{json.dumps({"per": per, "months": list(count.items())})}</script>'
+                if len(phs) > 60 and len(count) > 5 else "")
+        flip = (f'<a class="btn psort" href="{base if old else base + sep + "sort=old"}" title="{"Newest first" if old else "Oldest first"}">'
+                f'{"↑" if old else "↓"} <span>{"Oldest" if old else "Newest"}</span></a>')
+        return rail + photo_bar(chips, sort or flip) + notes + photo_cells(rows, count) + pager(pg, len(phs), per, sbase, "photos")
+    return photo_grid, photo_cells, photo_bar

@@ -10,8 +10,8 @@ const MOTION=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
 function keyed(root){for(const[q,a]of[['.face[data-id]','id'],['.pcw[data-pid]','pid'],['.gcard[data-gid]','gid'],['.photos>a[data-view]','view']])
  root.querySelectorAll(q).forEach(e=>{if(!e.id)e.id='k-'+a+e.dataset[a]})}
 // pages that build themselves with a script (maps, the family tree, Check guesses) load again instead
-const BUILT=/placesMap|placesPoll|copiesPoll|peopleMap|familyTree|ftWho|checkInit|bulkInit/;
-const AGAIN=/^(scanPoll|devCheck|calKeys|todoKeys|relInit|todoCounts|photoNav)\b/;  // scripts in the page that run again after an update
+const BUILT=/placesPoll|copiesPoll|peopleMap|familyTree|ftWho|checkInit|bulkInit/;
+const AGAIN=/^(scanPoll|placesMap|devCheck|calKeys|todoKeys|relInit|todoCounts|photoNav)\b/;  // scripts in the page that run again after an update
 let REFRESH=0;
 // show the page as it is now, without loading it again: only what changed is touched, and you stay where you are.
 // msg: shown for a moment. o.top: go to the top. o.to: a function that scrolls to where you want to be. o.url: get this

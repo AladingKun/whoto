@@ -25,7 +25,7 @@ def register(app, S):
 
     def year_sum(d, yr):
         """What the page shows for a year ('2025'), as a dict; None if it has no photos with a date."""
-        days, _, cands, bf = S.cal_info(d, "")
+        days, _, cands, bf = S.cal_info(d)
         yk = sorted(k for k in days if k[:4] == yr)
         if not yk:
             return None
@@ -114,23 +114,23 @@ def register(app, S):
                                     f'<span class="muted">{sub}</span></a>{out_x(i)}</div>')
         # then and now: the year they were last seen, and this one
         then_now = lambda i, y: (f'<div class="ywho yback"><b class="notr">{escape(nm[i])}</b><div class="ytn">'
-                                 f'<a href="/calendar?y={y}&person={i}" title="last seen in {y}">{pic(i, y)}<span>{y}</span></a><i>→</i>'
+                                 f'<a href="/photos?who={i}&when={y}" title="last seen in {y}">{pic(i, y)}<span>{y}</span></a><i>→</i>'
                                  f'<a class="now" href="{cal(i)}" title="back in {yr}">{pic(i)}<span>{yr}</span></a></div>'
                                  f'<span class="muted">after {int(yr) - int(y)} years</span>{out_x(i)}</div>')
-        cal = lambda i: f"/calendar?y={yr}&person={i}"
+        cal = lambda i: f"/photos?who={i}&when={yr}"
         busiest = max(range(12), key=lambda m: v["months"][m])
         tile = lambda big, small, href="", cls="": (f'<{"a" if href else "div"} class="ystat"{f" href={href}" if href else ""}><b{cls}>{big}</b>'
                                                     f'<span>{small}</span></{"a" if href else "div"}>')
         stats = [tile(f"{v['total']:,}", "photos" if v["total"] != 1 else "photo"),
-                 tile(f"{v['days']:,}", "days with photos" if v["days"] != 1 else "day with photos", f"/calendar?y={yr}")]
+                 tile(f"{v['days']:,}", "days with photos" if v["days"] != 1 else "day with photos", f"/photos?when={yr}&as=calendar")]
         if v["npeople"]:
             stats.append(tile(f"{v['npeople']:,}", "people you named" if v["npeople"] != 1 else "person you named"))
         if v["lands"]:
             stats += [tile(f"{len(v['lands']):,}", "countries" if len(v["lands"]) != 1 else "country"),
                       tile(f"{v['ntowns']:,}", "towns" if v["ntowns"] != 1 else "town")]
-        stats.append(tile(MONTHS[busiest], "busiest month", f"/calendar?m={yr}-{busiest + 1:02d}"))
+        stats.append(tile(MONTHS[busiest], "busiest month", f"/photos?when={yr}-{busiest + 1:02d}"))
         if v["nbusy"] > 4:
-            stats.append(tile(f'{int(v["busy"][8:])} {MONTHS[int(v["busy"][5:7]) - 1]}', f"busiest day: {plural(v['nbusy'])}", f"/calendar?d={v['busy']}"))
+            stats.append(tile(f'{int(v["busy"][8:])} {MONTHS[int(v["busy"][5:7]) - 1]}', f"busiest day: {plural(v['nbusy'])}", f"/photos?when={v['busy']}"))
         diff = ""
         if yr == now[:4]:
             diff = f'<p class="muted">So far: {yr} isn’t over yet.</p>'
@@ -146,7 +146,7 @@ def register(app, S):
         sec("In the most photos", [who(i, plural(c), cal(i)) for i, c in v["people"]])
         if v["pairs"]:
             out.append('<h2 class="calh2">Most often together</h2><div class="ypairs">' + "".join(
-                f'<a class="ypair" href="/calendar?y={yr}&person={a},{b}">{pic(a)}{pic(b)}<span><b class="notr">{escape(nm[a])} &amp; {escape(nm[b])}</b>'
+                f'<a class="ypair" href="/photos?who={a}&who={b}&when={yr}">{pic(a)}{pic(b)}<span><b class="notr">{escape(nm[a])} &amp; {escape(nm[b])}</b>'
                 f'<span class="muted">{plural(c)}</span></span></a>' for (a, b), c in v["pairs"]) + '</div>')
         note = lambda text, more: f'<p class="muted ynote">{text}{f" <span>And {more:,} more.</span>" if more else ""}</p>'
         sec("First photos with", [who(i, plural(dict(v["counts"])[i]), cal(i)) for i in v["new"]],
@@ -168,7 +168,7 @@ def register(app, S):
         """The year to offer: this one from mid-December, else last year; else the newest with photos. None: no photos."""
         t = time.strftime("%Y-%m-%d")
         want = t[:4] if t[5:] >= "12-15" else str(int(t[:4]) - 1)
-        years = {k[:4] for k in S.cal_info(d, "")[0]}
+        years = {k[:4] for k in S.cal_info(d)[0]}
         return want if want in years else max(years, default=None)
 
     def year_banner(d):

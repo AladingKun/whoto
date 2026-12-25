@@ -6,7 +6,7 @@ from .. import nvidia
 def register(app, S):
     """Add these pages to the app. S: what the pages share (shared.build)."""
     from flask import jsonify
-    JOBS = (("scan", S.JOB, "/folders"), ("look", S.LOOK, "/search"), ("places", S.PLACES, "/places"), ("copies", S.COPIES, "/copies"),
+    JOBS = (("scan", S.JOB, "/folders"), ("look", S.LOOK, "/search"), ("places", S.PLACES, "/photos?as=map"), ("copies", S.COPIES, "/copies"),
             ("export", S.EXP, "/"), ("meta", S.META, "/edits"), ("nvidia", nvidia.JOB, "/settings"))
 
     @app.route("/api/jobs")

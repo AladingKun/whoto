@@ -162,7 +162,7 @@ def test_the_pages(library, monkeypatch):
     assert post(c, "/api/meta/set", {"ids": [1, 2], "date": {"shift": 86400}, "caption": "At 100% <b>fun</b>"}).get_json()["label"] == "Changed the details of 2 photos"
     assert [p["taken"] for p in post(c, "/api/meta/get", {"ids": [1, 2]}).get_json()["photos"]] == ["2010-06-02 12:00:00", "2011-06-02 12:00:00"]
     text = lambda u: get(c, u).get_data(as_text=True).split("<main>")[1].split("</main>")[0]
-    assert text("/search?q=100%25").count("data-view=") == 2 and "&lt;b&gt;fun" in text("/photo/1") and "Changed by you" in text("/photo/1")
+    assert text("/photos?show=100%25").count("data-view=") == 2 and "&lt;b&gt;fun" in text("/photo/1") and "Changed by you" in text("/photo/1")
     assert text("/edits").count('class="erow"') == 2 and "Write into 2 photo files" in text("/edits")
     post(c, "/api/meta/set", {"ids": [1], "date": {"set": "1998", "prec": "year"}, "write": True})
     assert "About 1998" in text("/photo/1") and get(c, "/api/photo/1").get_json()["about"] == "About 1998" and started == [[1]]

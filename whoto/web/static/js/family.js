@@ -186,7 +186,7 @@ function peopleMap(D){const svg=document.getElementById('pmap'),side=document.ge
  for(const l of L){if(D.family){l.e=el('line',{class:'pml rel-'+l.base+(l.au?' auto':''),'stroke-width':l.au?2:3},gl);continue}
   l.e=el('line',{class:'pml','stroke-width':1+6*Math.sqrt(l.t/maxt)},gl);
   const tt=el('title',{},l.e);tt.textContent=l.a.name+' & '+l.b.name+': '+l.t.toLocaleString()+' photos together';
-  l.e.addEventListener('click',()=>location.href='/together?ids='+l.a.id+','+l.b.id)}
+  l.e.addEventListener('click',()=>location.href='/photos?who='+l.a.id+'&who='+l.b.id)}
  for(const n of N){const cp=el('clipPath',{id:'pc'+n.id},defs);el('circle',{r:n.r},cp);
   n.e=el('g',{class:'pmn'},gn);const col=n.c>=0?COL[n.c%COL.length]:'#9097a3';
   el('circle',{r:n.r+3,fill:col},n.e);
@@ -220,5 +220,5 @@ function peopleMap(D){const svg=document.getElementById('pmap'),side=document.ge
   const w=L.filter(l=>l.a===n||l.b===n).map(l=>[l.a===n?l.b:l.a,l.t]).sort((p,q)=>q[1]-p[1]);
   side.hidden=false;side.innerHTML='<div class="pmh">'+(n.cover?'<img src="/face/'+n.cover+'.jpg">':'')+'<div><b>'+esc(n.name)+'</b><div class="muted">'+
    n.n.toLocaleString()+' photos</div></div></div><a class="btn" href="/p/'+n.id+'">Open '+esc(n.name)+'</a><div class="tlbl pmw">Most often with</div>'+
-   w.map(([m,t])=>'<a class="pmr" href="/together?ids='+n.id+','+m.id+'">'+(m.cover?'<img src="/face/'+m.cover+'.jpg">':'')+'<span>'+esc(m.name)+'</span><span class="muted">'+t.toLocaleString()+'</span></a>').join('')};
+   w.map(([m,t])=>'<a class="pmr" href="/photos?who='+n.id+'&who='+m.id+'">'+(m.cover?'<img src="/face/'+m.cover+'.jpg">':'')+'<span>'+esc(m.name)+'</span><span class="muted">'+t.toLocaleString()+'</span></a>').join('')};
  draw();requestAnimationFrame(fit);addEventListener('resize',fit)}

@@ -377,17 +377,18 @@ Clique numa seção para abri-la.
 - **Excluir todos os rostos** (a tecla **Delete** no visualizador): para fotos de gente que você não conhece. **Desfazer** traz de volta.
 - **Encontrar mais rostos:** olha uma foto de novo com mais atenção (rostos pequenos, distantes e muito próximos). Os nomes são mantidos.
 - **Adicionar um rosto** (**A** no visualizador): arraste um quadro em volta de um rosto que o Whoto não viu e digite quem é.
-- **Fotos sem pessoas** (link em Lugares): todas as fotos sem rostos encontrados, para procurar os que faltaram.
+- **Fotos sem pessoas:** em Fotos, **Pessoas › Sem rostos**, para procurar as que escaparam.
 
 </details>
 
 <details>
-<summary>🔍 <b>Calendário, Lugares, Fotos juntos e busca</b></summary>
+<summary>🔍 <b>Fotos, calendário, mapa e pesquisa</b></summary>
 
 - **Selecionar fotos:** clique no círculo de uma foto (ou botão direito › **Selecionar**) e depois em outras; **Shift**+clique seleciona um intervalo e **Ctrl+A** todas as exibidas. A barra de baixo as copia para uma pasta. A seleção continua enquanto você olha outras páginas.
 - **Botão direito em uma foto:** abrir, mostrar na pasta, copiar ou ver as fotos do mesmo dia.
 - **O que o Whoto está fazendo** aparece embaixo à direita em todas as páginas, com os rostos encontrados até agora. Clique para ver mais.
 - **Voltar** leva à mesma foto em uma lista longa. Se as animações estiverem desligadas no Windows, o Whoto também não tem.
+- 🧭 **Grade · Calendário · Mapa**, no canto superior direito de Fotos, mostram as mesmas fotos de três formas e mantêm o filtro. Escolha Anna, abra o **Mapa** para ver onde ela esteve, amplie o Japão e clique em **Abrir estas em Fotos**; o **Calendário** diz quando. **Calendário** e **Lugares** no menu são atalhos. A página de uma pessoa tem o mesmo filtro, para as fotos dela.
 - 🔎 **Filtrar Fotos** com os botões acima delas: **Pessoas** (escolha rostos, ou *só pessoas sem nome*, *sem rostos*…), **Lugares**, **Data** (ano, mês, estação ou período, ou fotos com *só a data do arquivo*) e **Filtros** (legenda, conteúdo). Cada opção diz quantas fotos sobrariam. Um botão ativo mostra seu valor e **×** o remove. A linha fica visível ao rolar, com o mês em que você está. **ⓘ** ao lado do título diz quantas fotos não têm data e quais arquivos não abrem, e por quê.
 - 🖼️ **Como as fotos são mostradas:** o botão no canto superior direito de cada lista de fotos oferece **Quadrados**, **Fotos inteiras** (linhas, sem cortes), **Mosaico** (colunas), **Linha do tempo** (dia a dia, com o lugar), **Folha de contatos** (bem pequenas, centenas de uma vez) e **Foco** (uma foto grande por vez, com data, lugar e nomes; avance com as setas). O controle deslizante, ou **+** e **-**, muda o tamanho. O Whoto lembra sua escolha.
 - 🕰️ **Ir para qualquer data:** a linha à direita de uma lista longa tem uma barra por mês, maior quando há mais fotos. Segure e arraste, e as fotos acompanham; ao apontar, aparecem o mês e algumas fotos. Puxe para a esquerda ao arrastar para ir dia a dia. **Esc** cancela.
@@ -399,31 +400,28 @@ Clique numa seção para abri-la.
 - 💾 **Gravar nos arquivos das fotos**, para Google Fotos, Lightroom, o celular e outros programas verem também: marque a caixa ao editar, ou use **A fazer › Mudanças que só o Whoto conhece**.
   - Quem faz isso é o [ExifTool](https://exiftool.org), baixado uma vez. Só estes dados mudam. O Whoto compara a imagem antes e depois e guarda o necessário para deixar o arquivo exatamente como era: **Voltar ao original** e gravar mais uma vez.
   - JPEG, PNG, TIFF, HEIC e WebP. Arquivos BMP não podem guardar estes dados.
-- 🔍 **As partes de uma pesquisa** aparecem como etiquetas abaixo da caixa de pesquisa. Clique em uma para alterá-la, ou em **＋ Filtro** para adicionar uma pessoa, um lugar, uma data, o que a foto mostra ou *mais ninguém*. As estações também funcionam: *Anna no verão 2022*, *no inverno* (o inverno de 2022 vai de dezembro de 2022 a fevereiro de 2023; se a maioria das suas fotos for do sul do equador, as estações se invertem).
+- 🔍 **Uma pesquisa vira filtro:** digite no topo *Anna e Ben em Paris 2022 pôr do sol*, e Fotos abre com um botão para cada parte, para mudar ou remover. O botão ✨ é o que a foto mostra: é uma estimativa, então ele põe as melhores primeiro em vez de tirar fotos. Ordene por **Melhor resultado**, **Mais recentes** ou **Mais antigas** (as duas últimas, o calendário e o mapa usam as 200 melhores). As estações também funcionam: *Anna no verão 2022*, *no inverno* (o inverno de 2022 vai de dezembro de 2022 a fevereiro de 2023; se a maioria das suas fotos for do sul do equador, as estações se invertem).
 - 🔍 Quando nada combina, o Whoto sugere a pesquisa sem uma das partes e diz quantas fotos isso encontra; **×** em uma parte a retira.
 - **Calendário:** suas fotos por data, em quatro níveis (**Calendário › 2018 › setembro › 2 de setembro**).
   - **Calendário:** **Neste dia** (a data de hoje em anos anteriores), depois um cartão para cada ano.
   - **Um ano:** doze meses pequenos, cada dia sombreado conforme a quantidade de fotos (mais escuro é mais).
-  - **O ano em fotos** (uma aba em cada ano): a melhor foto de cada mês, quem está em mais fotos e quem aparece mais vezes junto, **Primeiras fotos com** e **De volta** (3 anos ou mais sem aparecer em nenhuma foto), os lugares, e o mês e o dia com mais fotos. Só contam pessoas com nome. Se preferir não ver alguém: **×** no cartão, ou **Mais › Deixar fora de O ano em fotos** na página da pessoa. Nenhuma foto com ela é escolhida também; **Deixados de fora**, no fim, traz de volta.
+  - **O ano em fotos** (um botão em cada ano): a melhor foto de cada mês, quem está em mais fotos e quem aparece mais vezes junto, **Primeiras fotos com** e **De volta** (3 anos ou mais sem aparecer em nenhuma foto), os lugares, e o mês e o dia com mais fotos. Só contam pessoas com nome. Se preferir não ver alguém: **×** no cartão, ou **Mais › Deixar fora de O ano em fotos** na página da pessoa. Nenhuma foto com ela é escolhida também; **Deixados de fora**, no fim, traz de volta.
   - **Um mês:** um calendário grande com uma foto de cada dia.
-  - **Um dia:** todas as fotos dele, e **Quem** está nelas.
+  - **Um dia:** clique para ver as fotos dele na grade, com os dias anterior e seguinte e o mesmo dia em outros anos.
   - **‹ ›** ou **← →** vão para o ano, mês ou dia anterior e seguinte.
-  - Digite um nome no topo para ver o calendário só dessa pessoa; adicione até 5 pessoas para ver só os dias em que **todas** aparecem.
+  - Filtre como na grade: uma pessoa para ver os dias em que ela aparece, várias para os dias em que **todas** aparecem. O mês ou ano aberto vai para o botão **Data**.
   - Fotos sem data não estão no calendário; a página diz quantas são.
 - **Lugares:** um mapa de onde suas fotos foram tiradas, a partir da localização que os celulares salvam em cada foto.
   - As fotos são agrupadas em bolhas; clique numa para ampliar. As fotos visíveis aparecem abaixo do mapa.
-  - Digite um nome no topo para ver só as fotos dela; adicione até 5 pessoas para ver onde estiveram juntas.
+  - Mostra as fotos do filtro e diz quantas não têm lugar. **Abrir estas em Fotos** mantém como filtro a parte do mapa que você está vendo (**Esta área**).
   - Os nomes de lugares são calculados no seu computador a partir de uma lista das cidades do mundo (GeoNames, baixada uma vez, 3,5 MB).
   - As imagens do mapa vêm do OpenStreetMap: ele vê que parte do mapa você olha, não suas fotos nem as localizações delas.
     **Sem internet**, o Whoto desenha ele mesmo um mapa mais simples. **Configurações → Mapa: Só offline** sempre usa esse mapa.
-- **Fotos juntos** (também a caixa "quem" em Fotos): fotos em que várias pessoas (até 5) aparecem juntas.
-  **Só eles** mostra só fotos em que não aparece mais ninguém.
+- **Fotos juntos:** escolha duas ou mais pessoas (até 5) em **Pessoas**. **Só eles** mostra só fotos em que não aparece mais ninguém. Também diz quando foram a primeira e a mais recente foto juntos.
 - **A caixa de busca no topo** encontra pessoas, datas e lugares: um ano (`2015`), um mês (`March 2015`, `2015-03`, `2015年3月`),
   um dia (`2015-03-09`) ou parte do nome de um lugar (`beij`).
-- **Mostrar: Todas as fotos · Com pessoas · Com pessoas que você nomeou** (em Lugares e nas páginas de dia) deixa de fora fotos sem pessoas.
 - **Pesquisar com uma frase:** escreva na caixa do topo e pressione **Enter**, por exemplo `fotos de Anna em Pequim em março de 2019`. Ela encontra os nomes que você deu, lugares e datas (ano, mês, dia, `2015-2019`). Tudo precisa combinar.
 - **Pesquisar pelo que há na foto:** `praia ao pôr do sol`, `bolo de aniversário`, também junto com nomes e datas. Ative uma vez na página de pesquisa ou em **Configurações**: um modelo é baixado (cerca de 410–500 MB) e todas as fotos são olhadas em segundo plano. Precisa do pacote `tokenizers` (`pip install -r requirements.txt`).
-- **Fotos juntos** também mostra quando foram a primeira e a mais recente foto juntos.
 
 </details>
 

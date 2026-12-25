@@ -381,17 +381,18 @@ Click a section to open it.
 - **Delete all faces** (the **Delete** key in the viewer): for photos of people you don't know. **Undo** brings them back.
 - **Find more faces:** looks at one photo again more closely (small, far-away and close-up faces). Names are kept.
 - **Add a face** (**A** in the viewer): drag a box around a face Whoto missed, then type who it is.
-- **Photos without people** (link on Places): every photo with no faces found, to check for missed ones.
+- **Photos without people:** on Photos, **People › No faces**, to check for missed ones.
 
 </details>
 
 <details>
-<summary>🔍 <b>Calendar, Places, Photos together and search</b></summary>
+<summary>🔍 <b>Photos, calendar, map and search</b></summary>
 
 - **Select photos:** click the circle on a photo (or right-click › **Select**), then click more; **Shift**-click selects a range and **Ctrl+A** all that are shown. The bar at the bottom copies them to a folder. The selection stays while you look around.
 - **Right-click a photo:** open it, show it in its folder, copy it, or see the photos from the same day.
 - **What Whoto is doing** shows at the bottom right of every page, with the faces found so far. Click it for details.
 - **Back** takes you to the same photo in a long list. With animations switched off in Windows, Whoto has none either.
+- 🧭 **Grid · Calendar · Map**, at the top right of Photos, show the same photos three ways and keep what you filtered. Pick Anna, open the **Map** to see where she was, zoom in on Japan and click **Open these in Photos**, then the **Calendar** says when. **Calendar** and **Places** in the menu are shortcuts to these. A person's page has the same filter, for their photos.
 - 🔎 **Filter Photos** with the chips above them: **People** (pick faces, or *only people without a name*, *no faces* …), **Places**, **Date** (a year, month, season or range, or photos with *only the file's date*) and **Filters** (caption, what's in the photo). Every choice says how many photos it would leave. An active chip shows what it's set to, and **×** clears it. The line stays while you scroll, with the month you're in. **ⓘ** by the title tells how many photos have no date and which files can't be opened, and why.
 - 🖼️ **How photos are shown:** the button at the top right of every list of photos has **Squares**, **Whole photos** (rows, nothing cut off), **Masonry** (columns), **Timeline** (day by day, with the place), **Contact sheet** (very small, hundreds at once) and **Focus** (one large photo at a time, with date, place and names; arrow keys move). The slider, or **+** and **-**, changes the size. Whoto remembers your choice.
 - 🕰️ **Go to any date:** the line at the right of a long list has a bar for every month, longer when it has more photos. Hold and drag along it, and the photos follow; just pointing at it shows the month and a few of its photos. Pull left while dragging to go day by day. **Esc** cancels.
@@ -403,36 +404,34 @@ Click a section to open it.
 - 💾 **Write into the photo files**, so Google Photos, Lightroom, your phone and other programs see it too: tick the box in the edit window, or use **To do › Changes only Whoto knows**.
   - It's done with [ExifTool](https://exiftool.org), downloaded once. Only these details change. Whoto compares the picture data before and after and keeps what it needs to make the file exactly what it was: **Back to the original**, then write once more.
   - JPEG, PNG, TIFF, HEIC and WebP. BMP files can't hold these details.
-- 🔍 **The parts of a search** show as chips under the search box. Click one to change it, or **＋ Filter** to add a person, a place, a date, what's in the photo, or *no one else*. Seasons work too: *Anna in summer 2022*, *every winter* (winter 2022 is December 2022 to February 2023; if most of your photos are from south of the equator, the seasons are turned around).
+- 🔍 **A search becomes a filter:** type *Anna and Ben in Paris in 2022 at sunset* in the box at the top, and Photos opens with a chip for each part, to change or clear. The ✨ chip is what the photo shows: that's a best guess, so it puts the best matches first instead of leaving photos out. Sort those by **Best match**, **Newest** or **Oldest** (the last two, the calendar and the map use the 200 best). Seasons work too: *Anna in summer 2022*, *every winter* (winter 2022 is December 2022 to February 2023; if most of your photos are from south of the equator, the seasons are turned around).
 - 🔍 When nothing fits, Whoto offers the search without one of its parts, with how many photos that finds; **×** on a part leaves it out.
 - **Calendar:** your photos by date, in four levels (**Calendar › 2018 › September › 2 September**).
   - **Calendar:** **On this day** (today's date in earlier years), then a card for every year.
   - **A year:** twelve small months, each day shaded by how many photos (darker is more).
-  - **Year in photos** (a tab on a year): the best photo of each month, who is in the most photos and who is most often together, **First photos with** and **Back again** (not in any photo for 3 years or more), places, and the busiest month and day. Only people you named count. Someone you'd rather not see there: **×** on their card, or **More › Leave out of Year in photos** on their page. No photo with them is picked either, and **Left out** at the bottom brings them back.
+  - **Year in photos** (a button on a year): the best photo of each month, who is in the most photos and who is most often together, **First photos with** and **Back again** (not in any photo for 3 years or more), places, and the busiest month and day. Only people you named count. Someone you'd rather not see there: **×** on their card, or **More › Leave out of Year in photos** on their page. No photo with them is picked either, and **Left out** at the bottom brings them back.
   - **A month:** a big calendar with a photo from each day.
-  - **A day:** all its photos, and **Who** is in them.
+  - **A day:** click it to see its photos in the grid, with the days before and after it and the same day in other years.
   - **‹ ›** or **← →** go to the year, month or day before and after.
-  - Type a name at the top to see the calendar of just that person; add up to 5 people to see only the days they're **all** in.
+  - Filter it like the grid: pick a person to see the days they're in photos, or several for the days they're **all** in. The month or year you open becomes the **Date** chip.
   - Photos without a date aren't on the calendar; the page says how many.
 - **Places:** a map of where your photos were taken, from the location phones save in each photo.
   - Photos are grouped into bubbles; click one to zoom in. The photos in view are listed under the map.
-  - Type a name at the top to see only their photos; add up to 5 people to see where they were together.
+  - It shows the photos of the filter, and says how many of them have no location. **Open these in Photos** keeps the part of the map you're looking at as a filter (**This area**).
   - Place names are worked out on your computer from a list of the world's towns (GeoNames, downloaded once, 3.5 MB).
   - The map pictures come from OpenStreetMap: it sees which part of the map you look at, not your photos or their locations.
     **Without internet** Whoto draws a plainer map itself. **Settings → Map: Offline only** always uses it.
-- **Photos together** (also the **Who?** box on Photos): photos that several people (up to 5) are all in.
-  **Just them** shows only photos with no one else in them. It also says when their first and latest photos together were.
+- **Photos together:** pick two or more people (up to 5) under **People**. **Just them** shows only photos with no one else in them. It also says when their first and latest photos together were.
 - **The search box at the top** finds people, dates and places: a year (`2015`), a month (`March 2015`, `2015-03`, `2015年3月`),
   a day (`2015-03-09`), or part of a place's name (`beij`).
 - **Search with a sentence:** type it in the same box and press **Enter**, for example `Anna and Ben in Beijing in 2019` or `张三2015年以后在北京的照片`.
   - It finds the **names** you gave, **places** (also by their names in other languages: 北京, Pékin) and **dates**: a year, month or day, `2015-2019`,
     `before 2015`, `since 2015`, `last year`, `in March`. **Only** or **just** leaves out photos with anyone else. All of it has to fit.
-  - The page shows how each part was understood. Only photos with a location can be found by place.
+  - Only photos with a location can be found by place.
 - **Search by what's in the photo:** `beach at sunset`, `birthday cake`, or together with the rest: `Anna on a bike in 2019`. The photos that fit best come first.
-  - Turn it on once, on the Search page or in **Settings**. It downloads a model (about 500 MB with a graphics card, 410 MB without), then looks
+  - Turn it on once, when a search offers it or in **Settings**. It downloads a model (about 500 MB with a graphics card, 410 MB without), then looks
     at every photo in the background. **Stop** keeps what's done. New photos are added after each scan.
   - It needs the `tokenizers` package: if you installed Whoto before this feature, run `pip install -r requirements.txt` again in the Whoto folder.
-- **Show: All photos · With people · With people you named** (on Places and day pages) leaves out photos without people.
 
 </details>
 
@@ -924,8 +923,9 @@ whoto/
     ├── people.py   People, a person's page, Same person?, Review faces
     ├── actions.py  the buttons: name, merge, hide, confirm, move or delete faces, Undo
     ├── photos.py   Photos, a photo's page, thumbnails and face pictures
-    ├── browse.py   Photos together, Calendar, Places, search
-    ├── find.py     the Search page
+    ├── filters.py  the filter of Photos, which the list, calendar, map, search and people's pages share
+    ├── browse.py   the calendar, the map and the search box
+    ├── find.py     searching with a sentence, and by what a photo shows
     ├── meta.py     changing dates, places and captions
     ├── gallery.py  how a list of photos is shown: squares, whole, masonry, timeline, contact sheet, focus
     ├── family.py   Family tree and relations

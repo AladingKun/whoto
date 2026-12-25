@@ -251,7 +251,7 @@ def self_test(out):
             db = os.path.join(t, "library.db")
             open_db(db).close()
             c = create_app(db).test_client()
-            got = {u: c.get(u, base_url="http://127.0.0.1:8765").status_code for u in ("/", "/settings", "/about", "/icon.png", "/i18n/zh.js", "/calendar")}
+            got = {u: c.get(u, base_url="http://127.0.0.1:8765").status_code for u in ("/", "/settings", "/about", "/icon.png", "/i18n/zh.js", "/photos")}
         assert set(got.values()) == {200}, got
         return len(got)
     look("runtime", runtime)

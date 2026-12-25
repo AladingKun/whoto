@@ -23,12 +23,12 @@ class Query:
     """What a search asks for. people: ids, all in the photo; only: and nobody else; places: each a set of place names that
     mean it; start, end: dates as text ('2019', '2019-03', '2019-03-09'), both included; months: these months of any year;
     text: what's left; found: [(kind, label, value)], for the page to show what was understood; south: seasons as they are
-    south of the equator; replaced: the parts of found that a filter chosen by hand took the place of."""
+    south of the equator."""
 
     def __init__(self):
         self.people, self.places, self.months, self.found = [], [], set(), []
         self.start = self.end = None
-        self.only, self.text, self.south, self.replaced = False, "", False, set()
+        self.only, self.text, self.south = False, "", False
 
     def __bool__(self):
         return bool(self.people or self.places or self.months or self.start or self.end or self.text)

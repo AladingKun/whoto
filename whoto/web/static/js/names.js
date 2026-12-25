@@ -54,15 +54,6 @@ function titleAttach(inp){if(inp._on)return;inp._on=1;const pid=+inp.dataset.pid
   await api('/api/person/'+pid+'/rename',{name:ex?ex.name:v},null,ex&&fuse(document.getElementById('pcover'),'/face/'+ex.cover+'.jpg'));busy=false};
  acAttach(inp,{allowNew:true,exclude:pid,onPick:p=>{inp.value=p.name;save(p.name)},onCancel:()=>{inp.value=orig;inp.blur()}});
  inp.addEventListener('blur',()=>setTimeout(()=>{if(!busy&&document.activeElement!==inp)save(inp.value)},200))}
-function photosWith(pid,who){pickPerson('Photos of '+who+' with…',{exclude:pid,allowNew:false}).then(p=>{if(p)location.href='/together?ids='+pid+','+p.id})}
-// Together: add people one by one; the page shows the photos they're all in
-onPage(()=>{const t=document.getElementById('tadd');if(!t||t._on)return;t._on=1;
- const go=ids=>{const u=new URL(t.dataset.go||location.href,location.origin);u.searchParams.set('ids',ids.join(','));u.searchParams.delete('page');u.searchParams.set('add','1');location.href=u};
- const ids=t.dataset.ids?t.dataset.ids.split(',').map(Number):[];
- acAttach(t,{allowNew:false,onPick:p=>{if(ids.length>=WHO_MAX){ntoast('Up to '+WHO_MAX+' people at once',2500);t.value=''}
-  else if(!ids.includes(p.id))go([...ids,p.id]);else t.value=''},onCancel:()=>{t.value='';t.blur()}});
- t.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!t.value&&ids.length)go(ids.slice(0,-1))});
- if((!ids.length&&!t.dataset.nofocus)||new URLSearchParams(location.search).get('add'))t.focus()});
 onPage(()=>{const f=document.getElementById('find');
  if(f&&!f._on&&(f._on=1))acAttach(f,{allowNew:false,extra:findMore,onPick:p=>{location.href=p.url||'/p/'+p.id},onCancel:()=>{f.value='';f.blur()}});
  const nm=document.getElementById('nm');if(nm)titleAttach(nm)});
