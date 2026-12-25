@@ -1,0 +1,169 @@
+"""Clean up: finding the same photo twice, and what moves to the one that's kept."""
+import shutil
+import time
+
+import cv2
+import numpy as np
+import pytest
+
+import whoto
+from conftest import client_for, get, post
+from whoto import copies as C
+from whoto import look
+
+
+def picture(seed, w=1200, h=900):
+    r = np.random.default_rng(seed)
+    im = cv2.resize(r.integers(0, 255, (9, 12, 3), np.uint8), (w, h), interpolation=cv2.INTER_CUBIC)
+    return im
+
+
+def save(path, im, q=92):
+    path.write_bytes(cv2.imencode(".jpg", im, [cv2.IMWRITE_JPEG_QUALITY, q])[1].tobytes())
+
+
+@pytest.fixture
+def lib(tmp_path):
+    """name -> photo id: a, its identical copy a2, a smaller one a3; b and b2, the same scene with one part different; c, alone."""
+    db = whoto.open_db(tmp_path / "library.db")
+    f, ids, vec = tmp_path / "p", {}, {}
+    f.mkdir()
+    a, b = picture(1), picture(2)
+    save(f / "a.jpg", a)
+    shutil.copy(f / "a.jpg", f / "a2.jpg")
+    save(f / "a3.jpg", cv2.resize(a, (400, 300), interpolation=cv2.INTER_AREA), 70)
+    save(f / "b.jpg", b)
+    b2 = b.copy()
+    b2[400:500, 500:640] = 255 - b2[400:500, 500:640]
+    save(f / "b2.jpg", b2)
+    save(f / "c.jpg", picture(3))
+    for n in ("a", "a2", "a3", "b", "b2", "c"):
+        p = f / f"{n}.jpg"
+        h, w = cv2.imread(str(p)).shape[:2]
+        st = p.stat()
+        own = 0 if n == "a" else 1
+        ids[n] = db.execute("INSERT INTO photos(path, mtime, size, width, height, taken, own_date, nfaces) VALUES(?,?,?,?,?,?,?,1)",
+                            (str(p), st.st_mtime, st.st_size, w, h, "2020-01-01 12:00:00" if n[0] == "a" else "2021-01-01 12:00:00", own)).lastrowid
+        vec[n] = np.eye(8, dtype=np.float16)["abc".index(n[0])]
+    db.commit()
+    with look.look_db(tmp_path / "library.db") as con:
+        files = look._files(db)
+        con.executemany("INSERT INTO look VALUES(?,?,?)", [(ids[n], files[ids[n]], vec[n].tobytes()) for n in ids])
+        con.commit()
+    look._VECTORS.clear()
+    yield tmp_path / "library.db", db, ids, f
+    look._VECTORS.clear()
+    db.close()
+
+
+def sets(db):
+    return [(k["id"], [(r["id"], how) for r, how in e]) for k, e in C.copy_sets(db)]
+
+
+def test_finding_copies(lib):
+    path, db, ids, _ = lib
+    assert C.find_copies(db, path)
+    l = sets(db)
+    assert len(l) == 1 and l[0][0] in (ids["a"], ids["a2"])
+    other = ids["a"] + ids["a2"] - l[0][0]
+    assert l[0][1] == [(other, "same"), (ids["a3"], "small")], "b and b2 differ in one place: two shots"
+    assert db.execute("SELECT worst FROM copy_pairs WHERE a=? AND b=?", (ids["b"], ids["b2"])).fetchone()[0] > C.WORST
+    # again: nothing is read twice, and stopping keeps what was found
+    assert C.find_copies(db, path) and sets(db) == l
+    assert C.find_copies(db, path, stop=lambda: True) is False and sets(db) == l
+    # papers only when the file is the same
+    db.execute("DELETE FROM copy_pairs")
+    C.find_copies(db, path, kinds={ids["a3"]: "document", ids["a"]: "document"})
+    assert sets(db) == [(l[0][0], [(other, "same")])]
+
+
+def test_different_times_are_different_photos():
+    p = lambda t, w=4000, h=3000: (w, h, t)
+    assert C.may_be_same(p(0), p(1, 800, 600)) and C.may_be_same(p(0), p(None)) and C.may_be_same(p(0), p(7200)) and C.may_be_same(p(0), p(5, 3000, 4000)) is False
+    assert not C.may_be_same(p(0), p(5)) and not C.may_be_same(p(0), p(90000)) and not C.may_be_same(p(0), p(0, 1000, 1000)) and not C.may_be_same(p(0), (None, 1, 0))
+
+
+def test_a_changed_file_is_not_the_same(lib):
+    path, db, ids, f = lib
+    (f / "a2.jpg").write_bytes(b"x" * 10)
+    C.find_copies(db, path)
+    assert ids["a2"] not in {i for k, e in sets(db) for i in (k, *(x[0] for x in e))}
+
+
+def test_moving_copies_to_trash(lib):
+    path, db, ids, f = lib
+    for n, pid in (("a", 1), ("a2", 2), ("a3", 3)):
+        db.execute("INSERT INTO persons(id, name, locked) VALUES(?,?,1)", (pid, f"P{pid}"))
+        db.execute("INSERT INTO faces(id, photo_id, x1, y1, x2, y2, score, px, turn, person_id, pinned) VALUES(?,?,.3,.3,.6,.7,.9,99,9,?,?)", (pid, ids[n], pid, int(n == "a3")))
+        db.execute("INSERT INTO face_blobs(id, emb, thumb) VALUES(?,?,?)", (pid, np.ones(512, np.float16).tobytes(), b""))
+    db.execute("INSERT INTO photo_gps(photo_id, lat, lon, place) VALUES(?, 1, 2, 'X')", (ids["a3"],))
+    db.commit()
+    whoto.metadata.change(db, [ids["a3"]], caption="Hello")
+    db.commit()
+    C.find_copies(db, path)
+    c = client_for(path)
+    keep, extra = sets(db)[0][0], [i for i, _ in sets(db)[0][1]]
+    html = get(c, "/cleanup/copies").get_data(as_text=True)
+    assert html.count('class="clset"') == 1 and html.count('class="clc out"') == 2 and "Move all 2 to Trash" in html
+    assert get(c, "/cleanup/copies?show=small").get_data(as_text=True).count('class="clc out"') == 1
+    bad = lambda b: "error" in post(c, "/api/cleanup/trash", b).get_json()
+    assert bad({"sets": [[[], extra]]}) and bad({"sets": [[[keep], [ids["c"]]]]}) and bad({"sets": [[[keep], [keep]]]}) and bad({"how": "all", "expect": 5}) and bad({"sets": []})
+    before = [tuple(r) for r in db.execute("SELECT id, person_id, pinned FROM faces ORDER BY id")]
+    r = post(c, "/api/cleanup/trash", {"how": "all", "expect": 2, "sets": []}).get_json()
+    assert r["label"] == "Moved 2 photos to Trash" and r["lost"] == 0
+    gone = {x[0] for x in db.execute("SELECT id FROM photos WHERE trashed IS NOT NULL AND missing_since IS NOT NULL")}
+    assert gone == set(extra) and all((f / f"{n}.jpg").exists() for n in ("a", "a2", "a3"))
+    assert tuple(db.execute("SELECT person_id, pinned FROM faces WHERE photo_id=?", (keep,)).fetchone()) == (3, 1), "the confirmed name moves"
+    assert whoto.metadata.edit_of(db, keep)["caption"] == "Hello" and db.execute("SELECT place FROM photo_gps WHERE photo_id=?", (keep,)).fetchone()[0] == "X"
+    assert "No copies found" in get(c, "/cleanup/copies").get_data(as_text=True)
+    post(c, "/api/undo", {})
+    assert not db.execute("SELECT 1 FROM photos WHERE trashed IS NOT NULL").fetchone()
+    assert [tuple(r) for r in db.execute("SELECT id, person_id, pinned FROM faces ORDER BY id")] == before
+    assert whoto.metadata.edit_of(db, keep) is None and not db.execute("SELECT 1 FROM photo_gps WHERE photo_id=? AND lat IS NOT NULL", (keep,)).fetchone()
+
+
+def test_the_kept_file_must_be_there(lib):
+    path, db, ids, f = lib
+    C.find_copies(db, path)
+    c = client_for(path)
+    keep = sets(db)[0][0]
+    (f / ("a.jpg" if keep == ids["a"] else "a2.jpg")).unlink()
+    assert "can’t be found" in post(c, "/api/cleanup/trash", {"how": "all", "expect": 2, "sets": []}).get_json()["error"]
+    assert not db.execute("SELECT 1 FROM photos WHERE trashed IS NOT NULL").fetchone()
+
+
+def test_what_you_chose_counts(lib):
+    path, db, ids, _ = lib
+    C.find_copies(db, path)
+    c = client_for(path)
+    a, a2, a3 = ids["a"], ids["a2"], ids["a3"]
+    assert "ok" in post(c, "/api/cleanup/trash", {"how": "all", "expect": 2, "sets": [[[a3, a], [a2]]]}).get_json()
+    assert [r[0] for r in db.execute("SELECT id FROM photos WHERE trashed IS NOT NULL")] == [a2]
+    post(c, "/api/undo", {})
+    # everything kept on the page: that set is left alone
+    assert "error" in post(c, "/api/cleanup/trash", {"how": "all", "expect": 2, "sets": [[[a, a2, a3], []]]}).get_json()
+    assert "ok" in post(c, "/api/cleanup/apart", {"ids": [a, a2, a3]}).get_json() and not sets(db)
+    post(c, "/api/undo", {})
+    assert sets(db)
+
+
+def test_the_pages_and_the_job(lib):
+    path, db, ids, _ = lib
+    c = client_for(path)
+    assert "Look for copies" in get(c, "/cleanup").get_data(as_text=True) and "/cleanup" in get(c, "/todo").get_data(as_text=True)
+    post(c, "/api/cleanup/find", {})
+    for _ in range(200):
+        j = get(c, "/api/cleanup/status").get_json()
+        if j["state"] != "running":
+            break
+        time.sleep(.05)
+    assert j["state"] == "done" and j["text"] == "Found 2 extra copies"
+    html = get(c, "/cleanup").get_data(as_text=True)
+    assert "Look through them" in html and "Look again" not in html and "Copies you hid" not in html
+    post(c, "/api/kind", {"ids": [ids["c"]], "kind": "receipt"})
+    db.execute("INSERT INTO left_out VALUES('/x/1.jpg', '/x/2.jpg', '')")
+    db.commit()
+    html = get(c, "/cleanup").get_data(as_text=True)
+    assert "Copies you hid earlier" in html
+    assert "error" in post(c, "/api/cleanup/hidden", {"expect": 9}).get_json() and "ok" in post(c, "/api/cleanup/hidden", {"expect": 1}).get_json()
+    assert not db.execute("SELECT 1 FROM left_out").fetchone()

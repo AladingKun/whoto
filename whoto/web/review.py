@@ -1,5 +1,5 @@
-"""Same person?: groups that may be someone you named. One person at a time, in short rounds (static/js/same-person.js keeps the
-round in the browser), or as pairs. Each group is Same, Different or Not sure; Not sure is where they all start, and changes nothing."""
+"""Same person?: groups that may be someone you named. One person at a time, until you stop (static/js/same-person.js keeps where
+you are in the browser), or as pairs. Each group is Same, Different or Not sure; Not sure is where they all start, and changes nothing."""
 
 import json
 
@@ -58,7 +58,8 @@ def register(app, S):
                 + '<a href="/suggest?view=pairs"><b>Answer in pairs</b><span>Two groups at a time, yes or no.</span></a>'
                 '<button onclick="regroup(\'/suggest\')"><b>Update groups now</b><span>Other groups can then join the people you confirmed. Undo can’t go back past it.</span></button>'
                 '</div></details>')
-        top = f'<div class="svtop"><h1>Same person?</h1><span class="svpos muted"></span><span class="sp"></span>{menu}</div><div class="prog svprog"><i></i></div>'
+        stop = '<button onclick="svStop()" title="Next time it carries on from here">Stop here</button>' if cands else ""
+        top = f'<div class="svtop"><h1>Same person?</h1><span class="svpos muted"></span><span class="sp"></span>{stop}{menu}</div><div class="prog svprog"><i></i></div>'
         end = lambda body: page("Same person?", f'<div id="sv" class="svwait">{top}{body}</div><script type="application/json" id="svd">'
                                 + json.dumps(data).replace("</", "<\\/") + "</script><script>svInit()</script>", "suggest")
         if not cands:

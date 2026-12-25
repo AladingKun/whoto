@@ -32,7 +32,7 @@ _STATIC = Path(__file__).resolve().parent / "static"
 I18N_JS, CSS = ((_STATIC / f).read_text(encoding="utf-8") for f in ("i18n.js", "whoto.css"))
 # the pages' script, put together from its parts. Page.js comes first (what the others use); photo-select.js must hear a click
 # before viewer.js, and face-menu.js closes an open menu before photo-select.js opens one
-JS_PARTS = ("idiomorph.min", "page", "motion", "people-cards", "page-parts", "family", "gallery", "scroll", "rail", "meta", "faces", "names", "face-menu", "photo-select", "trash", "same-person",
+JS_PARTS = ("idiomorph.min", "page", "motion", "people-cards", "page-parts", "family", "gallery", "scroll", "rail", "meta", "faces", "names", "face-menu", "photo-select", "trash", "cleanup", "same-person",
             "viewer", "pictures", "todo", "add-face", "folders", "strangers", "photo-page", "zoom", "chips", "filter", "places", "export", "progress")
 JS = "\n".join((_STATIC / "js" / f"{f}.js").read_text(encoding="utf-8") for f in JS_PARTS)
 
@@ -126,7 +126,9 @@ def build(app, db_path, models_dir):
                 ("peoplemap", "/peoplemap", "Family", "network"), ("todo", "/todo", "To do", "todo"),
                 ("settings", "/settings", "Settings", "sliders")]
         nav = {"hidden": "people", "folders": "settings"}.get(nav, nav)  # where they live now
-        if nav in ("suggest", "unsorted", "strangers", "edits"):  # the To do jobs: show where you came from
+        if nav == "cleancopies":
+            nav, body = "todo", '<a class="crumb" href="/cleanup">← Clean up</a>' + body
+        if nav in ("suggest", "unsorted", "strangers", "edits", "cleanup"):  # the To do jobs: show where you came from
             nav = "todo"
             body = '<a class="crumb" href="/todo">← To do</a>' + body
         navh = "".join(f'<a href="{u}" class="{"sub" if "?as=" in u or k == "trash" else ""}{" on" if nav == k else ""}">{ic(i, 18 if "?as=" in u or k == "trash" else 20)}<span>{t}</span></a>' for k, u, t, i in tabs)
@@ -616,10 +618,10 @@ def build(app, db_path, models_dir):
         lr = d.execute("SELECT v FROM meta WHERE k='last_regroup'").fetchone()
         last = json.loads(lr[0])["time"] if lr else None
 
-        TICON = {"q": "merge", "check": "scan", "name": "pen", "strangers": "userx", "unsorted": "inbox", "edits": "pen"}
+        TICON = {"q": "merge", "check": "scan", "name": "pen", "strangers": "userx", "unsorted": "inbox", "edits": "pen", "clean": "copy"}
 
         def task(key, num, title, text, href=None, onclick=None):
-            n = '<i class="wait"></i>' if num is None else f"{num:,}"
+            n = '<i class="wait"></i>' if num is None else num if num == "" else f"{num:,}"
             tag, act = ("a", f'href="{href}"') if href else ("button", f'type="button" onclick="{onclick}"')
             return (f'<div class="task{" done" if num == 0 else ""}" id="t-{key}"><span class="ticon">{ic(TICON[key], 20)}</span>'
                     f'<div class="ttext"><{tag} class="tgo" {act}>{title}</{tag}><div class="muted">{text}</div></div><span class="tnum">{n}</span>{ic("chevron", 18)}</div>')
@@ -630,6 +632,7 @@ def build(app, db_path, models_dir):
             task("strangers", small, "Strangers to clean up", "People you probably don’t know. Hide them.", "/strangers"),
             task("unsorted", unsorted_n, "Unsorted faces", "Single faces, for when you feel like it.", "/unsorted"),
             task("edits", len(S.edits_waiting(d)), "Changes only Whoto knows", "Dates, places and captions not in your photo files yet.", "/edits"),
+            task("clean", "", "Clean up", "Photos you have twice, old screenshots, receipts and memes.", "/cleanup"),
         ]
         upd = ""
         if changes:

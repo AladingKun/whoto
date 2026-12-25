@@ -13,21 +13,21 @@ document.addEventListener('keydown',e=>{if(!((e.ctrlKey||e.metaKey)&&!e.shiftKey
 addEventListener('DOMContentLoaded',()=>{let m=null;try{m=sessionStorage.getItem('toast');sessionStorage.removeItem('toast')}catch(e){}
  if(m){toast(m);setTimeout(()=>{document.getElementById('toast').style.display='none'},3000)}});
 function ask(q,def){const v=prompt(q,def||'');return v&&v.trim()?v.trim():null}
-// ---- Same person? (review.py): one person at a time, in rounds of a few people. Every group starts as Not sure; only Same and
-// Different are sent. The round is kept in this browser: who's in it, where you are, choices not applied yet, what was done.
+// ---- Same person? (review.py): one person at a time, everyone there's a question about, until you stop. Every group starts as Not sure; only
+// Same and Different are sent. Where you are is kept in this browser: who's to come, choices not applied yet, what was done.
 const SVKEY='wreview';let SV=null,SVD=null,SVBUSY=false,SVLIVE=false,SVCUR=0;
-function svLoad(lib){let v=null;try{v=JSON.parse(localStorage.getItem(SVKEY))}catch(e){}if(!v||v.lib!==lib||!Array.isArray(v.hist))v={lib,size:5,ids:null,at:0,hist:[],draft:{},seen:[],ended:false};return v}
+function svLoad(lib){let v=null;try{v=JSON.parse(localStorage.getItem(SVKEY))}catch(e){}if(!v||v.lib!==lib||!Array.isArray(v.hist))v={lib,ids:null,at:0,hist:[],draft:{},seen:[],ended:false};return v}
 function svSave(){try{localStorage.setItem(SVKEY,JSON.stringify(SV))}catch(e){}}
-function svFresh(v,size){Object.assign(v,{size,ids:null,at:0,hist:[],ended:false})}
-// from To do: a new round of so many people (0: all), or carry on with the one that's open
-function svStart(lib,size){const v=svLoad(lib);if(size!=null)svFresh(v,size);try{localStorage.setItem(SVKEY,JSON.stringify(v))}catch(e){}location.href='/suggest'}
+function svFresh(v){Object.assign(v,{ids:null,at:0,hist:[],ended:false})}
 const svOpen=v=>!!(v.ids&&!v.ended&&v.at<v.ids.length&&(v.at||v.hist.length||Object.keys(v.draft).length));
 const svGo=()=>{const id=SV.ids[SV.at];history.replaceState(null,'','/suggest'+(id?'?for='+id:''));return refresh(null,{top:true})};
 function svInit(){const el=document.getElementById('sv');if(!el)return;SVD=JSON.parse(document.getElementById('svd').textContent);SV=svLoad(SVD.lib);
- if(!SVLIVE&&SV.ended)svFresh(SV,SV.size);SVLIVE=true;
- // an answer of this round taken back somewhere else
+ if(!SVLIVE&&SV.ended)svFresh(SV);
+ // people there's a question about since the last time (or left out by an older version's short rounds)
+ if(!SVLIVE&&SV.ids)SV.ids.push(...SVD.people.filter(i=>!SV.ids.includes(i)&&!SV.seen.includes(i)));SVLIVE=true;
+ // an answer taken back somewhere else
  for(let h;(h=SV.hist[SV.hist.length-1])&&h.step&&(!SVD.step||parseInt(SVD.step)<parseInt(h.step));){SV.hist.pop();SV.draft[h.id]=h.was;SV.at=Math.max(0,SV.ids.indexOf(h.id))}
- if(!SV.ids){let l=SVD.people.filter(i=>!SV.seen.includes(i));if(!l.length){SV.seen=[];l=SVD.people}SV.ids=SV.size?l.slice(0,SV.size):[...l];SV.at=0}
+ if(!SV.ids){let l=SVD.people.filter(i=>!SV.seen.includes(i));if(!l.length){SV.seen=[];l=SVD.people}SV.ids=[...l];SV.at=0}
  // people who are gone since (merged, renamed into someone, nothing left to ask)
  while(SV.at<SV.ids.length&&(!SVD.people.includes(SV.ids[SV.at])||(SVD.asked===SV.ids[SV.at]&&SVD.target!==SV.ids[SV.at])))SV.ids.splice(SV.at,1);
  svSave();if(!SV.ids.length&&!SV.hist.length){el.classList.remove('svwait');return}
@@ -51,14 +51,17 @@ async function svApply(){if(SVBUSY)return;const D=svDec(),ids=v=>Object.keys(D).
  await svGo();ntoast(j.label,2500)}
 // the choices made so far aren't sent and not lost: they're there when this person comes again
 function svSkip(){if(SVBUSY)return;const id=SVD.target,n=svCount();SV.hist.push({id,skip:true,yes:0,no:0,later:n[0]+n[1]+n[2]});SV.at++;SV.seen=[...SV.seen.filter(x=>x!==id),id];svSave();svGo();if(n[0]+n[1])ntoast('Skipped. Your choices here are kept for next time.',3000)}
-// back to the person before, with the choices as they were. Returns false if the last thing done wasn't in this round
+// back to the person before, with the choices as they were. Returns false if the last thing done wasn't here
 function svUndo(){const h=SV&&SV.hist[SV.hist.length-1];if(!h||SVBUSY)return false;const u=document.getElementById('undo');if(!h.skip&&(!u||u.dataset.step!==h.step))return false;
  (async()=>{SVBUSY=true;const j=h.skip?{}:await apiq('/api/undo').catch(()=>null);SVBUSY=false;if(!j)return;SV.hist.pop();if(h.was)SV.draft[h.id]=h.was;SV.seen=SV.seen.filter(x=>x!==h.id);
   if(!SV.ids.includes(h.id))SV.ids.splice(SV.at,0,h.id);SV.at=SV.ids.indexOf(h.id);SV.ended=false;svSave();await svGo();if(j.msg)ntoast(j.msg,2500)})();return true}
-function svEnd(el){SV.ended=true;svSave();KEYS.sv=null;delete KEYS.sv;const s=k=>SV.hist.reduce((a,h)=>a+h[k],0),done=SV.hist.filter(h=>!h.skip).length,sk=SV.hist.length-done,fresh=SVD.people.filter(i=>!SV.seen.includes(i)).length||SVD.people.length,left=SV.size?Math.min(SV.size,fresh):fresh,row=(n,a,b)=>n?'<p>'+n.toLocaleString()+' '+(n===1?a:b)+'</p>':'';
- history.replaceState(null,'','/suggest');el.classList.remove('svwait');el.innerHTML='<div class="svend"><div class="svok">✓</div><h1>Round done</h1>'+row(done,'person answered','people answered')+row(sk,'person skipped','people skipped')+row(s('yes'),'group merged','groups merged')+row(s('no'),'group marked different','groups marked different')+row(s('later'),'group left for later','groups left for later')+
-  '<div class="bar">'+(left?'<button class="pri" onclick="svMore()">'+(left===1?'One more person':'Another '+left+' people')+'</button>':'')+'<a class="btn" href="/todo">Back to To do</a>'+(SV.hist.length?'<button onclick="svUndo()">Back one step</button>':'')+'</div></div>'}
-function svMore(){svFresh(SV,SV.size);svSave();history.replaceState(null,'','/suggest');refresh(null,{top:true})}
+// stop: says what was done, and it carries on from here the next time
+function svStop(){if(SVBUSY)return;if(!SV.hist.length){location.href='/todo';return}history.replaceState(null,'','/suggest');svSum(document.getElementById('sv'),true)}
+function svEnd(el){SV.ended=true;svSave();history.replaceState(null,'','/suggest');svSum(el,false)}
+function svSum(el,more){delete KEYS.sv;const s=k=>SV.hist.reduce((a,h)=>a+h[k],0),done=SV.hist.filter(h=>!h.skip).length,sk=SV.hist.length-done,row=(n,a,b)=>n?'<p>'+n.toLocaleString()+' '+(n===1?a:b)+'</p>':'';
+ el.classList.remove('svwait');el.innerHTML='<div class="svend"><div class="svok">✓</div><h1>'+(more?'Done for now':'You’ve been through everyone')+'</h1>'+row(done,'person answered','people answered')+row(sk,'person skipped','people skipped')+row(s('yes'),'group merged','groups merged')+row(s('no'),'group marked different','groups marked different')+row(s('later'),'group left for later','groups left for later')+
+  (more?'<p class="muted">Next time it carries on from here.</p>':'')+'<div class="bar"><a class="btn'+(more?' pri':'')+'" href="/todo">Back to To do</a>'+(more?'<button onclick="svGo()">Carry on</button>':SVD.people.length?'<button onclick="svMore()">Go through the open ones again</button>':'')+(SV.hist.length?'<button onclick="svUndo()">Back one step</button>':'')+'</div></div>'}
+function svMore(){svFresh(SV);svSave();history.replaceState(null,'','/suggest');refresh(null,{top:true})}
 function svKeys(e){if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey||VI>=0||document.querySelector('.pmodal,details.more[open]'))return;const k=e.key.toLowerCase(),c=svCards()[SVCUR];if(!c)return;
  if(k==='enter'&&e.target.closest('a,.svbar button:not(#svgo),.svtop button,summary,header'))return;if(k===' '&&e.target.closest('.svd button,.svbar,.svtop,header,summary'))return;
  const mark=v=>()=>{svSet(c.dataset.gid,v);if(v)svRing(SVCUR+1)};

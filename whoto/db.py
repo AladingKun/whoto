@@ -55,6 +55,10 @@ CREATE TABLE IF NOT EXISTS photo_sig(       -- a tiny fingerprint of the whole p
   photo_id INTEGER PRIMARY KEY REFERENCES photos(id) ON DELETE CASCADE, sig BLOB);
 CREATE TABLE IF NOT EXISTS left_out(       -- copies hidden in an older version: scans skip them
   path TEXT PRIMARY KEY, kept TEXT, time TEXT);
+CREATE TABLE IF NOT EXISTS copy_pairs(      -- photos that were compared (copies.py): identical files, or how much the pictures differ
+  a INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+  b INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE, same INTEGER NOT NULL, mean REAL, worst REAL, PRIMARY KEY(a, b));
+CREATE INDEX IF NOT EXISTS copy_pairs_b ON copy_pairs(b);
 CREATE TABLE IF NOT EXISTS not_copies(     -- user said these two photos aren't copies (a < b)
   a INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
   b INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE, PRIMARY KEY(a, b));

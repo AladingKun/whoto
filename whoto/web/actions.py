@@ -69,6 +69,7 @@ def register(app, S):
             bump_photos_version(d)
         metadata.undo(d, s.get("meta", []))  # dates, places and captions
         put_kinds(d, s.get("kinds", []))  # what kind of picture
+        d.executemany("DELETE FROM not_copies WHERE a=? AND b=?", s.get("apart", []))
         d.executemany("UPDATE faces SET not_person=NULL WHERE not_person=?", [(p,) for p in created])
         d.executemany("DELETE FROM persons WHERE id=?", [(p,) for p in created])
         both = list(touched) + created

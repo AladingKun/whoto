@@ -24,7 +24,7 @@ A private, AI-powered photo organiser that runs entirely on your computer. No cl
 |:---:|---|---|
 | 👥 | **People** | Finds everyone in your photos. Name, merge, hide or clean them up, and choose their picture |
 | ✅ | **To do** | A list of what's left to sort, one button each. Naming the 25 biggest groups sorts most of a library |
-| 🙋 | **Same person?** | Says yes, no or not sure to groups that look alike, in short rounds. Whoto only learns from what you say |
+| 🙋 | **Same person?** | Says yes, no or not sure to groups that look alike. Whoto only learns from what you say |
 | 🎞️ | **Through the years** | Someone's best photo of every year, with who they were with and where |
 | 🎁 | **Year in photos** | One year at a glance: the best photo of each month, who was there, who came back, where you went |
 | ✨ | **Feels alive** | The page updates in place as you work, portraits grow into their page, and merging, confirming and undoing show what happened |
@@ -329,9 +329,9 @@ Click a section to open it.
   - Click faces to select them (**shift-click** selects a range), then **Not this person** or **Move to…**.
   - **Confirm selected**, or **Confirm whole page** to confirm every face you didn't select.
   - Tabs: **Not confirmed** and **Confirmed ✓**.
-- **Same person?** goes through people in short rounds (5, 10, 25 or all), favourites and family first. For each group that might be them, choose **Same**, **Different** or **Not sure**, then **Apply**.
+- **Same person?** goes through everyone there's a question about, favourites and family first. Stop whenever you like: next time it carries on from there. For each group that might be them, choose **Same**, **Different** or **Not sure**, then **Apply**.
   Every group starts as **Not sure**, which changes nothing: Whoto only learns from what you say. Click a face to **look closer**, next to the person's own face from about the same time.
-  You can stop at any point: the round and your choices are still there later, also after closing Whoto. **⋯** has the quick ways, and **pairs** (two groups at a time).
+  You can stop at any point: where you are and your choices are still there later, also after closing Whoto. **⋯** has the quick ways, and **pairs** (two groups at a time).
 - **Look-alikes** (a tab on a person's page): faces that look like them but aren't in their group. Handy for telling relatives apart.
   Pick the right ones and click **Yes**, or **Not *name*** so they aren't shown again.
 - **Through the years** (a tab on a person's page): their best photo of every year, with who they were with and where. The row of faces at the top shows them growing up.
@@ -395,6 +395,7 @@ Click a section to open it.
 - 🧭 **Grid · Calendar · Map**, at the top right of Photos, show the same photos three ways and keep what you filtered. Pick Anna, open the **Map** to see where she was, zoom in on Japan and click **Open these in Photos**, then the **Calendar** says when. **Calendar** and **Places** in the menu are shortcuts to these. A person's page has the same filter, for their photos.
 - 🔎 **Filter Photos** with the chips above them: **People** (pick faces, or *only people without a name*, *no faces* …), **Places**, **Date** (a year, month, season or range, or photos with *only the file's date*) and **Filters** (kind of picture, caption, what's in the photo). Every choice says how many photos it would leave. An active chip shows what it's set to, and **×** clears it. The line stays while you scroll, with the month you're in. **ⓘ** by the title tells how many photos have no date and which files can't be opened, and why.
 - 🧾 **Kind of picture:** under **Filters**, show only documents, receipts and bills, cards and IDs, screenshots, whiteboards and slides, or memes. Or only **Photos**, without all of those. It uses the same model as the search by what a photo shows, so that has to be turned on once. It's a guess from how a picture looks (Whoto doesn't read the text), and when it isn't fairly sure, it says photo. Wrong? Right-click › **What is it?**
+- 🧹 **Clean up** (To do › Clean up) finds photos you may not need: **the same photo twice** (identical files, smaller copies from chats, photos saved again), and your screenshots, receipts and memes. Whoto suggests which copy to keep, and you can change that. Names, captions, dates and places move to the photo that stays, and everything goes to **Trash** first. Documents, cards and IDs are never suggested, except when the same file is there twice.
 - 🖼️ **How photos are shown:** the button at the top right of every list of photos has **Squares**, **Whole photos** (rows, nothing cut off), **Masonry** (columns), **Timeline** (day by day, with the place), **Contact sheet** (very small, hundreds at once) and **Focus** (one large photo at a time, with date, place and names; arrow keys move). The slider, or **+** and **-**, changes the size. Whoto remembers your choice.
 - 🕰️ **Go to any date:** the line at the right of a long list has a bar for every month, longer when it has more photos. Hold and drag along it, and the photos follow; just pointing at it shows the month and a few of its photos. Pull left while dragging to go day by day. **Esc** cancels.
 - ✏️ **Edit when and where a photo was taken, and its caption:** **Edit** in the viewer (**E**) and on a photo's page, or for many at once from the selection bar or by right-clicking.
@@ -909,7 +910,7 @@ whoto/
 ├── scan.py         scanning folders for new and changed photos
 ├── grouping.py     grouping faces into people (Chinese whispers, Update groups)
 ├── family.py       relations between people
-├── copies.py       finding copies of the same photo (no page uses it for now)
+├── copies.py       finding the same photo twice, for Clean up
 ├── backups.py      backups of the library
 ├── export.py       a folder per person
 ├── places.py       where photos were taken
@@ -934,6 +935,7 @@ whoto/
     ├── browse.py   the calendar, the map and the search box
     ├── find.py     searching with a sentence, and by what a photo shows
     ├── meta.py     changing dates, places and captions
+    ├── cleanup.py  Clean up: copies, screenshots, receipts and memes
     ├── kind.py     what kind of picture it is, and correcting it
     ├── gallery.py  how a list of photos is shown: squares, whole, masonry, timeline, contact sheet, focus
     ├── family.py   Family tree and relations
