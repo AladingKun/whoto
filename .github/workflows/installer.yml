@@ -75,6 +75,26 @@ jobs:
           if ($second.ExitCode) { throw "Opening it twice doesn't work" }
           if ($w.HasExited) { throw "It stopped by itself" }
           Stop-Process $w.Id
+      - name: Uninstall it
+        run: |
+          $data = "$env:LOCALAPPDATA\Whoto"
+          function Uninstall($more) {
+            Start-Process C:\WhotoTest\unins000.exe -ArgumentList (@('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') + $more) -Wait
+            foreach ($i in 1..60) { if (!(Test-Path C:\WhotoTest\unins000.exe)) { break }; Start-Sleep 1 }
+            Start-Sleep 2
+            if (Test-Path C:\WhotoTest\Whoto.exe) { throw "The program is still there" }
+          }
+          mkdir "$data\nvidia\cuda13", "$data\models" -Force | Out-Null
+          "x" > "$data\nvidia\cuda13\x.dll"; "x" > "$data\models\x.onnx"
+          Uninstall @()
+          Get-ChildItem $data | Select-Object Name
+          if (!(Test-Path "$data\library.db")) { throw "The library must stay" }
+          foreach ($d in 'nvidia', 'models', 'cache', 'places') { if (Test-Path "$data\$d") { throw "$d is still there" } }
+          # installed again it finds the library; then everything goes
+          Start-Process dist/WhotoSetup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR=C:\WhotoTest' -Wait
+          if (!(Test-Path "$data\library.db")) { throw "Installing again removed the library" }
+          Uninstall @('/DELETELIBRARY')
+          if (Test-Path $data) { throw "The data is still there" }
       - uses: actions/upload-artifact@v7
         with:
           name: WhotoSetup

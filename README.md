@@ -927,7 +927,9 @@ computer, installs it there and tries it (`.github/workflows/installer.yml`):
 
 What's different in the installed app (`whoto/desktop.py`):
 
-- **Data** is in `%LOCALAPPDATA%\Whoto`, not in the program's folder, so updating or uninstalling keeps the library. What goes wrong is written to `whoto.log` there.
+- **Data** is in `%LOCALAPPDATA%\Whoto`, not in the program's folder, so updating keeps it. What goes wrong is written to `whoto.log` there.
+- **Uninstalling** removes the program and what can be downloaded or made again (models, NVIDIA's files, thumbnails). It asks before deleting the library
+  (names, faces, backups), and keeps it unless you say yes. Photos are never touched.
 - **No black window:** an icon next to the clock, with **Open Whoto** and **Quit**. Opening Whoto twice shows the one that's running.
 - **NVIDIA cards:** it comes with the CUDA 13 version of `onnxruntime`, which also runs on the processor. NVIDIA's own files (844 MB) aren't in the installer:
   Whoto downloads them once, when you click the button on the Welcome page or in **Settings › Graphics card** (`whoto/nvidia.py`, each file checked by its SHA-256).
