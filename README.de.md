@@ -62,6 +62,7 @@ Ein privater Foto-Organizer mit KI, der komplett auf deinem Computer läuft. Kei
 - 🗂️ [Wo deine Daten liegen](#where-your-data-lives)
 - 👩‍💻 [Code und Tests](#code-and-tests)
 - 📜 [Danksagungen und Lizenzen](#credits-and-licences)
+- 👤 [Autor](#author)
 
 ---
 
@@ -673,3 +674,13 @@ Wie der Code aufgebaut ist, wie man eine Sprache hinzufügt und wie man die Test
 - **Suchmodell:** [SigLIP 2](https://huggingface.co/google/siglip2-base-patch16-224) von Google (Apache 2.0), in der ONNX-Version der [ONNX Community](https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX), nur geladen, wenn du es einschaltest.
 - **Ortsnamen:** [GeoNames](https://www.geonames.org) (CC BY 4.0).
 - **Karten:** © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende, gezeichnet mit [Leaflet](https://leafletjs.com).
+
+---
+
+<a id="author"></a>
+## 👤 Autor
+
+Whoto wird von **Alading Kun** entwickelt.
+
+- 🌐 [aladingkun.com](https://aladingkun.com)
+- 💻 [github.com/AladingKun](https://github.com/AladingKun)

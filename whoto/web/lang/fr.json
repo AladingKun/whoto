@@ -1287,6 +1287,18 @@
   "after {n} years": "après {n} ans",
   "And {n} more.": "Et {n} de plus.",
   "People who weren’t in any earlier photo.": "Des personnes qui n’étaient sur aucune photo plus ancienne.",
-  "People you hadn’t photographed for {n} years or more: then and now.": "Des personnes absentes de vos photos depuis {n} ans ou plus : avant et maintenant."
+  "People you hadn’t photographed for {n} years or more: then and now.": "Des personnes absentes de vos photos depuis {n} ans ou plus : avant et maintenant.",
+  "About": "À propos",
+  "About Whoto": "À propos de Whoto",
+  "Find the people in your memories. A private photo organiser that runs entirely on your computer.": "Retrouvez les personnes de vos souvenirs. Un organiseur de photos privé qui fonctionne entièrement sur votre ordinateur.",
+  "Created by": "Créé par",
+  "Built with": "Réalisé avec",
+  "Face models": "Modèles de visages",
+  "Accurate face finder": "Détecteur de visages précis",
+  "Search model": "Modèle de recherche",
+  "Place names": "Noms de lieux",
+  "Maps": "Cartes",
+  "Map viewer": "Affichage des cartes",
+  "non-commercial use only": "usage non commercial uniquement"
  }
 }

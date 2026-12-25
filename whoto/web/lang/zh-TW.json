@@ -1289,6 +1289,18 @@
   "after {n} years": "時隔 {n} 年",
   "And {n} more.": "還有 {n} 人。",
   "People who weren’t in any earlier photo.": "以前的照片裡沒有出現過的人。",
-  "People you hadn’t photographed for {n} years or more: then and now.": "{n} 年或更久沒有拍到的人：當時和現在。"
+  "People you hadn’t photographed for {n} years or more: then and now.": "{n} 年或更久沒有拍到的人：當時和現在。",
+  "About": "關於",
+  "About Whoto": "關於 Whoto",
+  "Find the people in your memories. A private photo organiser that runs entirely on your computer.": "找到回憶中的人。完全在你的電腦上執行的私密照片整理工具。",
+  "Created by": "作者",
+  "Built with": "使用了",
+  "Face models": "人臉模型",
+  "Accurate face finder": "精確的人臉尋找",
+  "Search model": "搜尋模型",
+  "Place names": "地名",
+  "Maps": "地圖",
+  "Map viewer": "地圖顯示",
+  "non-commercial use only": "僅限非商業用途"
  }
 }

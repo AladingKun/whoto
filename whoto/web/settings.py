@@ -263,7 +263,8 @@ def register(app, S):
                        '<div class="setl"><span class="tlbl">Keep</span>'
                        + seg("backup_keep", str(keep), [(str(k), f"Newest {k}") for k in BACKUP_KEEPS]) + '</div>'
                        '<p class="muted setnote">Backups you make with Back up now are always kept. Keeping fewer removes '
-                       'the older ones at the next backup. <a href="/folders">See the backups</a></p>'))
+                       'the older ones at the next backup. <a href="/folders">See the backups</a></p>')
+                + '<p class="muted"><a href="/about">About Whoto</a></p>')
         return page("Settings", body, "settings")
 
     @app.post("/api/autoscan/seen")

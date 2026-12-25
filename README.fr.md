@@ -62,6 +62,7 @@ Un classeur de photos privé, avec IA, qui fonctionne entièrement sur votre ord
 - 🗂️ [Où sont vos données](#where-your-data-lives)
 - 👩‍💻 [Code et tests](#code-and-tests)
 - 📜 [Crédits et licences](#credits-and-licences)
+- 👤 [Auteur](#author)
 
 ---
 
@@ -673,3 +674,13 @@ L’organisation du code, l’ajout d’une langue et le lancement des tests : v
 - **Modèle de recherche :** [SigLIP 2](https://huggingface.co/google/siglip2-base-patch16-224) de Google (Apache 2.0), dans la version ONNX de l’[ONNX Community](https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX), téléchargé seulement si vous l’activez.
 - **Noms de lieux :** [GeoNames](https://www.geonames.org) (CC BY 4.0).
 - **Cartes :** © contributeurs d’[OpenStreetMap](https://www.openstreetmap.org/copyright), dessinées avec [Leaflet](https://leafletjs.com).
+
+---
+
+<a id="author"></a>
+## 👤 Auteur
+
+Whoto est créé par **Alading Kun**.
+
+- 🌐 [aladingkun.com](https://aladingkun.com)
+- 💻 [github.com/AladingKun](https://github.com/AladingKun)

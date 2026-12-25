@@ -62,6 +62,7 @@
 - 🗂️ [데이터가 저장되는 곳](#where-your-data-lives)
 - 👩‍💻 [코드와 테스트](#code-and-tests)
 - 📜 [크레디트와 라이선스](#credits-and-licences)
+- 👤 [만든 사람](#author)
 
 ---
 
@@ -670,3 +671,13 @@ Whoto가 인터넷에서 가져오는 것은 얼굴 모델과 도시 목록(각�
 - **검색 모델:** Google의 [SigLIP 2](https://huggingface.co/google/siglip2-base-patch16-224)(Apache 2.0). [ONNX Community](https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX)의 ONNX 버전을 켤 때만 내려받습니다.
 - **지명:** [GeoNames](https://www.geonames.org)(CC BY 4.0).
 - **지도:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) 기여자, [Leaflet](https://leafletjs.com)으로 그림.
+
+---
+
+<a id="author"></a>
+## 👤 만든 사람
+
+Whoto는 **Alading Kun**이 만들었습니다.
+
+- 🌐 [aladingkun.com](https://aladingkun.com)
+- 💻 [github.com/AladingKun](https://github.com/AladingKun)

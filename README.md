@@ -63,6 +63,7 @@ A private, AI-powered photo organiser that runs entirely on your computer. No cl
 - 🗂️ [Where your data lives](#where-your-data-lives)
 - 👩‍💻 [Code and tests, for developers](#code-and-tests)
 - 📜 [Credits and licences](#credits-and-licences)
+- 👤 [Author](#author)
 
 ---
 
@@ -863,6 +864,7 @@ whoto/
     ├── missing.py  Missing photos, folders that moved
     ├── todo.py     To do, Strangers, Unsorted, Duplicate photos
     ├── settings.py Settings, Folders and scanning, Backups, Export
+    ├── about.py    About Whoto
     ├── icons.py    the icons
     ├── langs.py    the languages; each one's text is a file in lang/ (zh.json, zh-TW.json, es.json …)
     └── static/     whoto.css, whoto.js and i18n.js (the pages' look and code)
@@ -921,3 +923,13 @@ also check the JavaScript on every page.
   [ONNX Community](https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX), downloaded if you turn on searching by what's in the photo.
 - **Place names:** [GeoNames](https://www.geonames.org) (CC BY 4.0).
 - **Maps:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, drawn with [Leaflet](https://leafletjs.com).
+
+---
+
+<a id="author"></a>
+## 👤 Author
+
+Whoto is made by **Alading Kun**.
+
+- 🌐 [aladingkun.com](https://aladingkun.com)
+- 💻 [github.com/AladingKun](https://github.com/AladingKun)

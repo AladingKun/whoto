@@ -62,6 +62,7 @@
 - 🗂️ [データの保存場所](#where-your-data-lives)
 - 👩‍💻 [コードとテスト](#code-and-tests)
 - 📜 [クレジットとライセンス](#credits-and-licences)
+- 👤 [作者](#author)
 
 ---
 
@@ -670,3 +671,13 @@ Whoto がインターネットから取ってくるのは、顔モデルと町�
 - **検索モデル：** Google の [SigLIP 2](https://huggingface.co/google/siglip2-base-patch16-224)（Apache 2.0）。[ONNX Community](https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX) の ONNX 版を、オンにしたときだけダウンロードします。
 - **地名：** [GeoNames](https://www.geonames.org)（CC BY 4.0）。
 - **地図：** © [OpenStreetMap](https://www.openstreetmap.org/copyright) の貢献者、[Leaflet](https://leafletjs.com) で描画。
+
+---
+
+<a id="author"></a>
+## 👤 作者
+
+Whoto は **Alading Kun** が作っています。
+
+- 🌐 [aladingkun.com](https://aladingkun.com)
+- 💻 [github.com/AladingKun](https://github.com/AladingKun)

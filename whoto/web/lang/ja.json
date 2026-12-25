@@ -1287,6 +1287,18 @@
   "after {n} years": "{n} 年ぶり",
   "And {n} more.": "ほか {n} 人。",
   "People who weren’t in any earlier photo.": "それより前の写真には写っていなかった人です。",
-  "People you hadn’t photographed for {n} years or more: then and now.": "{n} 年以上写真に写っていなかった人の、当時と今。"
+  "People you hadn’t photographed for {n} years or more: then and now.": "{n} 年以上写真に写っていなかった人の、当時と今。",
+  "About": "このアプリについて",
+  "About Whoto": "Whoto について",
+  "Find the people in your memories. A private photo organiser that runs entirely on your computer.": "思い出の中の人を見つけよう。すべてお使いのコンピューターの中だけで動く、プライベートな写真整理アプリです。",
+  "Created by": "作者",
+  "Built with": "使用しているもの",
+  "Face models": "顔モデル",
+  "Accurate face finder": "高精度の顔検出",
+  "Search model": "検索モデル",
+  "Place names": "地名",
+  "Maps": "地図",
+  "Map viewer": "地図の表示",
+  "non-commercial use only": "非商用のみ"
  }
 }

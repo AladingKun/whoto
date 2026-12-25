@@ -62,6 +62,7 @@
 - 🗂️ [你的数据存放在哪里](#where-your-data-lives)
 - 👩‍💻 [代码和测试](#code-and-tests)
 - 📜 [致谢和许可](#credits-and-licences)
+- 👤 [作者](#author)
 
 ---
 
@@ -670,3 +671,13 @@ Whoto 只从网上获取人脸模型和城镇列表（各一次），以及地�
 - **搜索模型：** Google 的 [SigLIP 2](https://huggingface.co/google/siglip2-base-patch16-224)（Apache 2.0），使用 [ONNX Community](https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX) 的 ONNX 版本，仅在开启时下载。
 - **地名：** [GeoNames](https://www.geonames.org)（CC BY 4.0）。
 - **地图：** © [OpenStreetMap](https://www.openstreetmap.org/copyright) 贡献者，用 [Leaflet](https://leafletjs.com) 绘制。
+
+---
+
+<a id="author"></a>
+## 👤 作者
+
+Whoto 由 **Alading Kun** 制作。
+
+- 🌐 [aladingkun.com](https://aladingkun.com)
+- 💻 [github.com/AladingKun](https://github.com/AladingKun)

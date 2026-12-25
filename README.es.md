@@ -62,6 +62,7 @@ Un organizador de fotos privado con IA que funciona por completo en tu ordenador
 - 🗂️ [Dónde se guardan tus datos](#where-your-data-lives)
 - 👩‍💻 [Código y pruebas](#code-and-tests)
 - 📜 [Créditos y licencias](#credits-and-licences)
+- 👤 [Autor](#author)
 
 ---
 
@@ -673,3 +674,13 @@ Cómo está organizado el código, cómo añadir un idioma y cómo ejecutar las 
 - **Modelo de búsqueda:** [SigLIP 2](https://huggingface.co/google/siglip2-base-patch16-224) de Google (Apache 2.0), en la versión ONNX de la [ONNX Community](https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX), que se descarga solo si lo activas.
 - **Nombres de lugares:** [GeoNames](https://www.geonames.org) (CC BY 4.0).
 - **Mapas:** © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), dibujados con [Leaflet](https://leafletjs.com).
+
+---
+
+<a id="author"></a>
+## 👤 Autor
+
+Whoto es obra de **Alading Kun**.
+
+- 🌐 [aladingkun.com](https://aladingkun.com)
+- 💻 [github.com/AladingKun](https://github.com/AladingKun)

@@ -129,7 +129,7 @@ def build(app, db_path, models_dir):
                 + ('<script>MAPOFF=1</script>' if memo("mapoff", lambda: map_offline(d)) else "")
                 + '</head><body>'
                 f'<aside class="side"><a class="logo" href="/"><span class="lg"></span>Whoto</a><nav>{navh}</nav>'
-                f'<div class="sfoot">{nphotos:,} photos<br>{nfaces:,} faces<br><span>Everything stays on this computer</span></div></aside>'
+                f'<div class="sfoot">{nphotos:,} photos<br>{nfaces:,} faces<br><span>Everything stays on this computer</span><a href="/about">About Whoto</a></div></aside>'
                 f'<div class="app"><header>'
                 f'<input id="find" type="search" placeholder="Find a person, date or place…" title="A name, a year (2015), a month (March 2015, 2015-03, 2015年3月), a day, or a place" autocomplete="off" spellcheck="false"><kbd class="fk">/</kbd>'
                 f'<div class="sp"></div>{undo_btn}'

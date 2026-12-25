@@ -1287,6 +1287,18 @@
   "after {n} years": "{n}년 만에",
   "And {n} more.": "외 {n}명.",
   "People who weren’t in any earlier photo.": "이전 사진에는 없던 사람입니다.",
-  "People you hadn’t photographed for {n} years or more: then and now.": "{n}년 이상 사진에 없던 사람: 그때와 지금."
+  "People you hadn’t photographed for {n} years or more: then and now.": "{n}년 이상 사진에 없던 사람: 그때와 지금.",
+  "About": "정보",
+  "About Whoto": "Whoto 정보",
+  "Find the people in your memories. A private photo organiser that runs entirely on your computer.": "추억 속 사람들을 찾아보세요. 모든 것이 내 컴퓨터에서만 실행되는 비공개 사진 정리 도구입니다.",
+  "Created by": "만든 사람",
+  "Built with": "사용한 기술",
+  "Face models": "얼굴 모델",
+  "Accurate face finder": "정밀 얼굴 찾기",
+  "Search model": "검색 모델",
+  "Place names": "지명",
+  "Maps": "지도",
+  "Map viewer": "지도 표시",
+  "non-commercial use only": "비상업적 용도만"
  }
 }
