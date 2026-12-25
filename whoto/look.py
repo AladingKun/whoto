@@ -178,6 +178,7 @@ def look_db(db_path):
         f.unlink()
         con = sqlite3.connect(str(f), timeout=60, check_same_thread=False)
     con.execute("CREATE TABLE IF NOT EXISTS look(photo_id INTEGER PRIMARY KEY, file TEXT NOT NULL, v BLOB)")  # v NULL: can't be read
+    con.execute("CREATE INDEX IF NOT EXISTS look_file ON look(file)")  # which photos are done, without reading all the numbers
     con.execute("CREATE TABLE IF NOT EXISTS model(name TEXT)")
     if [r[0] for r in con.execute("SELECT name FROM model")] != [MODEL]:  # numbers of another model can't be compared
         con.execute("DELETE FROM look")
@@ -275,21 +276,30 @@ def forget_looks(db_path, ids=None):
             raise
 
 
-_VECTORS = {}
+_VECTORS, _VECTORS_LOCK = {}, threading.Lock()
 
 
 def look_vectors(db, db_path):
-    """(photo ids, their numbers) of every photo looked at, kept in memory until something changes."""
-    with closing(look_db(db_path)) as con:
-        key = (str(db_path), *con.execute("SELECT COUNT(*), TOTAL(photo_id) FROM look").fetchone(),
-               (db.execute("SELECT v FROM meta WHERE k='photos_version'").fetchone() or [0])[0],
+    """(photo ids, their numbers) of every photo looked at, kept in memory. When only the library changes (photos go to Trash,
+    or get another date), they aren't read again. The same pair comes back as long as nothing changed."""
+    with _VECTORS_LOCK:
+        f = Path(db_path).with_name(Path(db_path).stem + ".look.db")
+        with closing(look_db(db_path)) as con:
+            st = f.stat()
+            key = (str(f), st.st_mtime_ns, st.st_size)
+            if _VECTORS.get("file") != key:
+                rows = con.execute("SELECT photo_id, file, v FROM look WHERE v IS NOT NULL ORDER BY photo_id").fetchall()
+                V = np.frombuffer(b"".join(r[2] for r in rows), np.float16).reshape(len(rows), -1) if rows else np.zeros((0, 1), np.float16)
+                _VECTORS.clear()
+                _VECTORS.update(file=key, ids=np.array([r[0] for r in rows], np.int64), of=[r[1] for r in rows], V=V)
+        now = (key, (db.execute("SELECT v FROM meta WHERE k='photos_version'").fetchone() or [0])[0],
                *db.execute("SELECT COUNT(*), IFNULL(MAX(id), 0) FROM photos").fetchone())
-        if _VECTORS.get("key") != key:
-            gone = _missing(db)
-            files = {i: f for i, f in _files(db).items() if i not in gone}
-            rows = [r for r in con.execute("SELECT photo_id, file, v FROM look WHERE v IS NOT NULL ORDER BY photo_id") if files.get(r[0]) == r[1]]
-            V = np.frombuffer(b"".join(r[2] for r in rows), np.float16).reshape(len(rows), -1) if rows else np.zeros((0, 1), np.float16)
-            _VECTORS.update(key=key, v=(np.array([r[0] for r in rows], np.int64), V))
+        if _VECTORS.get("now") != now:
+            gone, files = _missing(db), _files(db)
+            ok = np.array([files.get(i) == f and i not in gone for i, f in zip(_VECTORS["ids"].tolist(), _VECTORS["of"])], bool)
+            if "v" not in _VECTORS or not np.array_equal(ok, _VECTORS["ok"]):
+                _VECTORS.update(ok=ok, v=(_VECTORS["ids"], _VECTORS["V"]) if ok.all() else (_VECTORS["ids"][ok], _VECTORS["V"][ok]))
+            _VECTORS["now"] = now
         return _VECTORS["v"]
 
 

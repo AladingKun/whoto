@@ -6,6 +6,7 @@ import os
 import re
 import sqlite3
 import time
+import traceback
 from contextlib import closing
 from pathlib import Path
 from types import SimpleNamespace
@@ -17,7 +18,7 @@ from ..backups import backup_conf, BACKUP_EVERY, backup_if_old
 from ..common import APP_DIR, SIDE_TURN
 from ..db import connect_db, face_data, face_state, get_settings, open_db
 from ..family import all_relations, REL_GEN, rel_problems, rel_role, relations_of, ROLE_LABEL, role_name, ROLE_ORDER
-from ..grouping import maybe_faces, person_fit, side_faces, UNSURE_MARGIN
+from ..grouping import maybe_faces, person_fits, side_faces, UNSURE_MARGIN
 from ..paths import can_pick_folder, scan_roots, shown_path
 from ..places import OWN_TODO, ensure_map_files, map_offline, read_locations, read_own_dates
 from ..scan import scan_folders, scan_notes
@@ -77,18 +78,28 @@ def build(app, db_path, models_dir):
     # Results that take a while to work out are kept until the library changes. data_version
     # changes whenever any other connection commits (this app's own actions, a scan, a re-group).
     watch, wlock, memos = connect_db(db_path), threading.Lock(), {}
+    making = {}
 
     def memo(key, make):
-        with wlock:
-            ver = watch.execute("PRAGMA data_version").fetchone()[0]
-        hit = memos.get(key)
+        def version():
+            with wlock:
+                return watch.execute("PRAGMA data_version").fetchone()[0]
+        ver, hit = version(), memos.get(key)
         if hit and hit[0] == ver:
             return hit[1]
-        val = make()
-        if len(memos) > 300:
-            memos.clear()
-        memos[key] = (ver, val)
-        return val
+        with wlock:
+            if len(making) > 300 and not any(x.locked() for x in making.values()):
+                making.clear()
+            mine = making.setdefault(key, threading.RLock())
+        with mine:  # two pages that need the same thing: the second one waits for the first
+            ver, hit = version(), memos.get(key)
+            if hit and hit[0] == ver:
+                return hit[1]
+            val = make()
+            if len(memos) > 300:
+                memos.clear()
+            memos[key] = (ver, val)
+            return val
 
     def state(d):
         """face_state of every face (person, confirmed, not_person, auto), aligned with face_data."""
@@ -221,8 +232,9 @@ def build(app, db_path, models_dir):
         fd = face_data(d)
         person, conf = state(d)[:2]
         m = np.nonzero(person >= 0)[0]
-        pp = np.unique(np.stack([person[m], fd["photo"][m]], 1), axis=0)[:, 0] if len(m) else np.zeros(0, np.int64)
-        nphotos = dict(zip(*[a.tolist() for a in np.unique(pp, return_counts=True)]))
+        pd = np.unique((person[m] << 32) | fd["photo"][m])  # each person with each of their photos, once (as one number: much quicker to sort)
+        pd = np.stack([pd >> 32, pd & 0xFFFFFFFF], 1)
+        nphotos = dict(zip(*[a.tolist() for a in np.unique(pd[:, 0], return_counts=True)]))
         # on how many different days (photos without a date don't count)
         day, tk = {}, {}
         for pid, t in d.execute("SELECT id, substr(taken, 1, 10) FROM photos WHERE taken IS NOT NULL"):
@@ -230,14 +242,13 @@ def build(app, db_path, models_dir):
             tk[pid] = t
         last = {}  # the day each person was last in a photo
         if len(m):
-            pd = np.unique(np.stack([person[m], fd["photo"][m]], 1), axis=0)
             for pr, ph in pd.tolist():
                 t = tk.get(ph)
                 if t and t[:4].isdigit() and t > last.get(pr, ""):
                     last[pr] = t
             dd = np.array([day.get(int(p), -1) for p in pd[:, 1].tolist()], np.int64)
-            pd = np.unique(np.stack([pd[:, 0], dd], 1)[dd >= 0], axis=0)
-            ndays = dict(zip(*[a.tolist() for a in np.unique(pd[:, 0], return_counts=True)]))
+            on = np.unique((pd[dd >= 0, 0] << 32) | dd[dd >= 0]) >> 32
+            ndays = dict(zip(*[a.tolist() for a in np.unique(on, return_counts=True)]))
         else:
             ndays = {}
         quality = fd["score"][m] * np.minimum(fd["px"][m], 160)
@@ -488,7 +499,7 @@ def build(app, db_path, models_dir):
             person_, conf, _, auto = state(d)
             mi = np.nonzero(person_ == pid)[0]
             if p["locked"] and len(mi):
-                fit = memo(("fit", pid), lambda: person_fit(fd["E"][mi], person_[mi], conf[mi], auto[mi], thr)[1])
+                fit = person_fits(fd, mi, person_, conf, auto, thr)
             else:
                 fit = np.ones(len(mi), np.float32)
             most = request.args.get("sort") == "most"
@@ -726,7 +737,8 @@ def build(app, db_path, models_dir):
 
     # ---- actions
     def body():
-        return request.get_json(force=True, silent=True) or {}
+        b = request.get_json(force=True, silent=True)
+        return b if isinstance(b, dict) else {}
 
     # ---- undo: each action saves what it is about to change (the people it touches, their
     # faces and answers, and any other faces it touches); Undo puts that back.
@@ -777,7 +789,7 @@ def build(app, db_path, models_dir):
         (so Undo keeps working); what was found is noted for People and To do."""
         time.sleep(60)
         while True:
-            con = None
+            con, mine = None, False  # mine: this scan is what's running
             try:
                 con = open_db(db_path)
                 m = dict(con.execute("SELECT k, v FROM meta WHERE k IN ('autoscan', 'autoscan_last')").fetchall())
@@ -789,7 +801,8 @@ def build(app, db_path, models_dir):
                         if not busy:
                             JOB.update(state="running", text="Looking for new photos (every day) …", done=0, total=0, stop=False,
                                        folders=[shown_path(r) for r in roots])
-                    if not busy:
+                    mine = not busy
+                    if mine:
                         def prog(text, done_, total):
                             JOB.update(text=text, done=done_, total=total)
                         info = {}
@@ -805,11 +818,12 @@ def build(app, db_path, models_dir):
                         JOB.update(state="done", text=(f"Looked for new photos: {scanned:,} new or changed, {nf:,} new faces"
                                                        + ". Update groups (on To do) sorts the new faces." if scanned
                                                        else f"Looked for new photos: nothing new in {found:,} photos.") + scan_notes(info))
+                        mine = False
                         if scanned:
                             places_start()
             except Exception as e:
                 print(f"Couldn't look for new photos: {e}", flush=True)
-                if JOB["state"] == "running" and JOB["text"].startswith("Looking for new photos"):
+                if mine:  # else Whoto would say it's busy until it's started again
                     JOB.update(state="error", text=f"Looking for new photos stopped: {type(e).__name__}: {e}")
             finally:
                 if con:
@@ -848,7 +862,9 @@ def build(app, db_path, models_dir):
     places_dir = APP_DIR / "places"
 
     def places_key(con):
-        return list(con.execute("SELECT COUNT(*), IFNULL(MAX(id), 0) FROM photos").fetchone())
+        """Changes when there may be locations to read: new photos, or ones whose file changed."""
+        return [*con.execute("SELECT COUNT(*), IFNULL(MAX(id), 0) FROM photos").fetchone(),
+                (con.execute("SELECT v FROM meta WHERE k='photos_version'").fetchone() or [0])[0]]
 
     def run_places(key):
         con = connect_db(db_path)
@@ -900,6 +916,29 @@ def build(app, db_path, models_dir):
         except Exception as e:
             print(f"Couldn't read where photos were taken: {e}", flush=True)
     threading.Thread(target=places_at_start, daemon=True).start()
+
+    @app.errorhandler(Exception)
+    def went_wrong(e):
+        """An error in Whoto itself: a button says so (without an answer it would just do nothing), and the log has the rest."""
+        from werkzeug.exceptions import HTTPException
+        if isinstance(e, HTTPException):
+            return e
+        print(f"{request.method} {request.path}\n" + "".join(traceback.format_exception(e)), flush=True)
+        text = f"Something went wrong: {type(e).__name__}."
+        return (jsonify(error=text), 500) if request.path.startswith("/api/") else (text, 500)
+
+    def warm():
+        """Right after the start, in the background: what To do and People need, so they open at once."""
+        try:
+            with closing(connect_db(db_path)) as d:
+                if d.execute("SELECT 1 FROM faces LIMIT 1").fetchone():
+                    memo("people", lambda: people_summary(d))
+                    photo_order(d)
+                    S.todo_check(d)
+                    unnamed(d)
+                    S.ask_about(d)
+        except Exception as e:  # the pages work it out themselves then
+            print(f"Couldn't prepare the pages: {type(e).__name__}: {e}", flush=True)
 
     S = SimpleNamespace(**locals())
     return S

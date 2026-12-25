@@ -47,6 +47,8 @@ def start_app(db_path, models_dir=None):
         print(f"A new library: {db_path}. Add your photo folders on the Folders page.")
     app = create_app(db_path, models_dir)
     app.start_auto_scan()
+    import threading
+    threading.Thread(target=app.whoto.warm, daemon=True).start()
     return app
 
 

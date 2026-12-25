@@ -25,6 +25,12 @@ def _safe(name):
     return s + "_" if s.split(".")[0].lower() in _WIN_RESERVED else s
 
 
+def _is_copy(dst, src):
+    """Is dst this photo, from an earlier export? (Copies keep the date of the file; some drives round it to 2 seconds.)"""
+    a, b = dst.stat(), src.stat()
+    return a.st_size == b.st_size and abs(a.st_mtime - b.st_mtime) <= 2.1
+
+
 def inside_roots(db, path):
     """The scanned folder `path` is in (or holds), or None. Exporting there would scan the copies again."""
     path = os.path.abspath(path)
@@ -81,7 +87,7 @@ def export_people(db, out, mode="copy", pids=None, progress=None, stop=None):
             missing += 1
             continue
         dst = d / src.name
-        if dst.exists() and dst.stat().st_size != src.stat().st_size:  # another photo with the same file name
+        if dst.exists() and not _is_copy(dst, src):  # another photo with the same file name
             dst = d / f"{src.stem} ({phid}){src.suffix}"
         if dst.exists():
             there += 1
@@ -126,7 +132,7 @@ def export_photos(db, out, ids, mode="copy", progress=None, stop=None):
             missing += 1
             continue
         dst = out / src.name
-        if dst.exists() and dst.stat().st_size != src.stat().st_size:  # another photo with the same file name
+        if dst.exists() and not _is_copy(dst, src):  # another photo with the same file name
             dst = out / f"{src.stem} ({int(phid)}){src.suffix}"
         first = first or dst
         if dst.exists():

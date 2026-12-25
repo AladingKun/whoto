@@ -7,7 +7,7 @@ import numpy as np
 from .. import nvidia
 from ..common import SIDE_TURN
 from ..db import face_data, get_settings
-from ..grouping import person_fit
+from ..grouping import person_fits
 from ..paths import scan_roots
 from .icons import ic
 
@@ -147,7 +147,7 @@ def register(app, S):
             mi = np.nonzero(np.isin(person, named))[0]
             if not len(mi):
                 return []
-            fit = person_fit(fd["E"][mi], person[mi], conf[mi], auto[mi], thr)[1]
+            fit = person_fits(fd, mi, person, conf, auto, thr)
             un = conf[mi] == 0
             q, f = mi[un], fit[un]
             o = np.argsort(f, kind="stable")

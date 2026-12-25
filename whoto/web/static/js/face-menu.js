@@ -33,8 +33,8 @@ function dropEls(els){els=els.filter(e=>e&&e.isConnected);for(const e of els)e.c
   if(els.length&&g&&!g.querySelector('.face'))refresh();else if(INF)INF.check()},200)}
 async function selAct(url,body){const j=await apiq(url,body);if(!j)return;if(j.go){location.href=j.go;return}
  dropEls([...document.querySelectorAll('.face.sel')]);sel.clear();upd();setUndo(j.label);utoast(j.label||'Done')}
-async function apiq(url,body){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
- const j=await r.json();if(j.error){toast(j.error);return null}PEOPLE=null;return j}
+async function apiq(url,body){let j;try{j=await(await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})})).json()}catch(e){j={error:'Whoto isn’t running'}}
+ if(j.error){toast(j.error);return null}PEOPLE=null;return j}
 async function faceAct(a,fid,pid){let r=null;
  if(a==='open'){location.href='/p/'+pid;return}
  if(a==='name'){const p=await pickPerson('Who is this?',{exclude:pid});if(!p)return;r=await apiq('/api/faces/assign',{ids:[fid],name:p.name})}

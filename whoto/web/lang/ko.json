@@ -1813,6 +1813,7 @@
   "Look at all photos again?": "모든 사진을 다시 살펴볼까요?",
   "Whoto starts from the beginning. You can keep using it, but until it’s done, searching by what’s in a photo only finds the photos it has looked at.": "Whoto가 처음부터 다시 시작합니다. 계속 사용할 수 있지만, 끝날 때까지는 사진에 담긴 것으로 찾으면 이미 살펴본 사진만 나옵니다.",
   "Only needed if the search finds strange things. Your photos, names and faces stay as they are.": "검색 결과가 이상할 때만 필요합니다. 사진, 이름, 얼굴은 그대로입니다.",
-  "Whoto is already looking at your photos.": "Whoto가 이미 사진을 살펴보고 있습니다."
+  "Whoto is already looking at your photos.": "Whoto가 이미 사진을 살펴보고 있습니다.",
+  "Something went wrong: {x}.": "문제가 발생했습니다: {x}"
  }
 }

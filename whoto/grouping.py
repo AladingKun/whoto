@@ -1,5 +1,6 @@
 """Grouping faces into people: closest look-alikes, Chinese whispers, and Update groups."""
 
+import hashlib
 import json
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -298,15 +299,23 @@ def _topk(Q, D, k, log=None, msg="Matching faces"):
         return res
     top_i = np.empty((len(Q), k), np.int64)
     top_s = np.empty((len(Q), k), np.float32)
-    rows = max(64, min(2048, 20_000_000 // max(len(D), 1)))  # ~80 MB of scores at a time (2048 rows: ~1.7 GB in all)
-    for s in range(0, len(Q), rows):
-        if log:
-            log.tick(f"{msg}: {s / len(Q):.0%}")
+    rows = max(64, min(2048, 6_000_000 // max(len(D), 1)))  # ~25 MB of scores at a time, four at once
+
+    def work(s):
         S = Q[s:s + rows] @ D.T
-        part = np.argpartition(-S, k - 1, axis=1)[:, :k] if k < S.shape[1] else np.tile(np.arange(k), (len(S), 1))
-        ps = np.take_along_axis(S, part, 1)
+        np.negative(S, out=S)  # (in place: the partition wants the smallest first)
+        part = np.argpartition(S, k - 1, axis=1)[:, :k].copy() if k < S.shape[1] else np.tile(np.arange(k), (len(S), 1))
+        ps = -np.take_along_axis(S, part, 1)
         o = np.argsort(-ps, axis=1, kind="stable")
         top_i[s:s + rows], top_s[s:s + rows] = np.take_along_axis(part, o, 1), np.take_along_axis(ps, o, 1)
+    starts = list(range(0, len(Q), rows))
+    if len(starts) == 1:
+        work(0)
+        return top_i, top_s
+    with ThreadPoolExecutor(4) as pool:  # numpy releases the GIL
+        for i, _ in enumerate(pool.map(work, starts)):
+            if log:
+                log.tick(f"{msg}: {(i + 1) / len(starts):.0%}")
     return top_i, top_s
 
 
@@ -481,6 +490,29 @@ def person_fit(E, person, conf, auto, thr, log=None):
     fit = np.where(cs[:, 1] > -2, cs.mean(1), np.where(cs[:, 0] > -2, cs[:, 0] - 0.05, -1)).astype(np.float32)
     fit[size <= 2] = 1.0
     return core, fit
+
+
+_FITS = {}  # person: (what it was worked out from, how well each face fits)
+
+
+def person_fits(fd, mi, person, conf, auto, thr):
+    """person_fit's second result for the faces mi (indexes into face_data, whole people), without working it out again for people
+    whose faces and answers are as they were: after one answer only one person is new."""
+    out = np.empty(len(mi), np.float32)
+    if not len(mi):
+        return out
+    o = np.argsort(person[mi], kind="stable")
+    for part in np.split(o, np.flatnonzero(np.diff(person[mi][o])) + 1):
+        mem = mi[part]
+        p = int(person[mem[0]])
+        key = hashlib.blake2b(repr(thr).encode(), digest_size=16)
+        for a in (fd["ids"][mem], conf[mem] > 0, auto[mem] == 0, fd["E"][mem, :2]):  # (:2: numbers of deleted faces are used again)
+            key.update(a.tobytes())
+        key, hit = key.digest(), _FITS.get(p)
+        if not hit or hit[0] != key:
+            hit = _FITS[p] = (key, person_fit(fd["E"][mem], person[mem], conf[mem], auto[mem], thr)[1])
+        out[part] = hit[1]
+    return out
 
 
 def merge_strays(db, srcs, dst):

@@ -1815,6 +1815,7 @@
   "Look at all photos again?": "重新查看所有照片？",
   "Whoto starts from the beginning. You can keep using it, but until it’s done, searching by what’s in a photo only finds the photos it has looked at.": "Whoto 會從頭開始。你可以繼續使用，但在完成之前，依照片內容搜尋只能找到已經看過的照片。",
   "Only needed if the search finds strange things. Your photos, names and faces stay as they are.": "只有搜尋結果很奇怪時才需要。你的照片、名字和人臉都不會改變。",
-  "Whoto is already looking at your photos.": "Whoto 已經在查看你的照片。"
+  "Whoto is already looking at your photos.": "Whoto 已經在查看你的照片。",
+  "Something went wrong: {x}.": "出錯了：{x}。"
  }
 }

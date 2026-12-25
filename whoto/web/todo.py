@@ -7,7 +7,7 @@ import re
 import numpy as np
 
 from ..db import face_data, get_settings
-from ..grouping import person_fit, side_faces
+from ..grouping import person_fits, side_faces
 from ..places import nice_date
 from ..strangers import ENOUGH_NAMES
 from .icons import ic
@@ -76,14 +76,9 @@ def register(app, S):
                 + (faces_grid(rows) if rows else '<p class="muted">Nothing here.</p>') + pager(pg, total, per, q(), "faces"))
         return page("Unsorted faces", body, "unsorted")
 
-    @app.route("/api/todo/counts")
-    def todo_counts():
-        d = db()
-
-        nq, who = len(S.questions(d)[1]), S.ask_about(d)
-        covers = S.pick_covers(d, who[:5])
-
-        def check():  # unsure faces in each named person (as marked on Review faces)
+    def todo_check(d):
+        """[[person, name, unsure faces]]: as marked on Review faces, the most first."""
+        def make():
             fd = face_data(d)
             person, conf, _, auto = state(d)
             thr = get_settings(d)["threshold"]
@@ -91,12 +86,22 @@ def register(app, S):
             mi = np.nonzero(np.isin(person, named))[0]
             if not len(mi):
                 return []
-            fit = person_fit(fd["E"][mi], person[mi], conf[mi], auto[mi], thr)[1]
+            fit = person_fits(fd, mi, person, conf, auto, thr)
             bad = mi[(fit < thr) & (conf[mi] == 0)]
             pids, cnt = np.unique(person[bad], return_counts=True)
             names = {r[0]: r[1] for r in _in(d, "SELECT id, COALESCE(name, 'Unnamed group') FROM persons WHERE id IN (?)", pids.tolist())}
             return sorted(([int(p), names.get(int(p), "?"), int(c)] for p, c in zip(pids, cnt)), key=lambda x: -x[2])
-        ck = memo("todo_check", check)
+        return memo("todo_check", make)
+    S.todo_check = todo_check
+
+    @app.route("/api/todo/counts")
+    def todo_counts():
+        d = db()
+
+        nq, who = len(S.questions(d)[1]), S.ask_about(d)
+        covers = S.pick_covers(d, who[:5])
+
+        ck = todo_check(d)
         cc = S.pick_covers(d, [p for p, _, _ in ck[:5]])
         return jsonify(questions=nq, check=sum(c for _, _, c in ck), people=ck[:12], ask=len(who), lib=S.lib_tag(d),
                        faces={"q": [covers[i] for i in who[:5] if covers.get(i)], "check": [cc[p] for p, _, _ in ck[:5] if cc.get(p)]})

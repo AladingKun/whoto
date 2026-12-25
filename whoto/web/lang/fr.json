@@ -1813,6 +1813,7 @@
   "Look at all photos again?": "Regarder à nouveau toutes les photos ?",
   "Whoto starts from the beginning. You can keep using it, but until it’s done, searching by what’s in a photo only finds the photos it has looked at.": "Whoto recommence depuis le début. Vous pouvez continuer à l’utiliser, mais jusqu’à la fin, la recherche par contenu ne trouve que les photos déjà regardées.",
   "Only needed if the search finds strange things. Your photos, names and faces stay as they are.": "Utile seulement si la recherche trouve des choses étranges. Vos photos, noms et visages restent tels quels.",
-  "Whoto is already looking at your photos.": "Whoto regarde déjà vos photos."
+  "Whoto is already looking at your photos.": "Whoto regarde déjà vos photos.",
+  "Something went wrong: {x}.": "Un problème est survenu : {x}."
  }
 }

@@ -10,6 +10,7 @@ from pathlib import Path
 
 from .db import bump_faces_version
 from .paths import paths_here
+from .upgrade import check, LibraryTooNew
 
 
 BACKUPS_KEEP = 2  # automatic backups kept (ones made by hand are never deleted automatically)
@@ -166,6 +167,11 @@ def put_back_pending(db_path):
     src = backup_dir(db_path) / Path(name).name
     if not src.exists():
         print(f"Couldn't put back the backup {name}: it's gone. Your library wasn't changed.", flush=True)
+        return
+    try:
+        check(src)
+    except LibraryTooNew:
+        print(f"Couldn't put back the backup {name}: it was made by a newer version of Whoto. Your library wasn't changed.", flush=True)
         return
     print(f"Putting back the backup {src.name} ...", flush=True)
     put_back(db_path, src)

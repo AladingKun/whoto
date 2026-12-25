@@ -160,10 +160,10 @@ def register(app, S):
             d.commit()
 
         def make():  # photos and faces per folder, and per folder just below it
-            out = {}
+            out, inside = {}, [(r, os.path.join(r, "")) for r in roots]
             for path, nf in d.execute("SELECT path, nfaces FROM photos WHERE missing_since IS NULL"):
-                for r in roots:
-                    if path.startswith(os.path.join(r, "")):
+                for r, start in inside:
+                    if path.startswith(start):
                         rest = path[len(r) + 1:]
                         sub = rest.split("/", 1)[0] if "/" in rest else ""
                         o = out.setdefault(r, {"n": 0, "f": 0, "subs": {}})
@@ -180,7 +180,8 @@ def register(app, S):
         for r, info in sorted(roots.items()):
             st = stats.get(r, {"n": 0, "f": 0, "subs": {}})
             here = os.path.isdir(r)
-            in_all = sum(p.startswith(os.path.join(r, "")) for p in everything)
+            inside = os.path.join(r, "")
+            in_all = sum(p.startswith(inside) for p in everything)
             subs = sorted(st["subs"].items(), key=lambda kv: (kv[0] == "", kv[0].lower()))
             sub_rows = "".join(
                 f'<div class="frow"><span class="fname">{ic("folder", 16)}{escape(s) if s else "<i>Photos directly in this folder</i>"}</span>'

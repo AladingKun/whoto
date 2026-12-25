@@ -116,7 +116,7 @@ def register(app, S):
                 (taken, own, lat, lon, place), (t, prec, _, cap) = info[e], edits.get(e, none)
                 if cap and not mine[3]:
                     kw.setdefault("caption", cap)
-                if mine[0] is None and "date" not in kw and taken and (t or own == 1) and info[k][1] != 1:
+                if mine[0] is None and "date" not in kw and taken and (t or own == 1) and info[k][1] == 0:
                     kw.update(date=taken, prec=prec or "")
                 if not mine[2] and info[k][2] is None and lat is not None:
                     kw.setdefault("place", (lat, lon, place))

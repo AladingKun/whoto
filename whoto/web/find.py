@@ -128,7 +128,7 @@ def register(app, S):
             return (f'<div class="lookbox" data-look="running"><div class="lookt">{escape(LOOK["text"])}</div>'
                     f'<div class="lookbar"><i style="width:{pct:.1f}%"></i></div>'
                     '<button onclick="lookStop(this)">Stop</button> <span class="muted">You can keep using Whoto.</span></div>')
-        todo = len(look_todo(d, db_path)[0])
+        todo = memo(("look_todo", LOOK["done"], LOOK["state"]), lambda: len(look_todo(d, db_path)[0]))
         err = f'<p class="lookerr">{escape(LOOK["text"])}</p>' if LOOK["state"] == "error" else ""
         if look_on(d) and not todo:
             return f'{err}<div class="lookbox"><b>Ready.</b> <span class="muted">New photos are added after each scan.</span> <button class="sm" onclick="lookAgain()">Look at all photos again…</button></div>'

@@ -293,7 +293,14 @@ def register(app, S):
             return _cached(_tag("tf", phid, int(r["mtime"])), lambda: t[0])
         def make():
             if not f.exists():
-                f.write_bytes(_jpeg(r["path"], gallery.USUAL))
+                data = _jpeg(r["path"], gallery.USUAL)
+                tmp = f.with_name(f"{f.name}.{threading.get_ident()}.part")  # whole or not at all: two pages may ask at once
+                try:
+                    tmp.write_bytes(data)
+                    tmp.replace(f)
+                except OSError:  # a full disk, or it's being read just now: shown anyway
+                    tmp.unlink(missing_ok=True)
+                return data
             return f.read_bytes()
 
         def small():  # for the contact sheet: hundreds on one screen
