@@ -922,6 +922,7 @@ also check the JavaScript on every page.
 computer, installs it there and tries it (`.github/workflows/installer.yml`):
 
 - **To try a build:** on GitHub, **Actions › Installer › Run workflow**. The file is under **Artifacts** when it's done. A push that changes `installer/` does the same.
+- **On your own computer:** double-click `installer\build.bat` (it needs Inno Setup: `winget install JRSoftware.InnoSetup`). It makes `dist\WhotoSetup.exe`.
 - **To publish one:** set `VERSION` in `whoto/common.py`, commit, then `git tag v1.0.0` and `git push origin main v1.0.0`. The installer is added to a new release.
 
 What's different in the installed app (`whoto/desktop.py`):
