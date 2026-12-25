@@ -40,7 +40,7 @@ Um organizador de fotos privado com IA que roda inteiramente no seu computador. 
 | 🛟 | **Os nomes não se perdem** | Disco desconectado, pasta movida ou renomeada: os nomes ficam e voltam com as fotos |
 | 💾 | **Backups e Desfazer** | Um backup por dia e antes de passos grandes. **Desfazer** para quase tudo |
 | 📤 | **Exportar** | Uma pasta de fotos por pessoa, ou só uma lista |
-| 🔒 | **Privado** | Tudo roda no seu computador. As fotos nunca são enviadas, movidas nem apagadas, e um arquivo só muda se você pedir |
+| 🔒 | **Privado** | Tudo roda no seu computador. As fotos nunca são enviadas nem movidas, só excluídas quando você mesmo esvazia a lixeira, e um arquivo só muda se você pedir |
 | 🌍 | **Nove idiomas** | English, 简体中文, 繁體中文, Español, Français, Deutsch, Português, 日本語, 한국어. Claro e escuro |
 
 | 🎞️ Ao longo dos anos | 💬 Pesquisa | 🌳 Família |
@@ -52,7 +52,7 @@ Um organizador de fotos privado com IA que roda inteiramente no seu computador. 
 ## 🔒 Privado desde o projeto
 
 - **Tudo roda no seu computador.** Suas fotos, rostos e nomes nunca são enviados.
-- **Suas fotos nunca são movidas nem apagadas.** O Whoto só as lê, a menos que você escolha gravar uma data, um lugar ou uma legenda nos arquivos.
+- **Suas fotos nunca são movidas, e nunca apagadas sem você.** O Whoto só as lê, a menos que você esvazie a lixeira dele ou escolha gravar uma data, um lugar ou uma legenda nos arquivos.
 - **O que usa a internet:** baixar os modelos de IA e uma lista de cidades, uma vez cada, e as imagens do mapa em Lugares. O servidor do mapa vê a parte do mapa que você olha, não suas fotos. **Configurações → Mapa: Só offline** desliga isso.
 
 ## 📖 Conteúdo
@@ -374,7 +374,7 @@ Clique numa seção para abri-la.
   (para coisas que não são rostos; não volta numa nova análise).
 - **Selecionar rostos numa foto:** clique nos quadros (ficam azuis), depois **Excluir os N rostos selecionados**, ou clique com o botão direito para
   **Manter os selecionados, excluir os outros N** (útil para sua família no meio de uma multidão).
-- **Excluir todos os rostos** (a tecla **Delete** no visualizador): para fotos de gente que você não conhece. **Desfazer** traz de volta.
+- **Excluir todos os rostos** (no visualizador): para fotos de gente que você não conhece. A foto fica. **Desfazer** traz de volta.
 - **Encontrar mais rostos:** olha uma foto de novo com mais atenção (rostos pequenos, distantes e muito próximos). Os nomes são mantidos.
 - **Adicionar um rosto** (**A** no visualizador): arraste um quadro em volta de um rosto que o Whoto não viu e digite quem é.
 - **Fotos sem pessoas:** em Fotos, **Pessoas › Sem rostos**, para procurar as que escaparam.
@@ -397,6 +397,10 @@ Clique numa seção para abri-la.
   - **Onde:** busque uma cidade, digite coordenadas, clique no mapa ou use o lugar de uma foto do mesmo dia.
   - **Legenda:** a pesquisa encontra.
   - O Whoto usa a mudança em todo lugar e a mantém ao escanear de novo. **Desfazer** e **Voltar ao original** a retiram.
+- 🗑️ **Excluir fotos com segurança:** selecione fotos (ou abra uma) e pressione **Delete**, ou clique com o botão direito › **Mover para a lixeira**. Elas ficam ocultas no Whoto; **os arquivos continuam no disco**. **Desfazer** ou **Restaurar** as traz de volta com os nomes, e as varreduras as deixam lá.
+  - A **Lixeira** (no menu, abaixo de Fotos, quando há algo nela) mostra todas. **Excluir do disco…** diz o que vai acontecer e então move os arquivos para a **Lixeira do Windows**. Nada é excluído sozinho.
+  - **Pendrives e unidades de rede não têm Lixeira do Windows.** O Whoto avisa, e só exclui essas fotos para sempre se você marcar a caixa.
+  - Depois disso o Whoto esqueceu a foto, com nomes e rostos. Se você a recuperar da Lixeira do Windows, a próxima varredura a lê como nova.
 - 💾 **Gravar nos arquivos das fotos**, para Google Fotos, Lightroom, o celular e outros programas verem também: marque a caixa ao editar, ou use **A fazer › Mudanças que só o Whoto conhece**.
   - Quem faz isso é o [ExifTool](https://exiftool.org), baixado uma vez. Só estes dados mudam. O Whoto compara a imagem antes e depois e guarda o necessário para deixar o arquivo exatamente como era: **Voltar ao original** e gravar mais uma vez.
   - JPEG, PNG, TIFF, HEIC e WebP. Arquivos BMP não podem guardar estes dados.

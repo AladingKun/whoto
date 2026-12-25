@@ -31,6 +31,7 @@ ICONS = {
     "network": '<circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M10.8 7.2 6.2 15.8M13.2 7.2l4.6 8.6M7.5 18h9"/>',
     "sort": '<path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/>',
     "chevron": '<path d="m9 6 6 6-6 6"/>',
+    "trash": '<path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6M10 11v6M14 11v6"/>',
     "grid": '<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>',
     "rows": '<rect x="3" y="4" width="11" height="7" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/><rect x="3" y="14" width="5" height="7" rx="1.5"/><rect x="11" y="14" width="10" height="7" rx="1.5"/>',
     "bricks": '<rect x="3" y="3" width="7.5" height="11" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="6" rx="1.5"/><rect x="3" y="17" width="7.5" height="4" rx="1.5"/><rect x="13.5" y="12" width="7.5" height="9" rx="1.5"/>',

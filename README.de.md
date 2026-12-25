@@ -40,7 +40,7 @@ Ein privater Foto-Organizer mit KI, der komplett auf deinem Computer läuft. Kei
 | 🛟 | **Namen gehen nicht verloren** | Laufwerk nicht verbunden, Ordner verschoben oder umbenannt: Namen bleiben und kommen mit den Fotos zurück |
 | 💾 | **Sicherungen und Rückgängig** | Jeden Tag und vor großen Schritten eine Sicherung. **Rückgängig** für fast alles |
 | 📤 | **Exportieren** | Ein Fotoordner pro Person, oder nur eine Liste |
-| 🔒 | **Privat** | Alles läuft auf deinem Computer. Fotos werden nie hochgeladen, verschoben oder gelöscht, und eine Datei ändert sich nur, wenn du es willst |
+| 🔒 | **Privat** | Alles läuft auf deinem Computer. Fotos werden nie hochgeladen oder verschoben, nur gelöscht, wenn du selbst den Papierkorb leerst, und eine Datei ändert sich nur, wenn du es willst |
 | 🌍 | **Neun Sprachen** | English, 简体中文, 繁體中文, Español, Français, Deutsch, Português, 日本語, 한국어. Hell und dunkel |
 
 | 🎞️ Über die Jahre | 💬 Suche | 🌳 Familie |
@@ -52,7 +52,7 @@ Ein privater Foto-Organizer mit KI, der komplett auf deinem Computer läuft. Kei
 ## 🔒 Privat von Grund auf
 
 - **Alles läuft auf deinem Computer.** Fotos, Gesichter und Namen werden nie hochgeladen.
-- **Deine Fotos werden nie verschoben oder gelöscht.** Whoto liest sie nur, außer du schreibst Datum, Ort oder Beschreibung in die Dateien.
+- **Deine Fotos werden nie verschoben und nie ohne dich gelöscht.** Whoto liest sie nur, außer du leerst den Papierkorb oder schreibst Datum, Ort oder Beschreibung in die Dateien.
 - **Was das Internet nutzt:** das Herunterladen der KI-Modelle und einer Ortsliste, je einmal, und die Kartenbilder unter Orte. Der Kartenserver sieht, welchen Teil der Karte du ansiehst, nicht deine Fotos. **Einstellungen → Karte: Nur offline** schaltet das ab.
 
 ## 📖 Inhalt
@@ -374,7 +374,7 @@ Klicke auf einen Abschnitt, um ihn zu öffnen.
   (für Dinge, die keine Gesichter sind; es kommt beim Neuscan nicht zurück).
 - **Gesichter auf einem Foto auswählen:** klicke Gesichtsrahmen an (sie werden blau), dann **Die N ausgewählten Gesichter löschen**, oder Rechtsklick für
   **Auswahl behalten, die anderen N löschen** (praktisch für deine Familie in einer Menschenmenge).
-- **Alle Gesichter löschen** (die Taste **Entf** in der Bildansicht): für Fotos von Leuten, die du nicht kennst. **Rückgängig** holt sie zurück.
+- **Alle Gesichter löschen** (in der Bildansicht): für Fotos von Leuten, die du nicht kennst. Das Foto bleibt. **Rückgängig** holt sie zurück.
 - **Mehr Gesichter finden:** sieht ein Foto noch einmal genauer an (kleine, weit entfernte und sehr nahe Gesichter). Namen bleiben erhalten.
 - **Ein Gesicht hinzufügen** (**A** in der Bildansicht): ziehe einen Rahmen um ein Gesicht, das Whoto übersehen hat, und gib ein, wer es ist.
 - **Fotos ohne Personen:** bei Fotos **Personen › Ohne Gesichter**, um nach übersehenen zu suchen.
@@ -397,6 +397,10 @@ Klicke auf einen Abschnitt, um ihn zu öffnen.
   - **Wo:** Ort suchen, Koordinaten eingeben, auf die Karte klicken oder den Ort eines Fotos vom selben Tag übernehmen.
   - **Beschreibung:** Die Suche findet sie.
   - Whoto verwendet die Änderung überall und behält sie beim erneuten Scannen. **Rückgängig** und **Zurück zum Original** nehmen sie zurück.
+- 🗑️ **Fotos sicher löschen:** Wähle Fotos aus (oder öffne eines) und drücke **Entf**, oder Rechtsklick › **In den Papierkorb**. Sie sind in Whoto ausgeblendet, **die Dateien bleiben auf dem Laufwerk**. **Rückgängig** oder **Wiederherstellen** holt sie mit Namen zurück, und Scans lassen sie dort.
+  - Der **Papierkorb** (im Menü unter Fotos, wenn etwas darin ist) zeigt alle. **Vom Laufwerk löschen…** sagt, was passiert, und legt die Dateien dann in den **Windows-Papierkorb**. Von selbst wird nie etwas gelöscht.
+  - **USB-Sticks und Netzlaufwerke haben keinen Windows-Papierkorb.** Whoto sagt es dir und löscht diese Fotos nur endgültig, wenn du das Häkchen setzt.
+  - Danach hat Whoto das Foto mit Namen und Gesichtern vergessen. Holst du es aus dem Windows-Papierkorb zurück, liest der nächste Scan es als neues Foto.
 - 💾 **In die Fotodateien schreiben**, damit Google Fotos, Lightroom, dein Handy und andere Programme es auch sehen: Häkchen im Bearbeiten-Fenster, oder **Zu tun › Änderungen, die nur Whoto kennt**.
   - Das macht [ExifTool](https://exiftool.org), einmal heruntergeladen. Nur diese Angaben ändern sich. Whoto vergleicht die Bilddaten vorher und nachher und bewahrt auf, was die Datei wieder genau zu dem macht, was sie war: **Zurück zum Original**, dann noch einmal schreiben.
   - JPEG, PNG, TIFF, HEIC und WebP. BMP-Dateien können diese Angaben nicht speichern.

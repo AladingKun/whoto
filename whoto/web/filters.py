@@ -262,6 +262,7 @@ def register(app, S):
                 + (line("/photos?date=no", "Only the file’s date", f'{c("date", "no"):,}') if c("date", "no") else "")
                 + (f'<p class="muted">Whoto is still checking the dates of {f.wait:,} photos.</p>' if f.wait else "")
                 + (line("/unreadable", "Files that can’t be opened", f"{all_ - every:,}") if all_ > every else "")
+                + (line("/trash", "In Trash", f"{len(S.in_trash(f.d)):,}") if S.in_trash(f.d) else "")
                 + line("/copies", "Duplicates", "<span>Included</span>") + "</div></details>")
         views = "".join(f'<a href="{escape(f.url(view=k))}" class="{"on" if k == f.view else ""}">{ic(i, 16)}<span>{t}</span></a>' for k, i, t in VIEWS)
         return (f'<div class="phead"><h1>Photos</h1><span class="pcount"><b>{n:,}</b>' + (f' <span>of {every:,}</span>' if f else "")

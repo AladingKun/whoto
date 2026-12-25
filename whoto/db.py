@@ -115,6 +115,10 @@ def open_db(path):
         # 1: the date in `taken` was in the photo; 0: it had none, and it's the file's; NULL: not looked at yet
         db.execute("ALTER TABLE photos ADD COLUMN own_date INTEGER")
         db.commit()
+    if "trashed" not in {r["name"] for r in db.execute("PRAGMA table_info(photos)")}:
+        # when it was put into Whoto's Trash (web/trash.py). missing_since is set too, so it's hidden everywhere; its file is still there
+        db.execute("ALTER TABLE photos ADD COLUMN trashed TEXT")
+        db.commit()
     db.execute("CREATE INDEX IF NOT EXISTS photos_missing ON photos(id) WHERE missing_since IS NOT NULL")
     if "cover" not in {r["name"] for r in db.execute("PRAGMA table_info(persons)")}:
         db.execute("ALTER TABLE persons ADD COLUMN cover INTEGER")  # face picked as the group's picture

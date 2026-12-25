@@ -40,7 +40,7 @@ Un organizador de fotos privado con IA que funciona por completo en tu ordenador
 | 🛟 | **Los nombres no se pierden** | Un disco sin conectar, una carpeta movida o renombrada: los nombres se quedan y vuelven con las fotos |
 | 💾 | **Copias de seguridad y Deshacer** | Una copia al día y antes de los pasos grandes. **Deshacer** para casi todo |
 | 📤 | **Exportar** | Una carpeta de fotos por persona, o solo una lista |
-| 🔒 | **Privado** | Todo funciona en tu ordenador. Tus fotos nunca se suben, se mueven ni se borran, y un archivo solo cambia si tú lo pides |
+| 🔒 | **Privado** | Todo funciona en tu ordenador. Tus fotos nunca se suben ni se mueven, solo se eliminan cuando tú vacías la papelera, y un archivo solo cambia si tú lo pides |
 | 🌍 | **Nueve idiomas** | English, 简体中文, 繁體中文, Español, Français, Deutsch, Português, 日本語, 한국어. Claro y oscuro |
 
 | 🎞️ A lo largo de los años | 💬 Búsqueda | 🌳 Familia |
@@ -52,7 +52,7 @@ Un organizador de fotos privado con IA que funciona por completo en tu ordenador
 ## 🔒 Privado por diseño
 
 - **Todo funciona en tu ordenador.** Tus fotos, caras y nombres nunca se suben.
-- **Tus fotos nunca se mueven ni se borran.** Whoto solo las lee, salvo que elijas escribir una fecha, un lugar o una descripción en los archivos.
+- **Tus fotos nunca se mueven, y nunca se borran sin ti.** Whoto solo las lee, salvo que vacíes su papelera o elijas escribir una fecha, un lugar o una descripción en los archivos.
 - **Lo que sí usa internet:** descargar los modelos de IA y una lista de ciudades, una vez cada uno, y las imágenes del mapa en Lugares. El servidor del mapa ve qué parte del mapa miras, no tus fotos. **Ajustes → Mapa: Solo sin conexión** lo desactiva.
 
 ## 📖 Contenido
@@ -374,7 +374,7 @@ Haz clic en una sección para abrirla.
   (para cosas que no son caras; no vuelve al reescanear).
 - **Seleccionar caras en una foto:** haz clic en los recuadros (se vuelven azules), luego **Eliminar las N caras seleccionadas**, o clic derecho para
   **Conservar las seleccionadas, eliminar las otras N** (útil para tu familia entre una multitud).
-- **Eliminar todas las caras** (la tecla **Supr** en el visor): para fotos de gente que no conoces. **Deshacer** las recupera.
+- **Eliminar todas las caras** (en el visor): para fotos de gente que no conoces. La foto se queda. **Deshacer** las recupera.
 - **Buscar más caras:** vuelve a mirar una foto con más detalle (caras pequeñas, lejanas y de cerca). Los nombres se conservan.
 - **Añadir una cara** (**A** en el visor): arrastra un recuadro alrededor de una cara que Whoto no vio y escribe quién es.
 - **Fotos sin personas:** en Fotos, **Personas › Sin caras**, para buscar las que se escaparon.
@@ -397,6 +397,10 @@ Haz clic en una sección para abrirla.
   - **Dónde:** busca una ciudad, escribe coordenadas, haz clic en el mapa o toma el lugar de una foto del mismo día.
   - **Descripción:** la búsqueda la encuentra.
   - Whoto usa el cambio en todas partes y lo conserva al volver a escanear. **Deshacer** y **Volver al original** lo quitan.
+- 🗑️ **Eliminar fotos con seguridad:** selecciona fotos (o abre una) y pulsa **Supr**, o clic derecho › **Mover a la papelera**. Quedan ocultas en Whoto; **los archivos siguen en el disco**. **Deshacer** o **Restaurar** las recupera con sus nombres, y los escaneos las dejan ahí.
+  - La **Papelera** (en el menú, bajo Fotos, cuando hay algo dentro) las muestra todas. **Eliminar del disco…** dice qué va a pasar y mueve los archivos a la **Papelera de reciclaje** de Windows. Nada se elimina solo.
+  - **Las memorias USB y las unidades de red no tienen Papelera de reciclaje.** Whoto te avisa, y solo elimina esas fotos para siempre si marcas la casilla.
+  - Después Whoto ha olvidado la foto, sus nombres y caras. Si la recuperas de la Papelera de reciclaje, el próximo escaneo la lee como nueva.
 - 💾 **Escribir en los archivos**, para que Google Fotos, Lightroom, tu móvil y otros programas también lo vean: marca la casilla al editar, o usa **Pendientes › Cambios que solo conoce Whoto**.
   - Lo hace [ExifTool](https://exiftool.org), que se descarga una vez. Solo cambian estos datos. Whoto compara la imagen antes y después y guarda lo necesario para dejar el archivo exactamente como era: **Volver al original** y escribir otra vez.
   - JPEG, PNG, TIFF, HEIC y WebP. Los archivos BMP no pueden guardar estos datos.

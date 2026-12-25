@@ -88,19 +88,20 @@ def _moved_photos(db, known, files, roots, gone):
 def _sort_out(db, files, roots, unread, info=None):
     """Before new photos are read: which photos came back, moved, or aren't there any more. A photo that isn't there is
     only marked (missing_since) and hidden: its faces, names and confirmations stay until the user removes it for good
-    (web/missing.py). Returns the photos in the library, by path. info: a dict to fill with the counts."""
+    (web/missing.py). Photos in Whoto's Trash stay there. Returns the photos in the library, by path. info: a dict to fill with the counts."""
     known = {r["path"]: (r["mtime"], r["size"], r["id"], r["missing_since"])
              for r in db.execute("SELECT id, path, mtime, size, missing_since FROM photos")}
     seen = {p for p, _, _ in files}
     gone = _gone_photos(known, files, roots, unread)
     moved = _moved_photos(db, known, files, roots, gone)
-    back = [k[2] for p, k in known.items() if k[3] and p in seen]
+    trash = {r[0] for r in db.execute("SELECT id FROM photos WHERE trashed IS NOT NULL")}
+    back = [k[2] for p, k in known.items() if k[3] and p in seen and k[2] not in trash]
     was_missing = {k[2] for k in known.values() if k[3]}
     lost = [g for g in gone if g not in moved and g not in was_missing]
     if back or moved or lost:
         try:  # all of it or nothing
             db.executemany("UPDATE photos SET missing_since=NULL WHERE id=?", [(i,) for i in back])
-            db.executemany("UPDATE photos SET path=?, mtime=?, missing_since=NULL WHERE id=?", [(p, m, i) for i, (p, m) in moved.items()])
+            db.executemany("UPDATE photos SET path=?, mtime=?, missing_since=CASE WHEN trashed IS NULL THEN NULL ELSE missing_since END WHERE id=?", [(p, m, i) for i, (p, m) in moved.items()])
             now = time.strftime("%Y-%m-%d %H:%M")
             db.executemany("UPDATE photos SET missing_since=? WHERE id=?", [(now, i) for i in lost])
             bump_photos_version(db)
@@ -133,8 +134,9 @@ def scan_folders(db, roots, models_dir, workers=None, det_size=640, provider="au
     files = skip_left_out(db, list_images(roots, workers, unread))
     info = {} if info is None else info
     known = _sort_out(db, files, roots, unread, info)
-    todo = [(p, m, s) for p, m, s in files
-            if full or (k := known.get(p)) is None or abs(k[0] - m) > 1e-3 or k[1] != s]
+    trash = {r[0] for r in db.execute("SELECT path FROM photos WHERE trashed IS NOT NULL")}  # not read again, even if changed
+    todo = [(p, m, s) for p, m, s in files if p not in trash and (
+            full or (k := known.get(p)) is None or abs(k[0] - m) > 1e-3 or k[1] != s)]
     finder = finder or get_finder(db)
     what = "Full rescan" if full else "Scanning photos"
     nfaces = kept = 0  # kept: changed photos that can't be read now, left as they were

@@ -7,7 +7,7 @@ from ..backups import backup_if_old
 from ..common import SIDE_TURN
 from .. import metadata
 from ..db import (
-    _face_key, bump_faces_version, face_data, face_data_dropped, FACES_COLS, FACES_COLS_ALL, open_db, person_by_name,
+    _face_key, bump_faces_version, bump_photos_version, face_data, face_data_dropped, FACES_COLS, FACES_COLS_ALL, open_db, person_by_name,
 )
 from ..family import REL_GEN
 from ..grouping import merge_strays, recluster
@@ -47,6 +47,8 @@ def register(app, S):
             COPIES["key"] = None  # look for copies again
         for f in s.get("deleted", []):  # deleted faces come back, with their thumbnails
             row = f["row"]
+            if not d.execute("SELECT 1 FROM photos WHERE id=?", (row[1],)).fetchone():
+                continue  # their photo was deleted for good since
             if row[8] is not None and not d.execute("SELECT 1 FROM persons WHERE id=?", (row[8],)).fetchone():
                 row[8] = None
             fcols = FACES_COLS_ALL if len(row) == len(FACES_COLS_ALL.split(",")) else FACES_COLS
@@ -61,6 +63,10 @@ def register(app, S):
         d.executemany("UPDATE faces SET person_id=?, pinned=?, not_person=?, auto=? WHERE id=?",
                       [(p, pin, notp, au, fid) for fid, p, pin, notp, au in s["faces"]])
         d.executemany("UPDATE faces SET ignored=? WHERE id=?", [(v, fid) for fid, v in s.get("ignored", [])])
+        for pid, when in s.get("trash", []):  # into or out of Whoto's Trash
+            d.execute("UPDATE photos SET trashed=?, missing_since=? WHERE id=?", (when, when, pid))
+        if s.get("trash"):
+            bump_photos_version(d)
         metadata.undo(d, s.get("meta", []))  # dates, places and captions
         d.executemany("UPDATE faces SET not_person=NULL WHERE not_person=?", [(p,) for p in created])
         d.executemany("DELETE FROM persons WHERE id=?", [(p,) for p in created])

@@ -40,7 +40,7 @@ Un classeur de photos privé, avec IA, qui fonctionne entièrement sur votre ord
 | 🛟 | **Les noms ne se perdent pas** | Disque non connecté, dossier déplacé ou renommé : les noms restent et reviennent avec les photos |
 | 💾 | **Sauvegardes et Annuler** | Une sauvegarde par jour et avant les grandes étapes. **Annuler** pour presque tout |
 | 📤 | **Exporter** | Un dossier de photos par personne, ou juste une liste |
-| 🔒 | **Privé** | Tout fonctionne sur votre ordinateur. Vos photos ne sont jamais envoyées, déplacées ni supprimées, et un fichier ne change que si vous le demandez |
+| 🔒 | **Privé** | Tout fonctionne sur votre ordinateur. Vos photos ne sont jamais envoyées ni déplacées, supprimées seulement si vous videz vous-même la corbeille, et un fichier ne change que si vous le demandez |
 | 🌍 | **Neuf langues** | English, 简体中文, 繁體中文, Español, Français, Deutsch, Português, 日本語, 한국어. Clair et sombre |
 
 | 🎞️ Au fil des années | 💬 Recherche | 🌳 Famille |
@@ -52,7 +52,7 @@ Un classeur de photos privé, avec IA, qui fonctionne entièrement sur votre ord
 ## 🔒 Privé par conception
 
 - **Tout fonctionne sur votre ordinateur.** Vos photos, visages et noms ne sont jamais envoyés.
-- **Vos photos ne sont jamais déplacées ni supprimées.** Whoto ne fait que les lire, sauf si vous choisissez d’écrire une date, un lieu ou une légende dans les fichiers.
+- **Vos photos ne sont jamais déplacées, et jamais supprimées sans vous.** Whoto ne fait que les lire, sauf si vous videz sa corbeille ou choisissez d’écrire une date, un lieu ou une légende dans les fichiers.
 - **Ce qui utilise internet :** le téléchargement des modèles d’IA et d’une liste de villes, une fois chacun, et les images de la carte sur Lieux. Le serveur de cartes voit la partie de la carte que vous regardez, pas vos photos. **Réglages → Carte : Hors ligne seulement** désactive cela.
 
 ## 📖 Sommaire
@@ -374,7 +374,7 @@ Cliquez sur une section pour l’ouvrir.
   (pour ce qui n’est pas un visage ; il ne revient pas lors d’une nouvelle analyse).
 - **Sélectionner des visages sur une photo :** cliquez sur les cadres (ils deviennent bleus), puis **Supprimer les N visages sélectionnés**, ou clic droit pour
   **Garder la sélection, supprimer les N autres** (pratique pour votre famille dans une foule).
-- **Supprimer tous les visages** (la touche **Suppr** dans la visionneuse) : pour les photos de gens que vous ne connaissez pas. **Annuler** les fait revenir.
+- **Supprimer tous les visages** (dans la visionneuse) : pour les photos de gens que vous ne connaissez pas. La photo reste. **Annuler** les fait revenir.
 - **Trouver plus de visages :** réexamine une photo de plus près (visages petits, lointains et en gros plan). Les noms sont conservés.
 - **Ajouter un visage** (**A** dans la visionneuse) : tracez un cadre autour d’un visage que Whoto n’a pas vu, puis tapez de qui il s’agit.
 - **Photos sans personne :** dans Photos, **Personnes › Sans visage**, pour repérer les visages manqués.
@@ -397,6 +397,10 @@ Cliquez sur une section pour l’ouvrir.
   - **Où :** cherchez une ville, tapez des coordonnées, cliquez sur la carte, ou prenez le lieu d’une photo du même jour.
   - **Légende :** la recherche la trouve.
   - Whoto utilise le changement partout et le garde lors d’une nouvelle analyse. **Annuler** et **Revenir à l’original** le retirent.
+- 🗑️ **Supprimer des photos sans risque :** sélectionnez des photos (ou ouvrez-en une) et appuyez sur **Suppr**, ou clic droit › **Mettre à la corbeille**. Elles sont masquées dans Whoto ; **les fichiers restent sur le disque**. **Annuler** ou **Restaurer** les ramène avec leurs noms, et les analyses les laissent là.
+  - La **Corbeille** (dans le menu, sous Photos, quand elle n’est pas vide) les montre toutes. **Supprimer du disque…** dit ce qui va se passer, puis place les fichiers dans la **Corbeille de Windows**. Rien n’est jamais supprimé tout seul.
+  - **Les clés USB et les lecteurs réseau n’ont pas de Corbeille Windows.** Whoto le signale et ne supprime ces photos définitivement que si vous cochez la case.
+  - Ensuite, Whoto a oublié la photo, ses noms et ses visages. Si vous la récupérez dans la Corbeille de Windows, la prochaine analyse la lit comme nouvelle.
 - 💾 **Écrire dans les fichiers photo**, pour que Google Photos, Lightroom, votre téléphone et d’autres programmes le voient aussi : cochez la case en modifiant, ou passez par **À faire › Changements connus de Whoto seulement**.
   - C’est [ExifTool](https://exiftool.org) qui s’en charge, téléchargé une fois. Seuls ces détails changent. Whoto compare l’image avant et après et garde de quoi rendre le fichier exactement comme il était : **Revenir à l’original**, puis écrire encore une fois.
   - JPEG, PNG, TIFF, HEIC et WebP. Les fichiers BMP ne peuvent pas contenir ces détails.

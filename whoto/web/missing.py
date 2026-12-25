@@ -19,13 +19,13 @@ def register(app, S):
     @app.route("/missing")
     def missing_page():
         d = db()
-        rows = d.execute("SELECT id, path, taken, missing_since, nfaces FROM photos WHERE missing_since IS NOT NULL "
+        rows = d.execute("SELECT id, path, taken, missing_since, nfaces FROM photos WHERE missing_since IS NOT NULL AND trashed IS NULL "
                          "ORDER BY taken IS NULL, taken DESC, id DESC").fetchall()
         crumb = '<a class="crumb" href="/folders">← Folders</a><h1>Missing photos</h1>'
         if not rows:
             return page("Missing photos", crumb + '<p class="muted">No photos are missing.</p>', "folders")
         named = d.execute("SELECT COUNT(*) FROM faces f JOIN photos h ON h.id=f.photo_id JOIN persons p ON p.id=f.person_id "
-                          "WHERE h.missing_since IS NOT NULL AND p.name IS NOT NULL").fetchone()[0]
+                          "WHERE h.missing_since IS NOT NULL AND h.trashed IS NULL AND p.name IS NOT NULL").fetchone()[0]
         folders = {}
         for r in rows:
             k = os.path.dirname(r["path"])
@@ -58,7 +58,7 @@ def register(app, S):
         if JOB["state"] == "running":
             return jsonify(error="Wait for the scan to finish first.")
         folder = b.get("folder")
-        ids = [r[0] for r in d.execute("SELECT id, path FROM photos WHERE missing_since IS NOT NULL")
+        ids = [r[0] for r in d.execute("SELECT id, path FROM photos WHERE missing_since IS NOT NULL AND trashed IS NULL")
                if folder is None or os.path.dirname(r[1]) == folder]
         if not ids or len(ids) != int(b.get("expect", -1)):
             return jsonify(error="The library changed since the page loaded. Reload the page.")
@@ -67,7 +67,7 @@ def register(app, S):
         except Exception as e:
             return jsonify(error=f"Couldn't save a backup first, so nothing was changed: {e}")
         bump_faces_version(d, photos=True)
-        d.executemany("DELETE FROM photos WHERE id=? AND missing_since IS NOT NULL", [(i,) for i in ids])
+        d.executemany("DELETE FROM photos WHERE id=? AND missing_since IS NOT NULL AND trashed IS NULL", [(i,) for i in ids])
         d.commit()
         return jsonify(ok=True, label=f"Removed {len(ids):,} missing photos")
 
@@ -100,7 +100,7 @@ def register(app, S):
 
     def missing_note(d):
         """On To do and Folders: photos that went missing, and that nothing is lost."""
-        n = d.execute("SELECT COUNT(*) FROM photos WHERE missing_since IS NOT NULL").fetchone()[0]
+        n = d.execute("SELECT COUNT(*) FROM photos WHERE missing_since IS NOT NULL AND trashed IS NULL").fetchone()[0]
         if not n:
             return ""
         what = "1 photo is" if n == 1 else f"{n:,} photos are"

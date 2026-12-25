@@ -11,7 +11,7 @@ function keyed(root){for(const[q,a]of[['.face[data-id]','id'],['.pcw[data-pid]',
  root.querySelectorAll(q).forEach(e=>{if(!e.id)e.id='k-'+a+e.dataset[a]})}
 // pages that build themselves with a script (maps, the family tree, Check guesses) load again instead
 const BUILT=/placesPoll|copiesPoll|peopleMap|familyTree|ftWho|checkInit|bulkInit/;
-const AGAIN=/^(scanPoll|placesMap|svInit|devCheck|calKeys|todoKeys|relInit|todoCounts|photoNav)\b/;  // scripts in the page that run again after an update
+const AGAIN=/^(scanPoll|placesMap|svInit|trPoll|devCheck|calKeys|todoKeys|relInit|todoCounts|photoNav)\b/;  // scripts in the page that run again after an update
 let REFRESH=0;
 // show the page as it is now, without loading it again: only what changed is touched, and you stay where you are.
 // msg: shown for a moment. o.top: go to the top. o.to: a function that scrolls to where you want to be. o.url: get this
@@ -31,7 +31,7 @@ async function refresh(msg,o={}){const my=++REFRESH,main=document.querySelector(
    beforeNodeMorphed:n=>!(n.nodeType===1&&n.matches('.leaflet-container,#devst,#scanjob')),
    beforeAttributeUpdated:(a,n)=>!(a==='open'&&n.tagName==='DETAILS'),
    afterNodeAdded:n=>{if(n.nodeType===1&&n.id.startsWith('k-'))came.push(n)}}});
-  for(const q of['#undo','.sfoot']){const a=document.querySelector(q),b=doc.querySelector(q);if(a&&b)a.replaceWith(document.importNode(b,true))}
+  for(const q of['#undo','.sfoot','.side nav']){const a=document.querySelector(q),b=doc.querySelector(q);if(a&&b)a.replaceWith(document.importNode(b,true))}
   document.title=(window.I18N&&I18N.tr(doc.title))||doc.title;
   sel.clear();LASTF=LASTG=null;KEYS={};PEOPLE=null;upd();if(document.getElementById('gselc'))gupd();
   for(const s of doc.querySelectorAll('main script')){const t=s.textContent.trim();if(AGAIN.test(t))new Function(t)()}

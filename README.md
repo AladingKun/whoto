@@ -40,7 +40,7 @@ A private, AI-powered photo organiser that runs entirely on your computer. No cl
 | 🛟 | **Names are never lost** | A drive that's away, a moved or renamed folder: names stay, and come back with the photos |
 | 💾 | **Backups and Undo** | A backup every day and before big steps. **Undo** for almost everything |
 | 📤 | **Export** | A folder of photos for each person, or just a list |
-| 🔒 | **Private** | Everything runs on your computer. Your photos are never uploaded, moved or deleted, and a file only changes when you ask for it |
+| 🔒 | **Private** | Everything runs on your computer. Your photos are never uploaded or moved, only deleted when you empty the Trash yourself, and a file only changes when you ask for it |
 | 🌍 | **Nine languages** | English, 简体中文, 繁體中文, Español, Français, Deutsch, Português, 日本語, 한국어. Light and dark |
 
 | 🎞️ Through the years | 💬 Search | 🌳 Family |
@@ -52,7 +52,7 @@ A private, AI-powered photo organiser that runs entirely on your computer. No cl
 ## 🔒 Private by design
 
 - **Everything runs on your computer.** Your photos, faces and names are never uploaded.
-- **Your photos are never moved or deleted.** Whoto only reads them, unless you choose to write a date, place or caption into the files.
+- **Your photos are never moved, and never deleted without you.** Whoto only reads them, unless you empty its Trash or choose to write a date, place or caption into the files.
 - **What does use the internet:** downloading the AI models and a list of towns, once each, and the map pictures on Places. The map server sees which part of the map you look at,
   not your photos. **Settings → Map: Offline only** turns that off.
 
@@ -378,7 +378,7 @@ Click a section to open it.
   (for things that aren't faces; it doesn't come back on a rescan).
 - **Select faces in a photo:** click face boxes (they turn blue), then **Delete the N selected faces**, or right-click for
   **Keep selected, delete the other N** (handy for your family in a crowd).
-- **Delete all faces** (the **Delete** key in the viewer): for photos of people you don't know. **Undo** brings them back.
+- **Delete all faces** (in the viewer): for photos of people you don't know. The photo stays. **Undo** brings them back.
 - **Find more faces:** looks at one photo again more closely (small, far-away and close-up faces). Names are kept.
 - **Add a face** (**A** in the viewer): drag a box around a face Whoto missed, then type who it is.
 - **Photos without people:** on Photos, **People › No faces**, to check for missed ones.
@@ -401,6 +401,10 @@ Click a section to open it.
   - **Where:** search for a town, type coordinates, click the map, or take the place of a photo from the same day.
   - **Caption:** search finds it.
   - Whoto uses the change everywhere and keeps it when photos are scanned again. **Undo** and **Back to the original** take it back.
+- 🗑️ **Delete photos, safely:** select photos (or open one) and press **Delete**, or right-click › **Move to Trash**. They're hidden from Whoto; **the files stay on your disk**. **Undo** or **Restore** brings them back with their names, and scans leave them there.
+  - **Trash** (under Photos in the menu, when there's something in it) shows them all. **Delete from disk…** says what will happen, then moves the files to the Windows **Recycle Bin**. Nothing is ever deleted by itself.
+  - **USB sticks and network drives have no Recycle Bin.** Whoto says so, and only deletes those for good if you tick the box.
+  - After that Whoto has forgotten the photo, its names and faces too. If you take it back out of the Recycle Bin, the next scan reads it as a new photo.
 - 💾 **Write into the photo files**, so Google Photos, Lightroom, your phone and other programs see it too: tick the box in the edit window, or use **To do › Changes only Whoto knows**.
   - It's done with [ExifTool](https://exiftool.org), downloaded once. Only these details change. Whoto compares the picture data before and after and keeps what it needs to make the file exactly what it was: **Back to the original**, then write once more.
   - JPEG, PNG, TIFF, HEIC and WebP. BMP files can't hold these details.
@@ -909,6 +913,7 @@ whoto/
 ├── backups.py      backups of the library
 ├── export.py       a folder per person
 ├── places.py       where photos were taken
+├── recycle.py      putting files into the Recycle Bin
 ├── metadata.py     dates, places and captions you change, and writing them into the files
 ├── exiftool.py     getting and running ExifTool
 ├── stats.py        library statistics
@@ -933,6 +938,7 @@ whoto/
     ├── life.py     someone through the years
     ├── year.py     Year in photos
     ├── missing.py  Missing photos, folders that moved
+    ├── trash.py    Trash: photos waiting to be deleted
     ├── todo.py     To do, Unnamed people, Unsorted, Duplicate photos
     ├── settings.py Settings, Folders and scanning, Backups, Export
     ├── about.py    About Whoto

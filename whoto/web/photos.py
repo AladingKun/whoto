@@ -69,7 +69,9 @@ def register(app, S):
                f'(small or far away). Faces already here and their names are kept">{ic("scan", 16)}Find more faces</button>'
                f'<button onclick="drawFace(document.querySelector(\'.stage[data-zoom]\'))" title="Drag a box around a face Whoto '
                f'didn\'t find, then say who it is">{ic("addbox", 16)}Add a face</button>'
-               f'<button onclick="metaEdit([{phid}])" title="Change when and where it was taken, or add a caption">{ic("pen", 16)}Edit</button>{more}'
+               f'<button onclick="metaEdit([{phid}])" title="Change when and where it was taken, or add a caption">{ic("pen", 16)}Edit</button>'
+               + (f'<button id="ptrash" onclick="trAdd([{phid}])" title="Hide it from Whoto. The file stays until you delete it in Trash (Delete key)">{ic("trash", 16)}<span>Move to Trash</span></button>'
+                  if not ph["missing_since"] else "") + more +
                f'<span id="fselbar" class="fselbar"></span><span class="muted">Click faces to select them · right-click for more · scroll to zoom</span></div>')
 
         # --- people
@@ -168,7 +170,10 @@ def register(app, S):
                       f'<a href="/photos?as=map&photo={phid}">Show on the map</a></div>' + photo_strip(near[:30]))
 
         gone = ""
-        if ph["missing_since"] or not os.path.exists(ph["path"]):
+        if ph["trashed"]:
+            gone = (f'<div class="newnote">{ic("trash", 18)}<span><b>This photo is in Trash.</b> <span class="muted">Its file is still on your disk.</span></span>'
+                    f'<button onclick="trBack([{phid}])">Restore</button><a class="btn" href="/trash">Open Trash</a></div>')
+        elif ph["missing_since"] or not os.path.exists(ph["path"]):
             gone = ('<div class="newnote">' + ic("shield", 18) + '<span><b>This photo’s file can’t be found right now.</b> <span class="muted">Its faces and names '
                     'are kept. This is the small picture Whoto saved.</span></span><a class="btn" href="/missing">See what to do</a></div>')
         body = (bar + gone + '<div class="pdet"><div class="pmain">'
@@ -264,6 +269,8 @@ def register(app, S):
     def _thumb_file(r):
         # named after the file itself (path, time, size), not the photo number, which another library reuses
         return cache / (hashlib.sha1(f"{wsl_form(r['path'])}|{int(r['mtime'])}|{r['size']}".encode()).hexdigest()[:24] + ".jpg")
+
+    S.thumb_file = _thumb_file
 
     def _jpeg(path, side):
         im, _ = open_rgb(path, side)
