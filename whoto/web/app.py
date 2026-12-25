@@ -24,6 +24,12 @@ def create_app(db_path, models_dir=None):
         """Is this Whoto, and with which data? (For the installed app, when it's opened a second time.)"""
         return {"app": "whoto", "version": VERSION, "home": str(APP_DIR)}
 
+    @app.post("/api/show")
+    def show():
+        """The installed app was opened again: bring its window up. window: False when it has none."""
+        up = S.OWN_WINDOW["up"]
+        return {"app": "whoto", "window": bool(up and up())}
+
     @app.route("/icon.png")
     def icon():
         return send_file(shared._STATIC / "icon.png", max_age=86400)

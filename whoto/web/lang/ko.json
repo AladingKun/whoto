@@ -1327,6 +1327,8 @@
   "Download NVIDIA’s files": "NVIDIA 파일 다운로드",
   "NVIDIA’s licence applies": "NVIDIA 라이선스가 적용됩니다",
   "NVIDIA’s files are here, but your graphics card couldn’t start. Restart Whoto. If that doesn’t help, update your graphics card’s driver.": "NVIDIA 파일은 있지만 그래픽 카드를 시작할 수 없었습니다. Whoto를 다시 시작하세요. 그래도 안 되면 그래픽 카드 드라이버를 업데이트하세요.",
-  "Version": "버전"
+  "Version": "버전",
+  "Whoto is still working on your photos. Stop and quit? What it found so far is kept.": "Whoto가 아직 사진을 처리하고 있습니다. 중지하고 종료할까요? 지금까지 찾은 내용은 유지됩니다.",
+  "Back": "뒤로"
  }
 }

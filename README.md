@@ -838,7 +838,7 @@ whoto/
 ├── models.py       the face models: finder (SCRFD) and reader (ArcFace)
 ├── device.py       the graphics card: does it work, and what to do if not
 ├── nvidia.py       NVIDIA's files, downloaded once
-├── desktop.py      Whoto as an installed app
+├── desktop.py      Whoto in its own window (the installed app)
 ├── images.py       opening photos, small face pictures
 ├── db.py           the library database (library.db)
 ├── paths.py        photo folders, Windows / WSL paths, choosing a folder
@@ -925,12 +925,16 @@ computer, installs it there and tries it (`.github/workflows/installer.yml`):
 - **On your own computer:** double-click `installer\build.bat` (it needs Inno Setup: `winget install JRSoftware.InnoSetup`). It makes `dist\WhotoSetup.exe`.
 - **To publish one:** set `VERSION` in `whoto/common.py`, commit, then `git tag v1.0.0` and `git push origin main v1.0.0`. The installer is added to a new release.
 
+From this source folder Whoto stays in the browser (`Start Whoto.bat`). For the window: `pip install pywebview`, then `python -m whoto app`.
+
 What's different in the installed app (`whoto/desktop.py`):
 
 - **Data** is in `%LOCALAPPDATA%\Whoto`, not in the program's folder, so updating keeps it. What goes wrong is written to `whoto.log` there.
 - **Uninstalling** removes the program and what can be downloaded or made again (models, NVIDIA's files, thumbnails). It asks before deleting the library
   (names, faces, backups), and keeps it unless you say yes. Photos are never touched.
-- **No black window:** an icon next to the clock, with **Open Whoto** and **Quit**. Opening Whoto twice shows the one that's running.
+- **Its own window,** like any other app, instead of the browser: the same pages, shown with Microsoft's WebView2 (part of Windows 11 and of nearly every Windows 10).
+  **←**, Alt+← and F5 work as in a browser, and links to other sites open in the browser. Closing the window quits Whoto; during a scan it asks first.
+  Opening Whoto twice brings up the window that's there. Without WebView2, Whoto opens in the browser, with an icon next to the clock to quit.
 - **NVIDIA cards:** it comes with the CUDA 13 version of `onnxruntime`, which also runs on the processor. NVIDIA's own files (844 MB) aren't in the installer:
   Whoto downloads them once, when you click the button on the Welcome page or in **Settings › Graphics card** (`whoto/nvidia.py`, each file checked by its SHA-256).
   This needs an NVIDIA driver 580 or newer, and doesn't work with the GTX 10 series or older: those use the processor.

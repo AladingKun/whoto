@@ -165,3 +165,24 @@ def test_settings_offer_the_download(library, pypi, monkeypatch):
         threading.Event().wait(0.05)
     assert nvidia.JOB["state"] == "done" and nvidia.have()
     assert "Restart Whoto" in page() and page("?offer=1") == ""
+
+
+def test_opened_again_the_window_comes_up(library):
+    app = __import__("whoto").create_app(str(library[0]))
+    c, up = app.test_client(), []
+    assert post(c, "/api/show").get_json() == {"app": "whoto", "window": False}
+    assert "hback" not in get(c, "/").get_data(as_text=True).split("</head>")[1]
+    app.whoto.OWN_WINDOW["up"] = lambda: up.append(1) or True
+    assert post(c, "/api/show").get_json()["window"] and up
+    assert 'class="hback"' in get(c, "/").get_data(as_text=True)
+
+
+def test_messages_outside_the_pages_follow_the_language(library):
+    app = __import__("whoto").create_app(str(library[0]))
+    c = app.test_client()
+    t = "Whoto is still working on your photos. Stop and quit? What it found so far is kept."
+    get(c, "/")
+    assert app.whoto.say(t) == t
+    c.set_cookie("lang", "de", domain="127.0.0.1")
+    get(c, "/")
+    assert "beenden" in app.whoto.say(t)

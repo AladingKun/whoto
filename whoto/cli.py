@@ -57,6 +57,9 @@ def main():
     t = sub.add_parser("stats", help="show library statistics")
     t.set_defaults(fn=cmd_stats)
 
+    w = sub.add_parser("app", help="open Whoto in its own window, like the installed app (needs: pip install pywebview)")
+    w.set_defaults(fn=lambda args: __import__("whoto.desktop", fromlist=["main"]).main([]))
+
     q = sub.add_parser("evaluate", help="test how well grouping works, on the faces you confirmed (your library is only read)")
     q.add_argument("--tests", default=",".join(TESTS), help="which tests, separated by commas (default: %(default)s)")
     q.add_argument("--trials", type=int, default=3, help="how many times to run each test, with other faces hidden (default: %(default)s)")

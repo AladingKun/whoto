@@ -1,5 +1,6 @@
-"""Whoto as an installed app: no black window, an icon next to the clock (Open, Quit), and opening it again just shows
-the page. The installer starts this; from the source folder, `python -m whoto serve` does the same in a terminal."""
+"""Whoto as an app with its own window (what the installer installs, or `python -m whoto app`). The pages are the same as in
+the browser (`python -m whoto serve`): the window shows them with WebView2, which comes with Windows. Without it, they open
+in the browser, and an icon next to the clock has Quit. Opening Whoto again brings up the one that runs."""
 
 import json
 import os
@@ -15,6 +16,7 @@ from .common import APP_DIR, VERSION
 
 PORTS = range(8765, 8785)
 RUNNING = APP_DIR / "running.json"  # which port this library's Whoto uses
+WINDOW = APP_DIR / "window.json"    # how big the window was
 MUTEX = "WhotoRunning"              # the installer looks for this too, so it never replaces files in use
 
 
@@ -28,10 +30,10 @@ def _log():
     print(f"---- Whoto {VERSION}, {time.strftime('%Y-%m-%d %H:%M:%S')}")
 
 
-def _ask(port):
+def _ask(port, what="running", data=None):
     """What answers on this port: Whoto's {app, version, home}, or None."""
     try:
-        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(f"http://127.0.0.1:{port}/api/running", timeout=2) as r:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(f"http://127.0.0.1:{port}/api/{what}", data, timeout=3) as r:
             j = json.load(r)
         return j if j.get("app") == "whoto" else None
     except (OSError, ValueError, AttributeError):
@@ -81,6 +83,117 @@ def _say(text):
     if sys.platform == "win32" and not os.environ.get("WHOTO_NO_BROWSER"):
         import ctypes
         ctypes.windll.user32.MessageBoxW(None, text, "Whoto", 0x10)
+
+
+def bring_up(port):
+    """Show the Whoto that already runs: its window, or its page in the browser."""
+    if sys.platform == "win32":
+        import ctypes
+        ctypes.windll.user32.AllowSetForegroundWindow(-1)  # let it come to the front
+    if not (_ask(port, "show", b"") or {}).get("window"):
+        webbrowser.open(f"http://127.0.0.1:{port}/")
+
+
+def can_window():
+    """Is there something to show the window with? (On Windows: WebView2. The old Internet Explorer can't show Whoto.)"""
+    try:
+        import webview
+        webview.settings["ALLOW_FILE_URLS"] = False
+        if sys.platform == "win32":
+            from webview.platforms import winforms
+            return bool(winforms.is_chromium)
+        import qtpy  # noqa: F401
+        return True
+    except Exception as e:
+        print(f"No window of its own ({type(e).__name__}: {e}): Whoto opens in the browser.", flush=True)
+        return False
+
+
+SPLASH = """<!doctype html><meta charset="utf-8"><style>html{height:100%;background:#f6f7f9}body{height:100%;margin:0;display:grid;place-items:center;
+font:15px "Segoe UI",system-ui,sans-serif;color:#667}i{display:block;width:64px;height:64px;margin:0 auto 18px;border-radius:17px;animation:p 1.4s ease-in-out infinite;
+background:conic-gradient(from 210deg,#ff8a5b,#f5c34b,#4fc58a,#4da3ff,#a57bff,#ff8a5b)}@keyframes p{50%{transform:scale(.9);opacity:.75}}
+@media (prefers-color-scheme:dark){html{background:#0d0e12}body{color:#99a}}</style><div><i></i>Whoto</div>"""
+
+
+class Window:
+    """Whoto's window. show(start): opens at once with the logo, then start() returns (page, app); returns when it's closed."""
+
+    def __init__(self):
+        import webview
+        self.webview, self.app, self.big, self.error = webview, None, False, None
+        try:
+            v = json.loads(WINDOW.read_text(encoding="utf-8"))
+            size, self.big = (max(900, min(int(v["w"]), 4000)), max(600, min(int(v["h"]), 3000))), bool(v["max"])
+        except (OSError, ValueError, KeyError, TypeError):
+            size = (1280, 860)
+        self.size = size
+        self.win = w = webview.create_window("Whoto", html=SPLASH, width=size[0], height=size[1], min_size=(720, 520), maximized=self.big, text_select=True)
+        w.events.maximized += lambda: setattr(self, "big", True)
+        w.events.restored += lambda: setattr(self, "big", False)
+        w.events.resized += self._resized
+        w.events.closing += self._closing
+
+    def _resized(self, width, height):
+        if not self.big and width >= 720 and height >= 520:
+            self.size = (int(width), int(height))
+
+    def _closing(self):
+        """A scan is running: ask first. False keeps the window open."""
+        try:
+            WINDOW.write_text(json.dumps({"w": self.size[0], "h": self.size[1], "max": self.big}), encoding="utf-8")
+        except OSError:
+            pass
+        if self.app is None or self.app.whoto.JOB["state"] != "running" or sys.platform != "win32" or os.environ.get("WHOTO_WINDOW_TEST"):
+            return True
+        import ctypes
+        text = self.app.whoto.say("Whoto is still working on your photos. Stop and quit? What it found so far is kept.")
+        return ctypes.windll.user32.MessageBoxW(None, text, "Whoto", 0x04 | 0x20 | 0x10000 | 0x40000) == 6  # Yes/No, ?, in front; 6: Yes
+
+    def up(self):
+        """To the front (it was opened again)."""
+        try:
+            if sys.platform == "win32":
+                import ctypes
+                u, h = ctypes.windll.user32, ctypes.c_void_p(self.win.native.Handle.ToInt64())
+                if u.IsIconic(h):
+                    u.ShowWindow(h, 9)  # as it was before it was minimised
+                u.SetForegroundWindow(h)
+            else:
+                self.win.restore()
+            return True
+        except Exception as e:
+            print(f"The window couldn't be shown: {type(e).__name__}: {e}", flush=True)
+            return False
+
+    def show(self, start):
+        def go():
+            try:
+                url, self.app = start()
+                self.app.whoto.OWN_WINDOW["up"] = self.up
+                self.win.load_url(url)
+                if os.environ.get("WHOTO_WINDOW_TEST"):
+                    self._test(os.environ["WHOTO_WINDOW_TEST"])
+            except Exception as e:
+                self.error = e
+                self.win.destroy()
+        # its own folder for cookies: the language, the folded groups ... are kept
+        self.webview.start(go, private_mode=False, storage_path=str(APP_DIR / "webview"))
+        if self.error:
+            raise self.error
+
+    def _test(self, out):
+        """The build looks whether the window really shows Whoto: what's on the page goes to a file, then it closes."""
+        got = None
+        for _ in range(120):
+            got = self.win.evaluate_js("document.querySelector('.side .logo')&&document.readyState==='complete'?[document.title,document.querySelector('h1').textContent,"
+                                       "innerWidth,innerHeight,!!document.querySelector('.hback'),navigator.userAgent].join('|'):''")
+            if got:
+                break
+            time.sleep(0.5)
+        self.win.evaluate_js("document.cookie='lang=zh;path=/;max-age=31536000;samesite=lax'")
+        Path(out).write_text(str(got or "nothing"), encoding="utf-8")
+        time.sleep(1)
+        self.win.destroy()
 
 
 def _tray(url, quit_):
@@ -138,6 +251,7 @@ def self_test(out):
     if sys.platform == "win32":
         look("folder window", lambda: __import__("tkinter").TkVersion)
         look("tray", lambda: __import__("pystray").Icon.__module__)
+        look("window", lambda: __import__("webview.platforms.winforms", fromlist=["x"]).renderer)
     look("pages", pages)
     Path(out).write_text(json.dumps({"ok": not bad, "problems": bad, **info}, indent=1), encoding="utf-8")
     return bad
@@ -149,19 +263,23 @@ def main(argv=None):
     _log()
     if argv[:1] == ["--self-test"]:
         sys.exit(1 if self_test(argv[1]) else 0)
-    show = (lambda u: None) if os.environ.get("WHOTO_NO_BROWSER") else webbrowser.open
+    quiet = bool(os.environ.get("WHOTO_NO_BROWSER"))
     first = _only_one()
     for _ in range(1 if first else 40):  # another one is starting: wait for its page
         port = already_running()
         if port:
-            show(f"http://127.0.0.1:{port}/")
+            if not quiet:
+                bring_up(port)
             return
         if not first:
             time.sleep(0.5)
     if not first:
-        _say("Whoto is already running, but it doesn't answer. Quit it (right-click its icon next to the clock), or restart the computer.")
+        _say("Whoto is already running, but it doesn't answer. Close it, or restart the computer.")
         sys.exit(1)
-    try:
+    server = app = None
+
+    def start():
+        nonlocal server, app
         from werkzeug.serving import make_server
         from .paths import paths_here
         from .web.app import start_app
@@ -170,19 +288,15 @@ def main(argv=None):
         app = start_app(str(db), str(APP_DIR / "models"))
         port = free_port()
         server = make_server("127.0.0.1", port, app, threaded=True)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
         RUNNING.write_text(json.dumps({"port": port}), encoding="utf-8")
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        _say(f"Whoto couldn't start.\n\n{type(e).__name__}: {e}\n\nMore about it is in {APP_DIR / 'whoto.log'}")
-        sys.exit(1)
-    url = f"http://127.0.0.1:{port}/"
-    print(f"Whoto is running at {url}", flush=True)
-    serving = threading.Thread(target=server.serve_forever, daemon=True)
-    serving.start()
-    show(url)
+        url = f"http://127.0.0.1:{port}/"
+        print(f"Whoto is running at {url}", flush=True)
+        return url, app
 
     def quit_():
+        if app is None:
+            return
         job = app.whoto.JOB
         job["stop"] = True  # a scan stops after the photo it's at; what it found is saved
         for _ in range(100):
@@ -192,10 +306,24 @@ def main(argv=None):
         server.shutdown()
         RUNNING.unlink(missing_ok=True)
     try:
-        _tray(url, quit_)
-    except Exception as e:  # no place for an icon: keep serving
-        print(f"No icon next to the clock ({type(e).__name__}: {e})", flush=True)
-        serving.join()
+        if not quiet and can_window():
+            Window().show(start)
+            quit_()
+        else:
+            url, _ = start()
+            if not quiet:
+                webbrowser.open(url)
+            try:
+                _tray(url, quit_)
+            except Exception as e:  # no place for an icon: keep serving
+                print(f"No icon next to the clock ({type(e).__name__}: {e})", flush=True)
+                threading.Event().wait()
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        _say(f"Whoto couldn't start.\n\n{type(e).__name__}: {e}\n\nMore about it is in {APP_DIR / 'whoto.log'}")
+        sys.stdout.flush()
+        os._exit(1)
     print("Whoto has stopped.", flush=True)
     os._exit(0)  # background jobs may still be waiting on something
 

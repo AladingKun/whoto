@@ -1327,6 +1327,8 @@
   "Download NVIDIA’s files": "Descargar los archivos de NVIDIA",
   "NVIDIA’s licence applies": "Se aplica la licencia de NVIDIA",
   "NVIDIA’s files are here, but your graphics card couldn’t start. Restart Whoto. If that doesn’t help, update your graphics card’s driver.": "Los archivos de NVIDIA ya están, pero tu tarjeta gráfica no pudo iniciarse. Reinicia Whoto. Si no ayuda, actualiza el controlador de la tarjeta.",
-  "Version": "Versión"
+  "Version": "Versión",
+  "Whoto is still working on your photos. Stop and quit? What it found so far is kept.": "Whoto sigue trabajando con tus fotos. ¿Detener y salir? Lo encontrado hasta ahora se conserva.",
+  "Back": "Atrás"
  }
 }

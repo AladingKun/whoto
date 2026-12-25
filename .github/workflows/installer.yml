@@ -75,6 +75,19 @@ jobs:
           if ($second.ExitCode) { throw "Opening it twice doesn't work" }
           if ($w.HasExited) { throw "It stopped by itself" }
           Stop-Process $w.Id
+      - name: Look at its window
+        run: |
+          $env:WHOTO_WINDOW_TEST = "$pwd\window.txt"
+          foreach ($i in 1, 2) {
+            Remove-Item window.txt -ErrorAction SilentlyContinue
+            $w = Start-Process C:\WhotoTest\Whoto.exe -PassThru
+            if (!$w.WaitForExit(120000)) { Stop-Process $w.Id; Get-Content "$env:LOCALAPPDATA\Whoto\whoto.log" -Tail 60; throw "The window didn't open or close" }
+            if (!(Test-Path window.txt)) { Get-Content "$env:LOCALAPPDATA\Whoto\whoto.log" -Tail 60; throw "No window" }
+            $t = Get-Content window.txt -Encoding utf8
+            Write-Output "::notice title=Window $i::$t"
+            if ($t -notmatch 'Edg/' -or $t -notmatch 'true') { throw "The window doesn't show Whoto" }
+            if ($i -eq 2 -and $t -match 'Welcome to Whoto') { throw "The language chosen the first time was forgotten" }
+          }
       - name: Uninstall it
         run: |
           $data = "$env:LOCALAPPDATA\Whoto"

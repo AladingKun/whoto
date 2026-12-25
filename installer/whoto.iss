@@ -17,7 +17,7 @@ DisableProgramGroupPage=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
-; whoto/desktop.py holds this while Whoto runs: Setup asks to quit it first
+; whoto/desktop.py holds this while Whoto runs: Setup asks to close it first
 AppMutex=WhotoRunning
 SetupIconFile=whoto.ico
 UninstallDisplayIcon={app}\Whoto.exe
@@ -76,6 +76,8 @@ begin
   DelTree(Data + '\models', True, True, True);
   DelTree(Data + '\places', True, True, True);
   DelTree(Data + '\cache', True, True, True);
+  DelTree(Data + '\webview', True, True, True);
+  DeleteFile(Data + '\window.json');
   DeleteFile(Data + '\library.faces.npz');
   DeleteFile(Data + '\running.json');
   DeleteFile(Data + '\whoto.log');

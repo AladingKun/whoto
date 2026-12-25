@@ -136,6 +136,7 @@ def build(app, db_path, models_dir):
                 f'<aside class="side"><a class="logo" href="/"><span class="lg"></span>Whoto</a><nav>{navh}</nav>'
                 f'<div class="sfoot">{nphotos:,} photos<br>{nfaces:,} faces<br><span>Everything stays on this computer</span><a href="/about">About Whoto</a></div></aside>'
                 f'<div class="app"><header>'
+                + ('<button class="hback" onclick="history.back()" title="Back" aria-label="Back">←</button><script>ownWindow()</script>' if OWN_WINDOW["up"] else "") +
                 f'<input id="find" type="search" placeholder="Find a person, date or place…" title="A name, a year (2015), a month (March 2015, 2015-03, 2015年3月), a day, or a place" autocomplete="off" spellcheck="false"><kbd class="fk">/</kbd>'
                 f'<div class="sp"></div>{undo_btn}'
                 f'</header>'
@@ -726,7 +727,17 @@ def build(app, db_path, models_dir):
 
     def lang():
         la = request.cookies.get("lang")
-        return la if la in LANGS else "en"
+        la = la if la in LANGS else "en"
+        LAST_LANG["v"] = la
+        return la
+
+    LAST_LANG = {"v": "en"}            # of the last page shown, for messages outside the pages
+    OWN_WINDOW = {"up": None}          # Whoto runs in its own window (see desktop.py): what brings it to the front
+
+    def say(text):
+        """A sentence in the language of the pages."""
+        la = LAST_LANG["v"]
+        return LANGS[la]["text"].get(text, text) if la in LANGS else text
 
     def theme():
         t = request.cookies.get("theme")

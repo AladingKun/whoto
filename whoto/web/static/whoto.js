@@ -87,6 +87,11 @@ function jumpTo(sel){const h=sel.value.split('#')[1],el=h&&document.getElementBy
 // Load as you scroll: photo grids and People fetch the next batch near the bottom (and ↑ Show earlier when
 // opened in the middle). The grid is the element just before its pager.
 let INF=null;
+// In Whoto's own window there's no browser around the page: its keys work here, and a link that would open a new tab opens
+// in the window (← goes back). Links to other sites open in the browser.
+function ownWindow(){document.addEventListener('click',e=>{const a=e.target.closest('a[target=_blank]');if(a&&a.origin===location.origin)a.removeAttribute('target')},true);
+ addEventListener('keydown',e=>{const k=e.key;if(k==='F5'||((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='r')){e.preventDefault();location.reload()}
+  else if(e.altKey&&k==='ArrowLeft'){e.preventDefault();history.back()}else if(e.altKey&&k==='ArrowRight'){e.preventDefault();history.forward()}})}
 function setCookie(k,v){document.cookie=k+'='+v+';path=/;max-age=315360000;samesite=lax'}
 addEventListener('click',async e=>{const b=e.target.closest('.seg[data-set] button');if(!b||b.classList.contains('on'))return;
  const s=b.closest('.seg').dataset.set,v=b.dataset.v;
