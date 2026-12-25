@@ -334,10 +334,11 @@ Clique numa seção para abri-la.
 - **Rostos não organizados:** rostos vistos menos de 3 vezes, ou pequenos ou borrados. Abas: **Vale a pena olhar** (rostos nítidos em fotos com pessoas
   que você nomeou, muitas vezes parentes e amigos), **Outros rostos nítidos**, **Pequenos ou pouco nítidos** e **Todos**.
   **Mostrar por foto** dá uma linha por foto, com um botão **Excluir** para todos os rostos não organizados dela.
-- **Desconhecidos para limpar** (em Pendências): grupos sem nome, os com menos fotos primeiro, quase sempre gente ao fundo.
-  **Grupos vistos em um só dia** também contam como desconhecidos (um guia turístico, convidados de um casamento); eles têm a etiqueta **um dia**.
-  Filtre por tamanho, selecione os grupos que você não conhece, depois **Ocultar selecionados** ou **Excluir os rostos…**.
-  **Ocultar todos os N desta lista** oculta de uma vez todos os grupos que o filtro mostra.
+- **Pessoas sem nome** (em A fazer), em três abas: **Prováveis desconhecidos** (grupos em 10 fotos ou menos, ou em um só dia: gente ao fundo, um guia, convidados de casamento), **Grupos para dar nome** (os maiores e os que você disse que conhece) e **Todos sem nome**.
+  - **Filtrar por números:** digite quantas **fotos** e quantos **dias**, de – até. Vazio quer dizer sem limite; o mesmo número duas vezes, exatamente essa quantidade. Os dois precisam combinar.
+  - **Uma tecla por grupo:** aponte para ele (ou use as setas) e aperte **S** Desconhecido (ocultar), **K** Eu conheço (guardar para nomear), **N** Nomear… ou **L** Depois. Clique em vários para fazer todos de uma vez.
+  - **Espaço** mostra a foto inteira com o rosto marcado, quando, onde e com quem, e as fotos tiradas por volta dela. As mesmas teclas funcionam ali.
+  - Em **Mais ⋯** ficam **Ocultar todos os N desta lista…** (separa os prováveis desconhecidos de quem você talvez conheça) e **Excluir os rostos…**.
 - **⋯ Mais** (na página de uma pessoa): **Juntar a…**, **Ocultar**, **Desfazer grupo** (mantém os rostos, remove o grupo) e
   **Excluir todos os rostos…** (para um grupo de desconhecidos; pergunta antes).
 - **Ocultar** mantém desconhecidos fora da lista, também quando chegam fotos novas.
@@ -348,7 +349,7 @@ Clique numa seção para abri-la.
 - **Selecionar:** em Revisar rostos, Não organizados, Desconhecidos e Parecidos, a barra no topo mostra o que você pode fazer depois de selecionar algo.
   **Mostrar N por página** mostra mais de uma vez (por exemplo 1.000 rostos).
 - **Desfazer** (**↶ Desfazer** ou Ctrl+Z) volta sua última mudança, até 50 passos. **Atualizar grupos** apaga o histórico, porque os rostos mudam de lugar.
-- **Atalhos de teclado** aparecem nos botões (por exemplo Desconhecidos **A/C/H/D**, A mesma pessoa? **1–9, Y, O, S**).
+- **Atalhos de teclado** aparecem nos botões (por exemplo Desconhecidos **S/K/N/L**, A mesma pessoa? **1–9, Y, O, S**).
 - **Ao longo dos anos** (uma aba na página de uma pessoa): a melhor foto de cada ano, com quem estava e onde. A fileira de rostos no topo mostra a pessoa crescendo.
 
 </details>

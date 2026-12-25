@@ -338,10 +338,12 @@ Click a section to open it.
 - **Unsorted faces:** faces seen fewer than 3 times, or small or blurry. Tabs: **Worth a look** (clear faces in photos with people
   you named, often relatives and friends), **Other clear faces**, **Small or unclear** and **All**.
   **Show by photo** gives one row per photo, with one **Delete** button for all its unsorted faces.
-- **Strangers to clean up** (on To do): unnamed groups, fewest photos first, mostly people in the background.
-  **Groups seen on one day only** count as strangers too (a tour guide, wedding guests); they get a **one day** tag.
-  Filter by size, select the groups you don't know, then **Hide selected** or **Delete their faces…**.
-  **Hide all N in this list** hides every group the filter shows, in one step.
+- **Unnamed people** (from To do), in three tabs: **Likely strangers** (groups in 10 photos or fewer, or on one day only: background people, a tour guide,
+  wedding guests), **Groups to name** (the bigger ones, and those you said you know) and **All unnamed**.
+  - **Filter by numbers:** type how many **photos** and **days**, from – to. Leave a box empty for no limit; the same number twice means exactly that many. Both have to fit.
+  - **One key per group:** point at it (or use the arrow keys) and press **S** Stranger (hide), **K** I know them (keep for naming), **N** Name…, or **L** Later. Click several to do them at once.
+  - **Space** shows the whole photo with the face marked, when, where and with whom, and the photos taken around it. The same keys work there.
+  - **More ⋯** has **Hide all N in this list…** (it tells likely strangers from people you may know) and **Delete their faces…**.
 - **⋯ More** (on a person's page): **Merge into…**, **Hide**, **Break up group** (keep the faces, drop the group) and
   **Delete all faces…** (for a group of strangers; asks first).
 - **Hide** keeps strangers out of the list, also as new photos come in.
@@ -352,7 +354,7 @@ Click a section to open it.
 - **Selecting:** on Review faces, Unsorted, Strangers and Look-alikes, the bar at the top shows what you can do once you select something.
   **Show N per page** shows more at once (for example 1,000 faces).
 - **Undo** (**↶ Undo** or Ctrl+Z) takes back your last change, up to 50 steps. **Update groups** clears the history, because faces move around.
-- **Keyboard keys** are shown on the buttons (for example Strangers **A/C/H/D**, Same person? **1–9, Y, O, S**).
+- **Keyboard keys** are shown on the buttons (for example Strangers **S/K/N/L**, Same person? **1–9, Y, O, S**).
 
 </details>
 
@@ -884,7 +886,7 @@ whoto/
     ├── life.py     someone through the years
     ├── year.py     Year in photos
     ├── missing.py  Missing photos, folders that moved
-    ├── todo.py     To do, Strangers, Unsorted, Duplicate photos
+    ├── todo.py     To do, Unnamed people, Unsorted, Duplicate photos
     ├── settings.py Settings, Folders and scanning, Backups, Export
     ├── about.py    About Whoto
     ├── icons.py    the icons

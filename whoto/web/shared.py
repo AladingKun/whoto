@@ -244,8 +244,8 @@ def build(app, db_path, models_dir):
         cover = dict(zip(person[o[first]].tolist(), fd["ids"][o[first]].tolist()))
         cover.update(chosen_covers(d))
         return [dict(id=r["id"], name=r["name"], hidden=r["hidden"], np=nphotos[r["id"]], nd=ndays.get(r["id"], 0), cover=cover[r["id"]],
-                     fav=r["fav"] or 0, last=last.get(r["id"], ""))
-                for r in d.execute("SELECT id, name, hidden, fav FROM persons") if r["id"] in nphotos]
+                     fav=r["fav"] or 0, mark=r["mark"] or 0, last=last.get(r["id"], ""))
+                for r in d.execute("SELECT id, name, hidden, fav, mark FROM persons") if r["id"] in nphotos]
 
     covers = {}  # person id -> face shown next to their name (kept while it is still theirs)
 
@@ -610,8 +610,8 @@ def build(app, db_path, models_dir):
         (questions and faces to check) are filled in by /api/todo/counts after the page shows."""
         d = db()
         people = memo("people", lambda: people_summary(d))
-        small = sum(1 for r in people if not r["name"] and not r["hidden"] and is_stranger(r, 10))
-        big = sum(1 for r in people if not r["name"] and not r["hidden"] and not is_stranger(r, 10))
+        small = sum(1 for r in people if not r["name"] and not r["hidden"] and is_stranger(r))
+        big = sum(1 for r in people if not r["name"] and not r["hidden"] and not is_stranger(r))
         unsorted_n = len(unsorted_sets(d)["worth"])
         changes = d.execute("SELECT COUNT(*) FROM undo").fetchone()[0]
         lr = d.execute("SELECT v FROM meta WHERE k='last_regroup'").fetchone()
@@ -631,8 +631,8 @@ def build(app, db_path, models_dir):
             task("check", None, "Faces to check", "Faces in your named people that might be someone else, one at a time: "
                  "yes, no or someone else (keys Y, N, S).", "Start checking", "/check",
                  done_text="All faces of your named people look right"),
-            task("name", big, "Groups to name", "Unnamed groups seen in more than 10 photos, on more than one day: probably people you know. "
-                 "Open one and type a name.", "Name them", "/strangers?max=0&sort=most", done_text="Every big group has a name"),
+            task("name", big, "Groups to name", "Unnamed groups seen in more than 10 photos, on more than one day, and those you said you know. "
+                 "Open one and type a name.", "Name them", "/strangers?tab=name", done_text="Every big group has a name"),
             task("copies", None, "Duplicate photos", "The same photo in more than one folder counts everyone in it twice. "
                  "Leave out the extra copies (your files aren't touched).", "Check them", "/copies",
                  done_text="No copies found"),
@@ -677,8 +677,9 @@ def build(app, db_path, models_dir):
     # Someone you know turns up on many days; a stranger at one event (a tour guide, wedding guests) only on that
     # day, however many photos. On this library: 9 of 138 named people were seen on one day only (all with 1-5
     # photos), but 64% of unnamed groups, and 308 of the 949 unnamed groups with more than 10 photos.
-    def is_stranger(r, mx):
-        return (bool(mx) and r["np"] <= mx) or r.get("nd") == 1
+    # (What you said yourself comes first: mark 1 is "I know them".)
+    def is_stranger(r):
+        return r.get("mark") != 1 and (r["np"] <= 10 or r.get("nd") == 1)
 
     I18N_SCRIPT = {}
 
@@ -740,7 +741,7 @@ def build(app, db_path, models_dir):
         ns = {tuple(r) for r in _in(d, "SELECT a, b FROM not_same WHERE a IN (?)", ps)}
         ns |= {tuple(r) for r in _in(d, "SELECT a, b FROM not_same WHERE b IN (?)", ps)}
         return {"touched": ps,
-                "persons": [list(r) for r in _in(d, "SELECT id, name, locked, hidden, cover, fav, sex, no_year FROM persons WHERE id IN (?)", ps)],
+                "persons": [list(r) for r in _in(d, "SELECT id, name, locked, hidden, cover, fav, sex, no_year, mark FROM persons WHERE id IN (?)", ps)],
                 "faces": list(fr.values()), "not_same": sorted(ns),
                 "relations": sorted({tuple(r) for q in ("a", "b") for r in _in(d, f"SELECT a, b, base FROM relations WHERE {q} IN (?)", ps)}),
                 "relation_no": sorted({tuple(r) for q in ("a", "b") for r in _in(d, f"SELECT a, b, base FROM relation_no WHERE {q} IN (?)", ps)}),

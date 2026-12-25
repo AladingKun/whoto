@@ -334,10 +334,11 @@ Haz clic en una sección para abrirla.
 - **Caras sin ordenar:** caras vistas menos de 3 veces, o pequeñas o borrosas. Pestañas: **Vale la pena mirar** (caras nítidas en fotos con personas
   a las que pusiste nombre, a menudo parientes y amigos), **Otras caras nítidas**, **Pequeñas o poco claras** y **Todo**.
   **Mostrar por foto** da una fila por foto, con un botón **Eliminar** para todas sus caras sin ordenar.
-- **Desconocidos que limpiar** (en Pendientes): grupos sin nombre, los de menos fotos primero, casi siempre gente del fondo.
-  **Los grupos vistos un solo día** también cuentan como desconocidos (un guía turístico, invitados de una boda); llevan la etiqueta **un día**.
-  Filtra por tamaño, selecciona los grupos que no conoces y luego **Ocultar seleccionados** o **Eliminar sus caras…**.
-  **Ocultar los N de esta lista** oculta de una vez todos los grupos que muestra el filtro.
+- **Personas sin nombre** (desde Pendientes), en tres pestañas: **Probables desconocidos** (grupos en 10 fotos o menos, o en un solo día: gente del fondo, un guía, invitados de boda), **Grupos a los que poner nombre** (los más grandes y los que dijiste que conoces) y **Todos sin nombre**.
+  - **Filtrar por números:** escribe cuántas **fotos** y cuántos **días**, de – a. Vacío significa sin límite; el mismo número dos veces, exactamente esa cantidad. Deben cumplirse los dos.
+  - **Una tecla por grupo:** señálalo (o usa las flechas) y pulsa **S** Desconocido (ocultar), **K** Lo conozco (guardar para nombrar), **N** Nombrar… o **L** Más tarde. Haz clic en varios para hacerlos a la vez.
+  - **Espacio** muestra la foto entera con la cara marcada, cuándo, dónde y con quién, y las fotos de alrededor. Allí sirven las mismas teclas.
+  - En **Más ⋯** están **Ocultar los N de esta lista…** (distingue los probables desconocidos de quienes quizá conoces) y **Eliminar sus caras…**.
 - **⋯ Más** (en la página de una persona): **Unir a…**, **Ocultar**, **Deshacer grupo** (conserva las caras, quita el grupo) y
   **Eliminar todas las caras…** (para un grupo de desconocidos; pregunta antes).
 - **Ocultar** deja a los desconocidos fuera de la lista, también cuando llegan fotos nuevas.
@@ -348,7 +349,7 @@ Haz clic en una sección para abrirla.
 - **Seleccionar:** en Revisar caras, Sin ordenar, Desconocidos y Parecidas, la barra de arriba muestra lo que puedes hacer al seleccionar algo.
   **Mostrar N por página** muestra más a la vez (por ejemplo 1.000 caras).
 - **Deshacer** (**↶ Deshacer** o Ctrl+Z) revierte tu último cambio, hasta 50 pasos. **Actualizar grupos** borra el historial, porque las caras se mueven.
-- **Las teclas** se muestran en los botones (por ejemplo Desconocidos **A/C/H/D**, ¿La misma persona? **1–9, Y, O, S**).
+- **Las teclas** se muestran en los botones (por ejemplo Desconocidos **S/K/N/L**, ¿La misma persona? **1–9, Y, O, S**).
 - **A lo largo de los años** (una pestaña en la página de una persona): su mejor foto de cada año, con quién estaba y dónde. La fila de caras de arriba muestra cómo crece.
 
 </details>

@@ -117,6 +117,10 @@ def open_db(path):
     if "no_year" not in {r["name"] for r in db.execute("PRAGMA table_info(persons)")}:
         db.execute("ALTER TABLE persons ADD COLUMN no_year INTEGER DEFAULT 0")  # left out of every "year in photos"
         db.commit()
+    if "mark" not in {r["name"] for r in db.execute("PRAGMA table_info(persons)")}:
+        # what you said about a group without a name: 1 "I know them" (kept for naming), 2 "later" (at the end of the list)
+        db.execute("ALTER TABLE persons ADD COLUMN mark INTEGER DEFAULT 0")
+        db.commit()
     if "emb" in cols:  # older versions kept the blobs in the faces table: move them out
         _move_blobs(db)
     db.execute(BLOBS_TRIGGER)

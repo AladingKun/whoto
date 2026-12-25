@@ -334,10 +334,11 @@ Cliquez sur une section pour l’ouvrir.
 - **Visages non triés :** visages vus moins de 3 fois, ou petits ou flous. Onglets : **À regarder** (visages nets sur des photos avec des personnes
   que vous avez nommées, souvent des proches et des amis), **Autres visages nets**, **Petits ou flous** et **Tout**.
   **Afficher par photo** donne une ligne par photo, avec un bouton **Supprimer** pour tous ses visages non triés.
-- **Inconnus à trier** (dans À faire) : groupes sans nom, ceux avec le moins de photos d’abord, surtout des gens à l’arrière-plan.
-  **Les groupes vus un seul jour** comptent aussi comme inconnus (un guide touristique, des invités d’un mariage) ; ils portent l’étiquette **un jour**.
-  Filtrez par taille, sélectionnez les groupes que vous ne connaissez pas, puis **Masquer la sélection** ou **Supprimer ses visages…**.
-  **Masquer les N de cette liste** masque d’un coup tous les groupes affichés par le filtre.
+- **Personnes sans nom** (depuis À faire), en trois onglets : **Probables inconnus** (groupes sur 10 photos ou moins, ou sur un seul jour : gens à l’arrière-plan, un guide, des invités de mariage), **Groupes à nommer** (les plus grands et ceux que vous avez dit connaître) et **Tous sans nom**.
+  - **Filtrer par nombres :** tapez combien de **photos** et de **jours**, de – à. Une case vide veut dire sans limite ; deux fois le même nombre, exactement ce nombre. Les deux doivent correspondre.
+  - **Une touche par groupe :** pointez-le (ou utilisez les flèches) et appuyez sur **S** Inconnu (masquer), **K** Je connais (garder pour nommer), **N** Nommer… ou **L** Plus tard. Cliquez sur plusieurs pour les traiter ensemble.
+  - **Espace** affiche la photo entière avec le visage marqué, quand, où et avec qui, et les photos prises autour. Les mêmes touches y fonctionnent.
+  - Sous **Plus ⋯** : **Masquer les N de cette liste…** (distingue les probables inconnus de ceux que vous connaissez peut-être) et **Supprimer ses visages…**.
 - **⋯ Plus** (sur la page d’une personne) : **Fusionner avec…**, **Masquer**, **Dissoudre le groupe** (garder les visages, retirer le groupe) et
   **Supprimer tous les visages…** (pour un groupe d’inconnus ; il demande d’abord).
 - **Masquer** garde les inconnus hors de la liste, y compris quand de nouvelles photos arrivent.
@@ -348,7 +349,7 @@ Cliquez sur une section pour l’ouvrir.
 - **Sélectionner :** dans Revoir les visages, Non triés, Inconnus et Ressemblants, la barre du haut montre ce que vous pouvez faire une fois quelque chose sélectionné.
   **Afficher N par page** en montre davantage à la fois (par exemple 1 000 visages).
 - **Annuler** (**↶ Annuler** ou Ctrl+Z) défait votre dernier changement, jusqu’à 50 étapes. **Mettre à jour les groupes** efface l’historique, car les visages bougent.
-- **Les raccourcis clavier** sont indiqués sur les boutons (par exemple Inconnus **A/C/H/D**, La même personne ? **1–9, Y, O, S**).
+- **Les raccourcis clavier** sont indiqués sur les boutons (par exemple Inconnus **S/K/N/L**, La même personne ? **1–9, Y, O, S**).
 - **Au fil des années** (un onglet de la page d’une personne) : sa meilleure photo de chaque année, avec qui et où. La rangée de visages en haut la montre grandir.
 
 </details>

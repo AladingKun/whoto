@@ -28,13 +28,15 @@ def register(app, S):
         s = json.loads(r["data"])
         touched = set(s["touched"])
         created = [p for p in s["created"] if p not in touched]
-        for pid, name, locked, hidden, *more in s["persons"]:  # more: picture, ★, sex, left out of the years (not in older undo steps)
+        for pid, name, locked, hidden, *more in s["persons"]:  # more: picture, ★, sex, left out of the years, mark (not in older undo steps)
             if d.execute("SELECT 1 FROM persons WHERE id=?", (pid,)).fetchone():
                 d.execute("UPDATE persons SET name=?, locked=?, hidden=? WHERE id=?", (name, locked, hidden, pid))
+                if len(more) > 4:
+                    d.execute("UPDATE persons SET mark=? WHERE id=?", (more[4], pid))
             else:
-                cover, fav, sex, no_year = [*more, *(None, 0, None, 0)[len(more):]]
-                d.execute("INSERT INTO persons(id, name, locked, hidden, cover, fav, sex, no_year) VALUES(?,?,?,?,?,?,?,?)",
-                          (pid, name, locked, hidden, cover, fav, sex, no_year))
+                cover, fav, sex, no_year, mark = [*more, *(None, 0, None, 0, 0)[len(more):]]
+                d.execute("INSERT INTO persons(id, name, locked, hidden, cover, fav, sex, no_year, mark) VALUES(?,?,?,?,?,?,?,?,?)",
+                          (pid, name, locked, hidden, cover, fav, sex, no_year, mark))
         pc = s.get("photo_cols")
         for row in s.get("photos", []):  # photos left out as copies come back (their faces below)
             d.execute(f"INSERT OR IGNORE INTO photos({','.join(pc)}) VALUES({','.join('?' * len(pc))})", row)
@@ -208,6 +210,19 @@ def register(app, S):
         snap = snapshot(d, ids)
         d.executemany("UPDATE persons SET hidden=1, locked=1 WHERE id=?", [(i,) for i in ids])
         return done(d, snap, f"Hid {len(ids):,} group{'s' if len(ids) != 1 else ''}")
+
+    @app.post("/api/persons/mark")
+    def mark_many():
+        """Unnamed people: 1 "I know them" (kept for naming, also when the groups are updated), 2 "later", 0 neither."""
+        d = db()
+        mark = body().get("mark")
+        ids = [r[0] for r in _in(d, "SELECT id FROM persons WHERE name IS NULL AND id IN (?)", sorted({int(i) for i in body().get("ids", [])}))]
+        if mark not in (0, 1, 2) or not ids:
+            return jsonify(error="These groups are gone. Reload the page.")
+        snap = snapshot(d, ids, with_faces=False)
+        d.executemany("UPDATE persons SET mark=?, locked=MAX(locked, ?) WHERE id=?", [(mark, int(mark == 1), i) for i in ids])
+        n = f"{len(ids):,} group{'s' if len(ids) != 1 else ''}"
+        return done(d, snap, (f"Put back {n}", f"Kept {n} for naming", f"Left {n} for later")[mark])
 
     @app.post("/api/person/<int:pid>/dissolve")
     def dissolve(pid):

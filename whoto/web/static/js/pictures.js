@@ -29,10 +29,9 @@ document.addEventListener('contextmenu',e=>{const f=e.target.closest('.faces[dat
 // red button (Cancel has the keyboard focus, so a stray Enter cancels)
 function delConfirm(title,n,payload,after){const m=document.createElement('div');m.className='pmodal';
  m.innerHTML=`<div class="pbox dbox"><div class="ptitle">${esc(title)}</div>`+
-  `<p>These faces are removed from Whoto: they disappear from People, aren't used for grouping, and rescanning `+
-  `the photos doesn't bring them back. <b>Your photos are not touched.</b></p>`+
-  `<p class="muted">Only for strangers or groups that aren't real people. To keep the faces but drop the group, use <b>Break up group</b> instead. `+
-  `↶ Undo can bring them back.</p>`+
+  `<p>These faces are removed from Whoto: they disappear from People, aren't used for grouping, and rescanning doesn't bring them back. Your photos are not touched.</p>`+
+  `<p class="muted">Only for strangers or groups that aren't real people. To keep the faces but drop the group, use “Break up group” instead.</p>`+
+  `<p class="muted">↶ Undo can bring them back, until the groups are updated or new photos are scanned.</p>`+
   `<div class="bar" style="margin:14px 0 0;justify-content:flex-end"><button class="cno">Cancel</button>`+
   `<button class="dyes">Delete ${n.toLocaleString()} face${n===1?'':'s'}</button></div></div>`;
  document.body.appendChild(m);const yes=m.querySelector('.dyes'),no=m.querySelector('.cno');

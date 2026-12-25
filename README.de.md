@@ -334,10 +334,11 @@ Klicke auf einen Abschnitt, um ihn zu öffnen.
 - **Unsortierte Gesichter:** Gesichter, die weniger als 3-mal gesehen wurden, oder kleine oder verschwommene. Reiter: **Sehenswert** (deutliche Gesichter auf Fotos mit Personen,
   die du benannt hast, oft Verwandte und Freunde), **Andere deutliche Gesichter**, **Klein oder undeutlich** und **Alle**.
   **Nach Foto zeigen** gibt eine Zeile pro Foto, mit einer Schaltfläche **Löschen** für alle seine unsortierten Gesichter.
-- **Unbekannte aufräumen** (unter Zu tun): unbenannte Gruppen, die mit den wenigsten Fotos zuerst, meist Leute im Hintergrund.
-  **Gruppen, die nur an einem Tag vorkommen**, zählen auch als Unbekannte (ein Reiseführer, Hochzeitsgäste); sie tragen das Etikett **ein Tag**.
-  Filtere nach Größe, wähle die Gruppen, die du nicht kennst, dann **Auswahl ausblenden** oder **Ihre Gesichter löschen…**.
-  **Alle N in dieser Liste ausblenden** blendet alle Gruppen, die der Filter zeigt, in einem Schritt aus.
+- **Unbenannte Personen** (über Zu tun), in drei Reitern: **Wahrscheinlich Unbekannte** (Gruppen auf höchstens 10 Fotos oder nur an einem Tag: Leute im Hintergrund, ein Reiseleiter, Hochzeitsgäste), **Gruppen benennen** (die größeren und die, die du kennst) und **Alle unbenannten**.
+  - **Nach Zahlen filtern:** Gib an, auf wie vielen **Fotos** und an wie vielen **Tagen**, von – bis. Ein leeres Feld heißt ohne Grenze; zweimal dieselbe Zahl heißt genau so viele. Beides muss passen.
+  - **Eine Taste pro Gruppe:** Zeig darauf (oder nimm die Pfeiltasten) und drück **S** Unbekannt (ausblenden), **K** Kenne ich (zum Benennen behalten), **N** Benennen … oder **L** Später. Klick mehrere an, um sie zusammen zu erledigen.
+  - **Leertaste** zeigt das ganze Foto mit markiertem Gesicht, wann, wo und mit wem, und die Fotos davor und danach. Dort gelten dieselben Tasten.
+  - Unter **Mehr ⋯** stehen **Alle N in dieser Liste ausblenden…** (trennt wahrscheinlich Unbekannte von möglichen Bekannten) und **Ihre Gesichter löschen…**.
 - **⋯ Mehr** (auf der Seite einer Person): **Zusammenführen mit…**, **Ausblenden**, **Gruppe auflösen** (Gesichter behalten, Gruppe entfernen) und
   **Alle Gesichter löschen…** (für eine Gruppe von Unbekannten; fragt vorher).
 - **Ausblenden** hält Unbekannte aus der Liste heraus, auch wenn neue Fotos dazukommen.
@@ -348,7 +349,7 @@ Klicke auf einen Abschnitt, um ihn zu öffnen.
 - **Auswählen:** Bei Gesichter prüfen, Unsortiert, Unbekannte und Ähnliche zeigt die Leiste oben, was du tun kannst, sobald etwas ausgewählt ist.
   **N pro Seite zeigen** zeigt mehr auf einmal (zum Beispiel 1.000 Gesichter).
 - **Rückgängig** (**↶ Rückgängig** oder Strg+Z) nimmt deine letzte Änderung zurück, bis zu 50 Schritte. **Gruppen aktualisieren** löscht den Verlauf, weil sich Gesichter verschieben.
-- **Tastenkürzel** stehen auf den Schaltflächen (zum Beispiel Unbekannte **A/C/H/D**, Dieselbe Person? **1–9, Y, O, S**).
+- **Tastenkürzel** stehen auf den Schaltflächen (zum Beispiel Unbekannte **S/K/N/L**, Dieselbe Person? **1–9, Y, O, S**).
 - **Über die Jahre** (ein Reiter auf der Seite einer Person): ihr bestes Foto aus jedem Jahr, mit wem und wo. Die Reihe der Gesichter oben zeigt, wie sie älter wird.
 
 </details>

@@ -12,7 +12,7 @@ from whoto.web.langs import LANGS, ORDER
 
 PAGES = ["/", "/?hidden=1", "/?sort=az", "/photos", "/together", "/calendar", "/calendar?y=2012", "/calendar?y=2012&best=1", "/places", "/peoplemap",
          "/peoplemap?view=family", "/peoplemap?view=problems", "/todo", "/settings", "/folders", "/suggest",
-         "/suggest?view=pairs", "/unsorted", "/strangers", "/strangers?max=0&sort=most", "/strangers?max=0&days=1",
+         "/suggest?view=pairs", "/unsorted", "/strangers", "/strangers?tab=name", "/strangers?tab=all&pmin=2&pmax=9&dmin=1&sort=new",
          "/copies", "/about", "/api/running", "/nopeople", "/check", "/missing", "/search", "/search?q=2010", "/search?q=photos+at+the+beach+in+2011"]
 
 

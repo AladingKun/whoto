@@ -1,8 +1,10 @@
-"""To do, Strangers to clean up, Unsorted faces and Duplicate photos."""
+"""To do, Unnamed people (strangers), Unsorted faces and Duplicate photos."""
 
 import base64
+import calendar
 import json
 import os
+import re
 import time
 
 import numpy as np
@@ -12,6 +14,8 @@ from ..copies import best_copy, copy_sets, find_copies
 from ..db import bump_faces_version, connect_db, face_data, FACES_COLS_ALL, get_settings
 from ..grouping import _Groups, find_suggestions, person_fit, side_faces
 from ..paths import shown_path
+from ..places import nice_date
+from .icons import ic
 
 
 def register(app, S):
@@ -105,19 +109,22 @@ def register(app, S):
         ck = memo("todo_check", check)
         return jsonify(questions=nq, check=sum(c for _, _, c in ck), people=ck[:12])
 
-    STRANGER_MAX = (3, 5, 10, 25, 0)  # "seen in at most N photos" (0: any number)
-
     @app.route("/strangers")
     def strangers():
-        """Clean up strangers: unnamed groups, fewest photos first, to hide or delete many at once."""
+        """Unnamed people: likely strangers to hide, people you know to name, or all of them. Filtered by how many photos and
+        days they're in (static/js/strangers.js has the keys, the filter and the preview)."""
         d = db()
-        try:
-            mx = int(request.args.get("max", 10))
-        except ValueError:
-            mx = 10
-        mx = mx if mx in STRANGER_MAX else 10
-        most = request.args.get("sort") == "most"
-        pg, per = pg_arg(), per_arg("groups")
+        tab = request.args.get("tab")
+        tab = tab if tab in ("name", "all") else "likely"
+
+        def num(k):
+            v = request.args.get(k, "")
+            return max(1, min(int(v), 999999)) if v.isdigit() and len(v) < 9 else None
+        lim = {k: num(k) for k in ("pmin", "pmax", "dmin", "dmax")}
+        SORTS = {"few": "Fewest photos first", "most": "Most photos first", "new": "Newest first"}
+        usual = "most" if tab == "name" else "few"
+        sort = request.args.get("sort")
+        sort = sort if sort in SORTS else usual
         fd = face_data(d)
         person = state(d)[0]
 
@@ -126,12 +133,15 @@ def register(app, S):
             ids, cnt = np.unique(person[m], return_counts=True)
             return dict(zip(ids.tolist(), cnt.tolist()))
         nf = memo("nfaces_by_person", make)
-        oneday = request.args.get("days") == "1"
-        naming = not mx and most  # To do's "Groups to name": the big unnamed groups seen on more than one day
-        groups = [r for r in memo("people", lambda: people_summary(d)) if not r["name"] and not r["hidden"]
-                  and (r.get("nd") == 1 if oneday else not is_stranger(r, 10) if naming else (not mx or is_stranger(r, mx)))]
-        groups.sort(key=lambda r: (-r["np"], r["id"]) if most else (r["np"], r["id"]))
-        total, tfaces = len(groups), sum(nf.get(r["id"], 0) for r in groups)
+        everyone = [r for r in memo("people", lambda: people_summary(d)) if not r["name"] and not r["hidden"]]
+        tabs = {"likely": [r for r in everyone if is_stranger(r)], "name": [r for r in everyone if not is_stranger(r)], "all": everyone}
+        fits = lambda v, lo, hi: (lo is None or v >= lo) and (hi is None or v <= hi)
+        groups = [r for r in tabs[tab] if fits(r["np"], lim["pmin"], lim["pmax"]) and fits(r["nd"], lim["dmin"], lim["dmax"])]
+        groups.sort(key=lambda r: r["id"])
+        groups.sort(key={"few": lambda r: r["np"], "most": lambda r: -r["np"], "new": lambda r: r["last"]}[sort], reverse=sort == "new")
+        groups.sort(key=lambda r: r["mark"] == 2)  # "later": at the end
+        total, tfaces, per = len(groups), sum(nf.get(r["id"], 0) for r in groups), per_arg("groups")
+        pg = min(pg_arg(), max(1, -(-total // per)))
         rows = groups[(pg - 1) * per: pg * per]
         # up to 4 of each group's clearest faces
         want = np.array([r["id"] for r in rows], np.int64)
@@ -143,53 +153,96 @@ def register(app, S):
             s = samples.setdefault(int(person[i]), [])
             if len(s) < 4:
                 s.append(int(fd["ids"][i]))
-        dq = "&days=1" if oneday else ""
-        base = f"/strangers?max={mx}" + ("&sort=most" if most else "") + dq
-        lim = lambda n: f"/strangers?max={n}" + ("&sort=most" if most else "")
-        filt = ('<div class="tabs sortsw"><span class="tlbl">Seen in</span>'
-                + "".join(f'<a href="{lim(n)}" class="{"on" if n == mx and not oneday else ""}">{f"≤ {n} photos" if n else "Any number"}</a>'
-                          for n in STRANGER_MAX)
-                + '<a href="/strangers?max=0&days=1' + ("&sort=most" if most else "") + f'" class="{"on" if oneday else ""}" '
-                f'title="Groups seen on one day only, however many photos: usually people at one event">One day only</a>'
-                + f'<span class="tlbl" style="margin-left:18px">Sort</span>'
-                f'<a href="/strangers?max={mx}{dq}" class="{"" if most else "on"}">Fewest photos first</a>'
-                f'<a href="/strangers?max={mx}&sort=most{dq}" class="{"on" if most else ""}">Most photos first</a></div>')
+        set_ = {k: v for k, v in lim.items() if v is not None}
+
+        def link(tab_, **kw):
+            a = {**({"tab": tab_} if tab_ != "likely" else {}), **kw}
+            return "/strangers" + ("?" + "&".join(f"{k}={v}" for k, v in a.items()) if a else "")
+        base = link(tab, **set_, **({"sort": sort} if sort != usual else {}))
+        NAMES = {"likely": "Likely strangers", "name": "Groups to name", "all": "All unnamed"}
+        head = ('<div class="tabs">' + "".join(f'<a href="{link(k, **set_)}" class="{"on" if k == tab else ""}">{NAMES[k]} '
+                                               f'<span class="muted">{len(v):,}</span></a>' for k, v in tabs.items()) + "</div>")
+        rule = {"likely": "Whoto’s guess: groups in 10 photos or fewer, or on one day only (a tour guide, wedding guests). Friends you met once are here too.",
+                "name": "Groups in more than 10 photos, on more than one day, and those you said you know.",
+                "all": "Every group without a name that isn’t hidden."}[tab]
+        box = lambda k, what: (f'<input type="number" id="f-{k}" name="{k}" min="1" step="1" inputmode="numeric" placeholder="{"any" if k.endswith("max") else "1"}" '
+                               f'value="{lim[k] or ""}" aria-label="{what}">')
+        opts = "".join(f'<option value="{"" if k == usual else k}"{" selected" if k == sort else ""}>{v}</option>' for k, v in SORTS.items())
+        filt = ('<form class="nfilt" onsubmit="return false">'
+                f'<span class="nf"><b>Photos</b>{box("pmin", "Photos, at least")}<i>–</i>{box("pmax", "Photos, at most")}</span>'
+                f'<span class="nf"><b>Days</b>{box("dmin", "Days, at least")}<i>–</i>{box("dmax", "Days, at most")}</span>'
+                f'<span class="nf"><b>Sort</b><select id="f-sort" name="sort">{opts}</select></span>'
+                f'<span class="ncount"><b>{total:,} group{"s" if total != 1 else ""}</b> · <span>{tfaces:,} face{"s" if tfaces != 1 else ""}</span></span>'
+                + (f'<a class="nclr" href="{link(tab)}">Clear</a>' if set_ else "") + "</form>")
         cards = []
         for r in rows:
             n = nf.get(r["id"], 0)
             imgs = "".join(f'<img loading="lazy" src="/face/{f}.jpg" alt="">' for f in samples.get(r["id"], []))
+            when = f'<span>{calendar.month_name[int(r["last"][5:7])]} {r["last"][:4]}</span>' if re.match(r"\d{4}-(0[1-9]|1[0-2])", r["last"]) else ""
+            tag = {1: '<span class="tag ok">you know them</span>', 2: '<span class="tag">later</span>'}.get(r["mark"], "")
             cards.append(f'<div class="gcard scard" data-gid="{r["id"]}" data-nf="{n}" onclick="gtog(this,event)">'
-                         f'<div class="qfaces">{imgs}</div><div class="c"><span>{r["np"]:,} photo{"s" if r["np"] != 1 else ""}'
-                         + (' <span class="tag" title="All on the same day: usually someone at one event">one day</span>' if r.get("nd") == 1 and r["np"] > 1 else "")
-                         + f'</span>'
-                         f'<a href="/p/{r["id"]}" target="_blank" title="Open this group in a new tab (to name it, for example)" '
-                         f'onclick="event.stopPropagation()">open ↗</a></div></div>')
+                         f'<div class="qfaces">{imgs}</div><div class="c"><span><span>{r["np"]:,} photo{"s" if r["np"] != 1 else ""}</span>'
+                         + (f' · <span>{r["nd"]:,} day{"s" if r["nd"] != 1 else ""}</span>' if r["nd"] else "") + "</span>"
+                         f'<a href="/p/{r["id"]}" target="_blank" title="Open this group in a new tab" onclick="event.stopPropagation()">open ↗</a></div>'
+                         f'<div class="c">{when or "<span>No date</span>"}{tag}</div>'
+                         f'<button class="gpk" title="Show the photo (Space)" onclick="event.stopPropagation();gPeek(this.closest(\'.gcard\'))">{ic("eye", 16)}</button></div>')
         if rows:
-            every = json.dumps([r["id"] for r in groups])  # the whole list, all pages: "Hide all"
-            listing = ('<div class="bar sticky"><button onclick="gall(\'.gcard\')">Select page <kbd class="kb">A</kbd></button>'
-                       '<button data-needg disabled onclick="gall(null)">Clear <kbd class="kb">C</kbd></button>'
-                       '<span id="gselc" class="selc"></span><span class="selhint muted">Click groups to select them (shift-click: a range)</span>'
-                       '<button data-needg disabled class="pri" onclick="hideGroups()" title="Keep them out of People; new photos of them stay hidden too">Hide selected <kbd class="kb">H</kbd></button>'
-                       '<button data-needg disabled class="danger" onclick="delGroups()" title="Delete every face of the selected groups from Whoto (asks first)">Delete their faces… <kbd class="kb">D</kbd></button>'
-                       + ("" if naming or total <= len(rows) else
-                          f'<button onclick="hideAll(this)" data-ids="{escape(every)}" data-nf="{tfaces}" '
-                          f'title="Hide every group in this list, on all {-(-total // per):,} pages (asks first; Undo takes it back)">'
-                          f'Hide all {total:,} in this list…</button>')
-                       + f'{per_select("groups", per, total)}</div>'
-                       f'<div class="ggrid sgrid">{"".join(cards)}</div>' + pager(pg, total, per, base, "groups")
-                       + '<script>todoKeys({a:()=>gall(".gcard"),c:()=>gall(null),h:hideGroups,d:delGroups})</script>')
+            likely = [r["id"] for r in groups if is_stranger(r) and r["mark"] != 2]
+            rest = [r["id"] for r in groups if not (is_stranger(r) and r["mark"] != 2)]
+            B = lambda key, cls, do, text, tip: f'<button {cls} onclick="{do}" title="{tip}">{text} <kbd class="kb">{key}</kbd></button>'
+            listing = ('<div class="bar sticky gbar">'
+                       + B("S", 'class="pri"', "gAct('hide')", "Stranger", "Hide: keep them out of People; new photos of them stay hidden too")
+                       + ("" if tab == "name" else B("K", "", "gAct(1)", "I know them", "Keep for naming: moves to Groups to name"))
+                       + B("N", "", "gName()", "Name…", "Say who it is now") + B("L", "", "gAct(2)", "Later", "Not sure: moves to the end of the list")
+                       + '<span id="gselc" class="selc"></span><span class="selhint muted">Point at a group, press a key</span>'
+                       '<span class="sp"></span>' + B("A", "", "gall('.gcard')", "Select page", "Select every group on this page")
+                       + '<button data-needg disabled onclick="gall(null)">Clear <kbd class="kb">C</kbd></button>'
+                       f'<button onclick="gMore(this)" data-tab="{tab}">More ⋯</button>'
+                       f'<script type="application/json" id="gids">{json.dumps({"likely": likely, "rest": rest})}</script></div>'
+                       f'<div class="ggrid sgrid">{"".join(cards)}</div>' + pager(pg, total, per, base, "groups"))
         else:
-            listing = '<p class="muted">No unnamed groups here. 🎉</p>'
-        body = (f'<h1>{"Groups to name" if naming else "Clean up strangers"}</h1>'
-                f'<div class="stats"><span><b>{total:,}</b> unnamed group{"s" if total != 1 else ""} · {tfaces:,} faces</span></div>'
-                '<details class="help"><summary>How this works</summary><p>These are groups you haven\'t named, smallest first: '
-                'mostly people in the background of your photos. Groups seen on <b>one day only</b> are here too, however many '
-                'photos: usually people at one event (a tour, a wedding). Click the groups you don\'t know (shift-click selects a range), '
-                'then <b>Hide selected</b> to keep them out of People, or <b>Delete their faces…</b> to remove the faces from '
-                'Whoto for good (rescans don\'t bring them back; your photos aren\'t touched). Someone you know? Click '
-                '<b>open ↗</b> and give them a name. ↶ Undo takes back the last step.</p></details>'
+            listing = ('<p class="muted">No groups fit these numbers.</p>' if set_ else '<p class="muted">No unnamed groups here. 🎉</p>')
+        body = (f'<h1>Unnamed people</h1>{head}<p class="muted">{rule}</p>'
+                '<details class="help"><summary>How this works</summary><p>Point at a group, or go there with the arrow keys, and press a key: S hides a stranger, K keeps someone you know for later naming, N names them now, L leaves them for the end.</p>'
+                '<p>Space shows the whole photo with the face marked: often you recognise someone by where they were and with whom.</p>'
+                '<p>To do many at once, click them (shift-click selects a range), then press the key.</p>'
+                '<p>Hiding deletes nothing: hidden groups are under People › Hidden, and new photos of them stay hidden too.</p>'
+                '<p>“Delete their faces…” (under More) removes the faces from Whoto. Your photos aren’t touched.</p></details>'
                 + filt + listing)
-        return page("Clean up strangers", body, "strangers")
+        return page("Unnamed people", body, "strangers")
+
+    @app.route("/api/group/<int:pid>/photos")
+    def group_photos(pid):
+        """For the preview: a group's photos, those where the face is largest first (they tell most about whether you know them)."""
+        d = db()
+        out, seen = [], set()
+        for f in d.execute("SELECT f.id, f.photo_id, f.x1, f.y1, f.x2, f.y2, p.taken, g.place FROM faces f JOIN photos p ON p.id=f.photo_id "
+                           "LEFT JOIN photo_gps g ON g.photo_id=p.id WHERE f.person_id=? ORDER BY (f.x2-f.x1)*(f.y2-f.y1) DESC", (pid,)):
+            if f["photo_id"] in seen:
+                continue
+            seen.add(f["photo_id"])
+            if len(out) < 24:
+                out.append({"id": f["photo_id"], "box": [f["x1"], f["y1"], f["x2"], f["y2"]], "place": (f["place"] or "").removeprefix("Near "),
+                            "when": nice_date(f["taken"]) if (f["taken"] or "")[:4].isdigit() else "", "who": []})
+        who = {o["id"]: o["who"] for o in out}
+        for r in _in(d, "SELECT DISTINCT f.photo_id, n.name FROM faces f JOIN persons n ON n.id=f.person_id WHERE n.name IS NOT NULL AND n.hidden=0 "
+                        "AND f.photo_id IN (?)", list(who)):
+            who[r[0]].append(r[1])
+        return jsonify(photos=out, total=len(seen))
+
+    @app.route("/api/photo/<int:phid>/near")
+    def photo_near(phid):
+        """The photos taken just before and after this one, on the same day."""
+        d = db()
+        r = d.execute("SELECT taken FROM photos WHERE id=?", (phid,)).fetchone()
+        t = r and r["taken"]
+        if not t or not t[:4].isdigit() or len(t) < 10:
+            return jsonify([])
+        l = d.execute("SELECT id FROM photos WHERE taken>=? AND taken<? AND missing_since IS NULL ORDER BY taken, id", (t[:10], t[:10] + "~")).fetchall()
+        l = [x[0] for x in l]
+        i = l.index(phid) if phid in l else 0
+        a = max(0, min(i - 4, len(l) - 9))
+        return jsonify(l[a:a + 9] if len(l) > 1 else [])
 
     def run_copies(key):
         con = connect_db(db_path)
