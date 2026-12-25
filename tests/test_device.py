@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from conftest import client_for, get, post
-from whoto import device, models
+from whoto import device, models, nvidia
 
 
 @pytest.fixture(autouse=True)
@@ -88,6 +88,7 @@ def test_settings_say_what_it_runs_on(library, monkeypatch, avail, card, why, cu
     monkeypatch.setattr(device, "_nvidia", lambda: card)
     monkeypatch.setattr(device, "_works", lambda p: why)
     monkeypatch.setattr(device, "_cuda_major", lambda: cuda)
+    monkeypatch.setattr(nvidia, "can_download", lambda: False)  # on Windows it's offered instead (see test_installed.py)
     c = client_for(library[0])
     html = get(c, "/api/device").get_json()["html"]
     assert device.check()["state"] == state and says in html

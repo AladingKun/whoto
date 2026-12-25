@@ -29,8 +29,7 @@ jobs:
           python -m pip install -r installer/requirements.txt pytest
           if ($LASTEXITCODE) { throw "pip failed" }
       - name: Tests
-        continue-on-error: true  # the installed app itself is tried below; what failed is shown on the run's page
-        run: |
+        run: |  # what failed is shown on the run's page
           python -m pytest -q --tb=short -rfE 2>&1 | Tee-Object -Variable out
           if ($LASTEXITCODE) {
             $t = ($out | Out-String)
