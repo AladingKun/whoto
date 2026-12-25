@@ -14,7 +14,7 @@
 
 一個私密的 AI 照片整理工具，完全在你的電腦上執行。沒有雲端，不用帳號，沒有訂閱。**你的照片始終屬於你。**
 
-![Whoto](docs/images/people.jpg)
+![Whoto](docs/images/tour.gif)
 
 ## ✨ 功能
 

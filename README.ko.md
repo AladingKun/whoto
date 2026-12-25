@@ -14,7 +14,7 @@
 
 내 컴퓨터에서만 작동하는 비공개 AI 사진 정리 앱입니다. 클라우드도, 계정도, 구독도 없습니다. **사진은 언제나 내 것입니다.**
 
-![Whoto](docs/images/people.jpg)
+![Whoto](docs/images/tour.gif)
 
 ## ✨ 기능
 

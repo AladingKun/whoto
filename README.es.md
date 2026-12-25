@@ -14,7 +14,7 @@
 
 Un organizador de fotos privado con IA que funciona por completo en tu ordenador. Sin nube, sin cuenta, sin suscripción. **Tus fotos siguen siendo tuyas.**
 
-![Whoto](docs/images/people.jpg)
+![Whoto](docs/images/tour.gif)
 
 ## ✨ Funciones
 

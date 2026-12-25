@@ -14,7 +14,7 @@
 
 Un classeur de photos privé, avec IA, qui fonctionne entièrement sur votre ordinateur. Pas de cloud, pas de compte, pas d’abonnement. **Vos photos restent les vôtres.**
 
-![Whoto](docs/images/people.jpg)
+![Whoto](docs/images/tour.gif)
 
 ## ✨ Fonctions
 

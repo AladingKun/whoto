@@ -14,7 +14,7 @@
 
 A private, AI-powered photo organiser that runs entirely on your computer. No cloud, no account, no subscription. **Your photos stay yours.**
 
-![The People page: everyone Whoto found, with their names](docs/images/people.jpg)
+![A short tour: naming a face, a person through the years, a search and the family](docs/images/tour.gif)
 
 ## ✨ Features
 

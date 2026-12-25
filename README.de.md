@@ -14,7 +14,7 @@
 
 Ein privater Foto-Organizer mit KI, der komplett auf deinem Computer läuft. Keine Cloud, kein Konto, kein Abo. **Deine Fotos bleiben deine.**
 
-![Whoto](docs/images/people.jpg)
+![Whoto](docs/images/tour.gif)
 
 ## ✨ Funktionen
 
