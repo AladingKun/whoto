@@ -52,3 +52,5 @@ let PMT=0;function pMonth(){PMT=0;const m=document.querySelector('.pmonth'),g=do
 addEventListener('scroll',()=>{if(!PMT)PMT=requestAnimationFrame(pMonth)},{passive:true});
 onPage(()=>{const b=document.querySelector('.pbar'),R=document.documentElement;document.body.classList.toggle('haspb',!!b);R.style.setProperty('--pb',b?b.offsetHeight+'px':'0px');if(!b)return;
  if(matchMedia('(max-width:760px)').matches){const z=b.querySelector('.gview>.gsize'),m=b.querySelector('.gmenu');if(z&&m)m.append(z)}pMonth();if(FP)fpPlace()});
+// Calendar and Places in the menu are the same views as the ones at the top right: they keep the filter too
+onPage(()=>{const l=[...document.querySelectorAll('.pviews a')];document.querySelectorAll('.side a.sub').forEach(a=>{if(!a.dataset.home)a.dataset.home=a.getAttribute('href');const as=new URL(a.dataset.home,location.href).searchParams.get('as'),v=l.find(x=>new URL(x.href).searchParams.get('as')===as);a.setAttribute('href',v?v.getAttribute('href'):a.dataset.home)})});

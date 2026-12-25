@@ -127,11 +127,13 @@ def register(app, S):
         d = db()
         b = body()
         t = int(b["target"])
-        yes, no = [int(x) for x in b.get("yes", [])], [int(x) for x in b.get("no", [])]
+        yes, no = [int(x) for x in b.get("yes", [])], [int(x) for x in b.get("no", [])]  # those left as Not sure aren't sent
         allg = [t] + yes + no
         rows = {r["id"]: r for r in _in(d, "SELECT id, name FROM persons WHERE id IN (?)", allg)}
         if len(set(allg)) != len(allg) or any(x not in rows for x in allg) or any(rows[y]["name"] for y in yes):
             return jsonify(error="These groups changed since the page loaded. Reload the page.")
+        if not yes and not no:
+            return jsonify(error="Nothing was chosen.")
         snap = snapshot(d, allg)
         merge_strays(d, yes, t)
         for y in yes:

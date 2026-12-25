@@ -37,7 +37,7 @@ async function api(url,body,go,show){const w=setTimeout(()=>toast('Working…'),
  if(go===true)go=null;else if(go||j.go){if(j.msg)try{sessionStorage.setItem('toast',j.msg)}catch(e){}goAway(go||j.go);return}
  if(/faces\/confirm$/.test(url)&&body.ids)await okPop(body.ids);
  refresh(j.msg,{top:arguments[2]===true,back:url==='/api/undo'})}
-function undo(){api('/api/undo')}
+function undo(){if(document.getElementById('sv')&&svUndo())return;api('/api/undo')}
 // a green ✓ on the faces just confirmed, before they leave the list
 async function okPop(ids){const s=new Set(ids.map(String)),els=[...document.querySelectorAll('.face[data-id]')].filter(e=>s.has(e.dataset.id));
  if(!els.length)return;els.forEach(e=>{e.classList.remove('sel');e.classList.add('okd')});await new Promise(r=>setTimeout(r,MOTION()?420:120))}

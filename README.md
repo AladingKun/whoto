@@ -24,7 +24,7 @@ A private, AI-powered photo organiser that runs entirely on your computer. No cl
 |:---:|---|---|
 | 👥 | **People** | Finds everyone in your photos. Name, merge, hide or clean them up, and choose their picture |
 | ✅ | **To do** | A list of what's left to sort, one button each. Naming the 25 biggest groups sorts most of a library |
-| 🙋 | **Same person?** | Asks about groups that look alike. One click merges them, and the answer is remembered |
+| 🙋 | **Same person?** | Says yes, no or not sure to groups that look alike, in short rounds. Whoto only learns from what you say |
 | 🎞️ | **Through the years** | Someone's best photo of every year, with who they were with and where |
 | 🎁 | **Year in photos** | One year at a glance: the best photo of each month, who was there, who came back, where you went |
 | ✨ | **Feels alive** | The page updates in place as you work, portraits grow into their page, and merging, confirming and undoing show what happened |
@@ -288,9 +288,9 @@ This model is optional: you turn it on in **Settings**. Like the face models, it
 ## ⏱️ Your first hour with Whoto
 
 1. **Scan your photos** (see [Quick start](#quick-start)).
-2. **Open To do** at the top of the menu and work from the top down. It lists what's left, with a button for each:
+2. **Open To do** at the top of the menu and start with what it suggests. Below it is everything else that's left:
    - **Groups to name:** start here. Name the biggest groups first: about 25 names, then **Update groups**, sort most of a library.
-   - **Same person?** Is this group the same person as that one? One click merges them.
+   - **Same person?** Is this group the same person as that one? Same, different, or not sure.
    - **Faces to check:** faces in your named people that Whoto is unsure about.
    - **Duplicate photos**, **Strangers to clean up** and **Unsorted faces** (optional).
    - **Update groups:** run it after a batch of changes. Named people pull the right faces towards them, so quality improves as you go.
@@ -329,9 +329,9 @@ Click a section to open it.
   - Click faces to select them (**shift-click** selects a range), then **Not this person** or **Move to…**.
   - **Confirm selected**, or **Confirm whole page** to confirm every face you didn't select.
   - Tabs: **Not confirmed** and **Confirmed ✓**.
-- **Same person?** shows one person at a time with every group that might be them, likeliest first.
-  Click the groups that are them (**Select very likely** picks the likeliest), then **Yes for selected, No for the rest**.
-  **Pairs** shows one question at a time instead.
+- **Same person?** goes through people in short rounds (5, 10, 25 or all), favourites and family first. For each group that might be them, choose **Same**, **Different** or **Not sure**, then **Apply**.
+  Every group starts as **Not sure**, which changes nothing: Whoto only learns from what you say. Click a face to **look closer**, next to the person's own face from about the same time.
+  You can stop at any point: the round and your choices are still there later, also after closing Whoto. **⋯** has the quick ways, and **pairs** (two groups at a time).
 - **Look-alikes** (a tab on a person's page): faces that look like them but aren't in their group. Handy for telling relatives apart.
   Pick the right ones and click **Yes**, or **Not *name*** so they aren't shown again.
 - **Through the years** (a tab on a person's page): their best photo of every year, with who they were with and where. The row of faces at the top shows them growing up.
@@ -357,7 +357,7 @@ Click a section to open it.
 - **Selecting:** on Review faces, Unsorted, Strangers and Look-alikes, the bar at the top shows what you can do once you select something.
   **Show N per page** shows more at once (for example 1,000 faces).
 - **Undo** (**↶ Undo** or Ctrl+Z) takes back your last change, up to 50 steps. **Update groups** clears the history, because faces move around.
-- **Keyboard keys** are shown on the buttons (for example Strangers **S/K/N/L**, Same person? **1–9, Y, O, S**).
+- **Keyboard keys** are shown on the buttons (for example Strangers **S/K/N/L**, Same person? **Y, N, U**).
 
 </details>
 
@@ -920,7 +920,8 @@ whoto/
     ├── app.py      makes the web app and adds each part below
     ├── shared.py   what the pages share: library connection, page layout, photo grids, background jobs
     ├── security.py only this computer's own Whoto pages may talk to Whoto
-    ├── people.py   People, a person's page, Same person?, Review faces
+    ├── people.py   People, a person's page, Review faces
+    ├── review.py   Same person?
     ├── actions.py  the buttons: name, merge, hide, confirm, move or delete faces, Undo
     ├── photos.py   Photos, a photo's page, thumbnails and face pictures
     ├── filters.py  the filter of Photos, which the list, calendar, map, search and people's pages share

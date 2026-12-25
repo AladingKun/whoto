@@ -24,7 +24,7 @@ Um organizador de fotos privado com IA que roda inteiramente no seu computador. 
 |:---:|---|---|
 | 👥 | **Pessoas** | Encontra todo mundo nas suas fotos. Dê nome, junte, oculte, limpe e escolha a imagem de cada um |
 | ✅ | **Pendências** | O que falta organizar, com um botão para cada coisa. Dar nome aos 25 maiores grupos organiza quase tudo |
-| 🙋 | **A mesma pessoa?** | Pergunta sobre grupos parecidos. Um clique junta, e a resposta fica guardada |
+| 🙋 | **A mesma pessoa?** | Sim, não ou não sei para grupos parecidos, em rodadas curtas. O Whoto só aprende com o que você diz |
 | 🎞️ | **Ao longo dos anos** | A melhor foto de alguém em cada ano, com quem estava e onde |
 | 🎁 | **O ano em fotos** | Um ano num relance: a melhor foto de cada mês, quem estava lá, quem voltou e aonde você foi |
 | ✨ | **Fluido** | A página se atualiza enquanto você trabalha, os retratos se abrem na página da pessoa, e ao juntar, confirmar ou desfazer você vê o que aconteceu |
@@ -326,9 +326,9 @@ Clique numa seção para abri-la.
   - Clique nos rostos para selecioná-los (**Shift+clique** seleciona um intervalo), depois **Não é esta pessoa** ou **Mover para…**.
   - **Confirmar selecionados**, ou **Confirmar a página inteira** para confirmar todos os rostos que você não selecionou.
   - Abas: **Não confirmados** e **Confirmado ✓**.
-- **A mesma pessoa?** mostra uma pessoa por vez com todos os grupos que podem ser ela, os mais prováveis primeiro.
-  Clique nos grupos que são ela (**Selecionar os muito prováveis** escolhe os mais prováveis), depois **Sim para os selecionados, Não para o resto**.
-  **Pares** mostra uma pergunta por vez.
+- **A mesma pessoa?** percorre as pessoas em rodadas curtas (5, 10, 25 ou todas), favoritas e família primeiro. Para cada grupo que pode ser ela, escolha **A mesma**, **Outra** ou **Não sei**, e depois **Aplicar**.
+  Todo grupo começa em aberto, e isso não muda nada: o Whoto só aprende com o que você diz. Clique num rosto para **ver de perto**, ao lado do rosto da pessoa na mesma época.
+  Pare quando quiser: a rodada e suas escolhas continuam lá, mesmo depois de fechar o Whoto. Em **⋯** ficam os atalhos e os **pares** (dois grupos por vez).
 - **Parecidos** (uma aba na página de uma pessoa): rostos que se parecem com ela mas não estão no grupo dela. Útil para distinguir parentes.
   Escolha os certos e clique em **Sim**, ou em **Não é *nome*** para que não apareçam de novo.
 - **A mesma pessoa dividida em duas?** Dê o mesmo nome aos dois grupos, ou use **Juntar a…**.
@@ -352,7 +352,7 @@ Clique numa seção para abri-la.
 - **Selecionar:** em Revisar rostos, Não organizados, Desconhecidos e Parecidos, a barra no topo mostra o que você pode fazer depois de selecionar algo.
   **Mostrar N por página** mostra mais de uma vez (por exemplo 1.000 rostos).
 - **Desfazer** (**↶ Desfazer** ou Ctrl+Z) volta sua última mudança, até 50 passos. **Atualizar grupos** apaga o histórico, porque os rostos mudam de lugar.
-- **Atalhos de teclado** aparecem nos botões (por exemplo Desconhecidos **S/K/N/L**, A mesma pessoa? **1–9, Y, O, S**).
+- **Atalhos de teclado** aparecem nos botões (por exemplo Desconhecidos **S/K/N/L**, A mesma pessoa? **Y, N, U**).
 - **Ao longo dos anos** (uma aba na página de uma pessoa): a melhor foto de cada ano, com quem estava e onde. A fileira de rostos no topo mostra a pessoa crescendo.
 
 </details>

@@ -24,7 +24,7 @@ Ein privater Foto-Organizer mit KI, der komplett auf deinem Computer läuft. Kei
 |:---:|---|---|
 | 👥 | **Personen** | Findet alle Menschen auf deinen Fotos. Benennen, zusammenführen, ausblenden, aufräumen und ihr Bild wählen |
 | ✅ | **Zu tun** | Was noch zu sortieren ist, mit einer Schaltfläche für jedes. Die 25 größten Gruppen zu benennen sortiert das meiste |
-| 🙋 | **Dieselbe Person?** | Fragt nach Gruppen, die sich ähneln. Ein Klick führt sie zusammen, und die Antwort wird gemerkt |
+| 🙋 | **Dieselbe Person?** | Ja, nein oder unsicher zu Gruppen, die sich ähneln, in kurzen Runden. Whoto lernt nur aus dem, was du sagst |
 | 🎞️ | **Über die Jahre** | Das beste Foto von jemandem aus jedem Jahr, mit wem und wo |
 | 🎁 | **Das Jahr in Fotos** | Ein Jahr auf einen Blick: das beste Foto jedes Monats, wer dabei war, wer wieder da ist und wo du warst |
 | ✨ | **Flüssig** | Die Seite ändert sich, während du arbeitest, Porträts wachsen in ihre Seite, und beim Zusammenführen, Bestätigen und Rückgängigmachen siehst du, was passiert ist |
@@ -326,9 +326,9 @@ Klicke auf einen Abschnitt, um ihn zu öffnen.
   - Klicke Gesichter an, um sie auszuwählen (**Umschalt+Klick** wählt einen Bereich), dann **Nicht diese Person** oder **Verschieben nach…**.
   - **Auswahl bestätigen**, oder **Ganze Seite bestätigen**, um alle nicht ausgewählten Gesichter zu bestätigen.
   - Reiter: **Nicht bestätigt** und **Bestätigt ✓**.
-- **Dieselbe Person?** zeigt jeweils eine Person mit allen Gruppen, die sie sein könnten, die wahrscheinlichsten zuerst.
-  Klicke die Gruppen an, die sie sind (**Sehr wahrscheinliche auswählen** wählt die wahrscheinlichsten), dann **Ja für die Auswahl, Nein für den Rest**.
-  **Paare** zeigt stattdessen eine Frage nach der anderen.
+- **Dieselbe Person?** geht in kurzen Runden durch die Personen (5, 10, 25 oder alle), Favoriten und Familie zuerst. Wähle für jede mögliche Gruppe **Dieselbe**, **Andere** oder **Unsicher**, dann **Anwenden**.
+  Jede Gruppe beginnt als **Unsicher**, und das ändert nichts: Whoto lernt nur aus dem, was du sagst. Klicke ein Gesicht an, um es **genauer anzusehen**, neben dem Gesicht der Person aus etwa derselben Zeit.
+  Du kannst jederzeit aufhören: Die Runde und deine Auswahl bleiben, auch nach dem Schließen. Unter **⋯** gibt es Abkürzungen und die **Paare** (zwei Gruppen auf einmal).
 - **Ähnliche** (ein Reiter auf der Seite einer Person): Gesichter, die ihr ähneln, aber nicht in ihrer Gruppe sind. Praktisch, um Verwandte auseinanderzuhalten.
   Wähle die richtigen und klicke **Ja**, oder **Nicht *Name***, damit sie nicht mehr gezeigt werden.
 - **Dieselbe Person in zwei Gruppen?** Gib beiden Gruppen denselben Namen oder nutze **Zusammenführen mit…**.
@@ -352,7 +352,7 @@ Klicke auf einen Abschnitt, um ihn zu öffnen.
 - **Auswählen:** Bei Gesichter prüfen, Unsortiert, Unbekannte und Ähnliche zeigt die Leiste oben, was du tun kannst, sobald etwas ausgewählt ist.
   **N pro Seite zeigen** zeigt mehr auf einmal (zum Beispiel 1.000 Gesichter).
 - **Rückgängig** (**↶ Rückgängig** oder Strg+Z) nimmt deine letzte Änderung zurück, bis zu 50 Schritte. **Gruppen aktualisieren** löscht den Verlauf, weil sich Gesichter verschieben.
-- **Tastenkürzel** stehen auf den Schaltflächen (zum Beispiel Unbekannte **S/K/N/L**, Dieselbe Person? **1–9, Y, O, S**).
+- **Tastenkürzel** stehen auf den Schaltflächen (zum Beispiel Unbekannte **S/K/N/L**, Dieselbe Person? **Y, N, U**).
 - **Über die Jahre** (ein Reiter auf der Seite einer Person): ihr bestes Foto aus jedem Jahr, mit wem und wo. Die Reihe der Gesichter oben zeigt, wie sie älter wird.
 
 </details>

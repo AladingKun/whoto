@@ -12,7 +12,7 @@ import numpy as np
 from ..backups import backup_if_old
 from ..copies import best_copy, copy_sets, find_copies
 from ..db import bump_faces_version, connect_db, face_data, FACES_COLS_ALL, get_settings
-from ..grouping import _Groups, find_suggestions, person_fit, side_faces
+from ..grouping import person_fit, side_faces
 from ..paths import shown_path
 from ..places import nice_date
 from ..strangers import ENOUGH_NAMES
@@ -88,11 +88,8 @@ def register(app, S):
     def todo_counts():
         d = db()
 
-        def questions():
-            st = state(d)
-            gr = _Groups(d, st)
-            return gr, find_suggestions(d, gr)
-        nq = len(memo("suggest", questions)[1])
+        nq, who = len(S.questions(d)[1]), S.ask_about(d)
+        covers = S.pick_covers(d, who[:5])
 
         def check():  # unsure faces in each named person (as marked on Review faces)
             fd = face_data(d)
@@ -108,7 +105,9 @@ def register(app, S):
             names = {r[0]: r[1] for r in _in(d, "SELECT id, COALESCE(name, 'Unnamed group') FROM persons WHERE id IN (?)", pids.tolist())}
             return sorted(([int(p), names.get(int(p), "?"), int(c)] for p, c in zip(pids, cnt)), key=lambda x: -x[2])
         ck = memo("todo_check", check)
-        return jsonify(questions=nq, check=sum(c for _, _, c in ck), people=ck[:12])
+        cc = S.pick_covers(d, [p for p, _, _ in ck[:5]])
+        return jsonify(questions=nq, check=sum(c for _, _, c in ck), people=ck[:12], ask=len(who), lib=S.lib_tag(d),
+                       faces={"q": [covers[i] for i in who[:5] if covers.get(i)], "check": [cc[p] for p, _, _ in ck[:5] if cc.get(p)]})
 
     @app.route("/strangers")
     def strangers():

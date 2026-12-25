@@ -7,7 +7,7 @@ import numpy as np
 from .. import nvidia
 from ..common import SIDE_TURN
 from ..db import face_data, get_settings
-from ..grouping import _Groups, find_suggestions, person_fit, side_faces
+from ..grouping import person_fit
 from ..paths import scan_roots
 from .icons import ic
 
@@ -136,120 +136,6 @@ def register(app, S):
                 + ('<div id="devst" class="devst wgpu" data-offer="1"></div><script>devCheck()</script>' if nvidia.can_download() and not nvidia.have() else "")
                 + '<p class="muted wmore">You can add more folders later, in Settings → Folders.</p></div>'
                 '<script>scanPoll()</script>')
-
-    @app.route("/suggest")
-    def suggest():
-        d = db()
-        thr = get_settings(d)["threshold"]
-        st = state(d)
-
-        def make():
-            gr = _Groups(d, st)
-            return gr, find_suggestions(d, gr)
-        groups, sugg = memo("suggest", make)
-        per = 15
-
-        fd = face_data(d)  # cached, so the page doesn't read thumbnails from the database
-        person, conf = st[:2]
-        quality = fd["score"] * np.minimum(fd["px"], 160)
-        sidef = memo("side", lambda: side_faces(d, fd["ids"]))
-
-        def faces_of(pid, k=6):
-            m = np.nonzero(person == pid)[0]
-            fids = fd["ids"][m[np.lexsort((-quality[m], -conf[m], sidef[m]))[:k]]]  # not side-on, confirmed, clearest first
-            return "".join(f'<img loading="lazy" src="/face/{f}.jpg">' for f in fids), len(np.unique(fd["photo"][m]))
-
-        def side(pid):
-            name = d.execute("SELECT name FROM persons WHERE id=?", (pid,)).fetchone()["name"]
-            imgs, nphotos = faces_of(pid)
-            nm = escape(name) if name else '<span class="muted">Unnamed group</span>'
-            return (f'<a class="qside" href="/p/{pid}" target="_blank" title="Open this group in a new tab">'
-                    f'<div class="qfaces">{imgs}</div><div class="n">{nm}</div><div class="c">{nphotos:,} photos</div></a>'), name
-
-        regroup = ('<div class="bar"><button onclick="regroup(\'/suggest\')" '
-                   'title="Sort all faces again using everyone you have confirmed, then show the new questions">'
-                   'Update groups now</button><span class="muted">After some answers, click this so the other groups '
-                   'can join the people you confirmed. (Undo isn\'t possible for earlier answers after that.)</span></div>')
-
-        if request.args.get("view") != "pairs":
-            # one person at a time, with every group that might be them
-            skip = {int(x) for x in request.args.get("skip", "").split(",") if x.isdigit()}
-            target, cands = None, []
-            for _, b, _ in sugg:
-                if b not in skip:
-                    cands = groups.candidates(b)
-                    if cands:
-                        target = b
-                        break
-            switch = ('<div class="tabs"><span class="tlbl">Show</span><a href="/suggest" class="on">One person at a time</a>'
-                      '<a href="/suggest?view=pairs">Pairs</a></div>')
-            if target is None:
-                msg = ("No questions right now. Naming more people, or updating groups, can bring up new ones."
-                       if not skip else 'No more people to ask about. <a href="/suggest"><u>Start again</u></a> '
-                                        'to see the ones you skipped.')
-                return page("Same person?", f'<h1>Same person?</h1>{switch}<p class="muted">{msg}</p>{regroup}', "suggest")
-            tname = groups.info[target]["name"]
-            who = escape(tname) if tname else "this person"
-            imgs, nph = faces_of(target, 8)
-            head = (f'<div class="gtarget"><a class="qside" href="/p/{target}" target="_blank" title="Open in a new tab">'
-                    f'<div class="qfaces wide">{imgs}</div></a><div><h2>Which of these are {who}?</h2>'
-                    f'<div class="muted">{escape(tname) if tname else "Unnamed group"} · {nph:,} photos · '
-                    f'{len(cands)} group{"s" if len(cands) != 1 else ""} that look alike, likeliest first</div></div></div>')
-            cards = []
-            for k, (pid, s) in enumerate(cands, 1):
-                im, n = faces_of(pid)
-                likely = s >= thr
-                cards.append(f'<div class="gcard{" likely" if likely else ""}" data-gid="{pid}" onclick="gtog(this,event)">'
-                             + (f'<kbd class="kb gnum" title="Press {k} to select or unselect">{k}</kbd>' if k <= 9 else "")
-                             + f'<div class="qfaces">{im}</div><div class="c"><span>{n:,} photo{"s" if n != 1 else ""} · '
-                             f'{"very likely" if likely else "maybe"}</span>'
-                             f'<a href="/p/{pid}" target="_blank" title="Open this group in a new tab" '
-                             f'onclick="event.stopPropagation()">open ↗</a></div></div>')
-            nxt = ",".join(str(x) for x in sorted(skip | {target}))
-            body = (f'<h1>Same person?</h1>{switch}'
-                    f'<div class="stats"><span><b>{len(sugg):,}</b> questions left</span></div>'
-                    f'<details class="help"><summary>How this works</summary><p>Click the groups that are {who}, then '
-                    f'<b>Yes for selected, No for the rest</b>: the selected groups are merged into {who}, and you '
-                    f'won\'t be asked about the others again. Not sure about some? <b>Yes for selected only</b> '
-                    f'leaves the others to be asked again later. ↶ Undo (Ctrl+Z) takes back the last answer.</p></details>{head}'
-                    f'<div class="bar"><button onclick="gall(\'.gcard.likely\')">Select very likely <kbd class="kb">L</kbd></button>'
-                    f'<button onclick="gall(\'.gcard\')">Select all <kbd class="kb">A</kbd></button>'
-                    f'<button onclick="gall(null)">Clear <kbd class="kb">C</kbd></button>'
-                    f'<span id="gselc" class="muted"></span><span class="muted kbhint">Keys: 1–9 select a group</span></div>'
-                    f'<div class="ggrid">{"".join(cards)}</div>'
-                    f'<div class="bar gbar"><button class="pri" onclick="gsend({target},1)">Yes for selected, No for the rest <kbd class="kb">Y</kbd></button>'
-                    f'<button data-needg disabled onclick="gsend({target},0)">Yes for selected only <kbd class="kb">O</kbd></button>'
-                    f'<a class="btn" href="/suggest?skip={nxt}" id="gskip">Skip {who} <kbd class="kb">S</kbd></a></div>{regroup}'
-                    f'<script>todoKeys({{num:i=>{{const c=document.querySelectorAll(".gcard")[i-1];if(c)gtog(c)}},'
-                    f'l:()=>gall(".gcard.likely"),a:()=>gall(".gcard"),c:()=>gall(null),y:()=>gsend({target},1),'
-                    f'o:()=>{{if(selGroups().length)gsend({target},0)}},s:()=>document.getElementById("gskip").click()}})</script>')
-            return page("Same person?", body, "suggest")
-
-        cards = []
-        for a, b, s in sugg[:per]:
-            ha, _ = side(a)
-            hb, nb = side(b)
-            q = f"Is this {escape(nb)}?" if nb else "Are these the same person?"
-            hint = "Very likely" if s >= thr else "Maybe"
-            yes = "Yes, merge" if not nb else f"Yes, it’s {escape(nb)}"
-            cards.append(
-                f'<div class="qcard"><div class="qhead"><b>{q}</b><span class="muted">{hint}</span></div>'
-                f'<div class="qpair">{ha}{hb}</div><div class="bar">'
-                f'<button class="pri qy" onclick="pairAnswer(this,{a},{b},1)">{yes} <kbd class="kb">Y</kbd></button>'
-                f'<button class="qn" onclick="pairAnswer(this,{a},{b},0)">No, different people <kbd class="kb">N</kbd></button>'
-                f'<button class="qs" onclick="this.closest(\'.qcard\').remove()">Skip <kbd class="kb">S</kbd></button></div></div>')
-        if cards:
-            intro = (f'<p class="muted">{len(sugg):,} pair{"s" if len(sugg) != 1 else ""} of groups look alike. '
-                     'Every answer is remembered: <b>Yes</b> merges them, <b>No</b> keeps them apart for good. '
-                     'Both answers confirm the groups, so later scans use their faces to sort new photos. '
-                     'Click a group to see all of it. New questions can appear after you answer.</p>')
-        else:
-            intro = ('<p class="muted">No questions right now. Naming more people, or updating groups, '
-                     'can bring up new ones.</p>')
-        switch = ('<div class="tabs"><span class="tlbl">Show</span><a href="/suggest">One person at a time</a>'
-                  '<a href="/suggest?view=pairs" class="on">Pairs</a></div>')
-        keys = ('<script>todoKeys({y:()=>qkey(".qy"),n:()=>qkey(".qn"),s:()=>qkey(".qs")})</script>' if cards else "")
-        return page("Same person?", f'<h1>Same person?</h1>{switch}{intro}{regroup}<div class="qlist">{"".join(cards)}</div>{keys}', "suggest")
 
     def check_queue(d):
         """Faces of named people you haven't confirmed, the least sure first: [(fit, face id, person id)]."""

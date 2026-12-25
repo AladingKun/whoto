@@ -130,8 +130,8 @@ def build(app, db_path, models_dir):
             body = '<a class="crumb" href="/todo">← To do</a>' + body
         navh = "".join(f'<a href="{u}" class="{"sub" if "?as=" in u else ""}{" on" if nav == k else ""}">{ic(i, 18 if "?as=" in u else 20)}<span>{t}</span></a>' for k, u, t, i in tabs)
         people_js = memo("people_js", lambda: json.dumps(memo("named", lambda: named_people(d)), ensure_ascii=False).replace("</", "<\\/"))
-        last = d.execute("SELECT label FROM undo ORDER BY id DESC LIMIT 1").fetchone()
-        undo_btn = (f'<button id="undo" class="undo" onclick="undo()" title="Undo: {escape(last["label"])} (Ctrl+Z)">'
+        last = d.execute("SELECT id, label FROM undo ORDER BY id DESC LIMIT 1").fetchone()
+        undo_btn = (f'<button id="undo" class="undo" data-step="{last["id"]}|{escape(last["label"])}" onclick="undo()" title="Undo: {escape(last["label"])} (Ctrl+Z)">'
                     f'{ic("undo", 16)}<span>Undo</span><span class="ulbl">{escape(last["label"])}</span></button>' if last else
                     f'<button id="undo" class="undo" onclick="undo()" hidden>{ic("undo", 16)}<span>Undo</span><span class="ulbl"></span></button>')
         la, th = lang(), theme()
@@ -141,7 +141,7 @@ def build(app, db_path, models_dir):
                 + ('<script>MAPOFF=1</script>' if memo("mapoff", lambda: map_offline(d)) else "")
                 + '</head><body>'
                 f'<aside class="side"><a class="logo" href="/"><span class="lg"></span>Whoto</a><nav>{navh}</nav>'
-                f'<div class="sfoot">{nphotos:,} photos<br>{nfaces:,} faces<br><span>Everything stays on this computer</span><a href="/about">About Whoto</a></div></aside>'
+                f'<div class="sfoot">{nphotos:,} photos<br>{nfaces:,} faces<br><span>Your photos stay on this computer</span><a href="/about">About Whoto</a></div></aside>'
                 f'<div class="app"><header>'
                 + ('<button class="hback" onclick="history.back()" title="Back" aria-label="Back">←</button><script>ownWindow()</script>' if OWN_WINDOW["up"] else "") +
                 f'<input id="find" type="search" placeholder="Find a person, date or place…" title="A name, a year (2015), a month (March 2015, 2015-03, 2015年3月), a day, or a place" autocomplete="off" spellcheck="false"><kbd class="fk">/</kbd>'
@@ -615,50 +615,36 @@ def build(app, db_path, models_dir):
         lr = d.execute("SELECT v FROM meta WHERE k='last_regroup'").fetchone()
         last = json.loads(lr[0])["time"] if lr else None
 
-        TICON = {"copies": "copy", "q": "merge", "check": "scan", "name": "pen", "strangers": "userx", "unsorted": "inbox", "update": "refresh", "edits": "pen"}
+        TICON = {"copies": "copy", "q": "merge", "check": "scan", "name": "pen", "strangers": "userx", "unsorted": "inbox", "edits": "pen"}
 
-        def task(key, num, title, text, btn, href=None, onclick=None, done_text="Nothing to do here"):
-            n = "…" if num is None else f"{num:,}"
-            act = (f'<a class="btn pri" href="{href}">{btn}</a>' if href else f'<button class="pri" onclick="{onclick}">{btn}</button>')
-            return (f'<div class="task{" done" if num == 0 else ""}" id="t-{key}"><div class="ticon">{ic(TICON[key], 22)}</div><div class="tnum">{n}</div>'
-                    f'<div class="ttext"><div class="ttitle">{title}</div><div class="muted">{text}</div>'
-                    f'<div class="tdone muted">✓ {done_text}</div></div><div class="tact">{act}</div></div>')
+        def task(key, num, title, text, href=None, onclick=None):
+            n = '<i class="wait"></i>' if num is None else f"{num:,}"
+            tag, act = ("a", f'href="{href}"') if href else ("button", f'type="button" onclick="{onclick}"')
+            return (f'<div class="task{" done" if num == 0 else ""}" id="t-{key}"><span class="ticon">{ic(TICON[key], 20)}</span>'
+                    f'<div class="ttext"><{tag} class="tgo" {act}>{title}</{tag}><div class="muted">{text}</div></div><span class="tnum">{n}</span>{ic("chevron", 18)}</div>')
         tasks = [
-            task("q", None, "Same person?", "Groups that look like someone you named. Say yes or no and they're merged "
-                 "(or never asked again).", "Answer", "/suggest", done_text="No questions right now"),
-            task("check", None, "Faces to check", "Faces in your named people that might be someone else, one at a time: "
-                 "yes, no or someone else (keys Y, N, S).", "Start checking", "/check",
-                 done_text="All faces of your named people look right"),
-            task("name", big, "Groups to name", "Unnamed groups that may be people you know: close to the camera, or with people you named. "
-                 "Open one and type a name.", "Name them", "/strangers?tab=name", done_text="Everyone you may know has a name"),
-            task("copies", None, "Duplicate photos", "The same photo in more than one folder counts everyone in it twice. "
-                 "Leave out the extra copies (your files aren't touched).", "Check them", "/copies",
-                 done_text="No copies found"),
-            task("strangers", small, "Strangers to clean up", "Unnamed groups that look like strangers: small in the picture, in crowds, not with people you named. "
-                 "Go through them and hide them.", "Clean up", "/strangers", done_text="No likely strangers left"),
-            task("unsorted", unsorted_n, 'Unsorted faces <span class="tag opt">optional</span>',
-                 "Clear faces not in any group, in photos where people you named are: often relatives and friends. "
-                 "Assign the ones you care about; delete the rest.", "Sort them", "/unsorted",
-                 done_text="Nothing worth a look left"),
-            task("edits", len(S.edits_waiting(d)), 'Changes only Whoto knows <span class="tag opt">optional</span>',
-                 "Dates, places and captions you changed that aren’t in the photo files yet. Write them there so other programs see them too.", "Look at them", "/edits",
-                 done_text="Nothing waiting"),
-            task("update", changes, "Update groups",
-                 (f"{changes:,} change{'s' if changes != 1 else ''} since the last update"
-                  + (f" ({escape(last)})" if last else "") + ". Sorts every face that isn't confirmed again, using "
-                  "everything you've named and confirmed: faces can join the right people and new questions appear. "
-                  "<b>Undo can't go back past an update.</b>"),
-                 "Update groups", onclick="updateGroups()", done_text="Up to date"),
+            task("q", None, "Same person?", "Groups that may be someone you named.", "/suggest"),
+            task("check", None, "Faces to check", "Faces that may be with the wrong person.", "/check"),
+            task("name", big, "Groups to name", "People you may know, still without a name.", "/strangers?tab=name"),
+            task("copies", None, "Duplicate photos", "The same photo in more than one folder.", "/copies"),
+            task("strangers", small, "Strangers to clean up", "People you probably don’t know. Hide them.", "/strangers"),
+            task("unsorted", unsorted_n, "Unsorted faces", "Single faces, for when you feel like it.", "/unsorted"),
+            task("edits", len(S.edits_waiting(d)), "Changes only Whoto knows", "Dates, places and captions not in your photo files yet.", "/edits"),
         ]
-        start = ""
-        if big and sum(1 for r in people if r["name"]) < 20:
-            # a new library: names first. Tested by hiding all names (evaluate, "effort"): naming the 25 biggest groups put 91% of the
-            # faces under the right name; 25 answers to Same person? about groups without a name put none there
-            tasks.insert(0, tasks.pop(2))
-            start = ('<p><b>Start by naming the biggest groups.</b> About 25 names, then <b>Update groups</b>, sort most of a library.</p>')
-        body = ('<h1>To do</h1>' + start + S.missing_note(d) + new_photos_note(d) + '<p class="muted">Work from the top down. Every step can be undone with ↶ Undo '
-                '(except updating groups).</p><div class="tasks">' + "".join(tasks) + '</div>'
-                '<script>todoCounts();todoCopies()</script>')
+        upd = ""
+        if changes:
+            upd = (f'<div class="tupd">{ic("refresh", 20)}<div><b>Update groups</b><div class="muted">{changes:,} change{"s" if changes != 1 else ""} since the last update'
+                   + (f" ({escape(last)})" if last else "") + ". Sorts every face that isn't confirmed again, using "
+                   "everything you've named and confirmed: faces can join the right people and new questions appear. "
+                   "<b>Undo can't go back past an update.</b></div></div><button onclick=\"updateGroups()\">Update groups</button></div>")
+        # a new library: names first. Tested by hiding all names (evaluate, "effort"): naming the 25 biggest groups put 91% of the
+        # faces under the right name; 25 answers to Same person? about groups without a name put none there
+        first = bool(big and sum(1 for r in people if r["name"]) < 20)
+        start = ('<p><b>Start by naming the biggest groups.</b> About 25 names, then <b>Update groups</b>, sort most of a library.</p>' if first else "")
+        data = {"first": first, "lib": lib_tag(d), "name": [r["cover"] for r in U["name"][:5] if r.get("cover")], "strangers": [r["cover"] for r in U["likely"][:5] if r.get("cover")]}
+        body = ('<h1>To do</h1><p class="muted">Pick something and stop whenever you like. Nothing here has to be finished.</p>' + start + S.missing_note(d) + new_photos_note(d)
+                + '<div id="tnext" class="tnext"><i class="wait"></i></div><h2 class="toth">Everything else</h2><div class="tasks">' + "".join(tasks) + "</div>" + upd
+                + f'<script type="application/json" id="todod">{json.dumps(data)}</script><script>todoCounts();todoCopies()</script>')
         return page("To do", body, "todo")
 
     # ---- Folders: what's scanned, add folders, scan for new photos (in the background, one at a time)
@@ -765,11 +751,15 @@ def build(app, db_path, models_dir):
     def done(d, snap, label, **resp):
         """Save the undo step and commit the action."""
         snap["created"] = [r[0] for r in d.execute("SELECT id FROM persons WHERE id>?", (snap["max_pid"],))]
-        d.execute("INSERT INTO undo(time, label, data) VALUES(?,?,?)",
-                  (time.strftime("%Y-%m-%d %H:%M"), label, json.dumps(snap)))
+        step = d.execute("INSERT INTO undo(time, label, data) VALUES(?,?,?)",
+                         (time.strftime("%Y-%m-%d %H:%M"), label, json.dumps(snap))).lastrowid
         d.execute("DELETE FROM undo WHERE id <= (SELECT MAX(id) FROM undo) - 50")  # keep the last 50
         d.commit()
-        return jsonify(ok=True, label=label, **resp)
+        return jsonify(ok=True, label=label, step=f"{step}|{label}", **resp)
+
+    def lib_tag(d):
+        """What tells this library from another one, for what the browser remembers."""
+        return memo("lib_tag", lambda: d.execute("SELECT v FROM meta WHERE k='library_id'").fetchone()[0])
 
     def pname(d, pid):
         r = d.execute("SELECT name FROM persons WHERE id=?", (pid,)).fetchone()

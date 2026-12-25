@@ -24,7 +24,7 @@ Un classeur de photos privé, avec IA, qui fonctionne entièrement sur votre ord
 |:---:|---|---|
 | 👥 | **Personnes** | Trouve tout le monde sur vos photos. Nommez, fusionnez, masquez, triez, et choisissez leur image |
 | ✅ | **À faire** | Ce qui reste à trier, avec un bouton pour chaque chose. Nommer les 25 plus grands groupes trie l’essentiel |
-| 🙋 | **La même personne ?** | Pose des questions sur les groupes qui se ressemblent. Un clic les fusionne et la réponse est retenue |
+| 🙋 | **La même personne ?** | Oui, non ou pas sûr pour les groupes qui se ressemblent, par courtes séries. Whoto n’apprend que de ce que vous dites |
 | 🎞️ | **Au fil des années** | La meilleure photo de quelqu’un pour chaque année, avec qui et où |
 | 🎁 | **L’année en photos** | Une année en un coup d’œil : la meilleure photo de chaque mois, qui était là, qui est revenu, où vous êtes allé |
 | ✨ | **Fluide** | La page se met à jour pendant que vous travaillez, les portraits s’ouvrent sur leur page, et fusionner, confirmer ou annuler montre ce qui s’est passé |
@@ -326,9 +326,9 @@ Cliquez sur une section pour l’ouvrir.
   - Cliquez sur des visages pour les sélectionner (**Maj+clic** sélectionne une plage), puis **Pas cette personne** ou **Déplacer vers…**.
   - **Confirmer la sélection**, ou **Confirmer toute la page** pour confirmer tous les visages non sélectionnés.
   - Onglets : **Non confirmés** et **Confirmé ✓**.
-- **La même personne ?** affiche une personne à la fois avec tous les groupes qui pourraient être elle, les plus probables d’abord.
-  Cliquez sur les groupes qui sont elle (**Sélectionner les très probables** choisit les plus probables), puis **Oui pour la sélection, Non pour le reste**.
-  **Paires** affiche plutôt une question à la fois.
+- **La même personne ?** parcourt les personnes par courtes séries (5, 10, 25 ou toutes), favoris et famille d’abord. Pour chaque groupe possible, choisissez **La même**, **Différente** ou **Pas sûr**, puis **Appliquer**.
+  Chaque groupe commence sans réponse, et cela ne change rien : Whoto n’apprend que de ce que vous dites. Cliquez sur un visage pour le **voir de près**, à côté de celui de la personne à la même époque.
+  Arrêtez quand vous voulez : la série et vos choix restent, même après avoir fermé Whoto. **⋯** contient les raccourcis et les **paires** (deux groupes à la fois).
 - **Ressemblants** (un onglet sur la page d’une personne) : des visages qui lui ressemblent mais ne sont pas dans son groupe. Pratique pour distinguer des proches.
   Choisissez les bons et cliquez sur **Oui**, ou sur **Pas *nom*** pour qu’ils ne réapparaissent plus.
 - **La même personne coupée en deux ?** Donnez le même nom aux deux groupes, ou utilisez **Fusionner avec…**.
@@ -352,7 +352,7 @@ Cliquez sur une section pour l’ouvrir.
 - **Sélectionner :** dans Revoir les visages, Non triés, Inconnus et Ressemblants, la barre du haut montre ce que vous pouvez faire une fois quelque chose sélectionné.
   **Afficher N par page** en montre davantage à la fois (par exemple 1 000 visages).
 - **Annuler** (**↶ Annuler** ou Ctrl+Z) défait votre dernier changement, jusqu’à 50 étapes. **Mettre à jour les groupes** efface l’historique, car les visages bougent.
-- **Les raccourcis clavier** sont indiqués sur les boutons (par exemple Inconnus **S/K/N/L**, La même personne ? **1–9, Y, O, S**).
+- **Les raccourcis clavier** sont indiqués sur les boutons (par exemple Inconnus **S/K/N/L**, La même personne ? **Y, N, U**).
 - **Au fil des années** (un onglet de la page d’une personne) : sa meilleure photo de chaque année, avec qui et où. La rangée de visages en haut la montre grandir.
 
 </details>
