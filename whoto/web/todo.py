@@ -53,7 +53,7 @@ def register(app, S):
             for p, n in zip(ups[(pg - 1) * per: pg * per].tolist(), cnt[(pg - 1) * per: pg * per].tolist()):
                 allf = fd["ids"][idx[ph == p]].tolist()
                 fids = allf[:24]
-                btn = (f'<button onclick="delRow({allf})" title="Strangers, a crowd, a poster: removes these faces from Whoto '
+                btn = (f'<button class="danger" onclick="delRow({allf})" title="Strangers, a crowd, a poster: removes these faces from Whoto '
                        f'(the photo stays). Undo can bring them back">Delete{f" {n} faces" if n > 1 else ""}</button>')
                 rows.append(f'<div class="urow"><a href="/photo/{p}" data-view="{p}" class="uph"><img loading="lazy" src="/thumb/{p}.jpg" alt=""></a>'
                             f'<div class="ufaces">' + "".join(f'<img loading="lazy" src="/face/{f}.jpg" alt="">' for f in fids)
@@ -71,7 +71,7 @@ def register(app, S):
                 f', or delete the ones that don\'t matter.</p>'
                 f'<div class="bar sticky"><button onclick="selAll()">Select page</button><button data-needsel disabled onclick="selNone()">Clear</button><span id="selc" class="selc"></span><span class="selhint muted">Click faces to select them (shift-click: a range)</span>'
                 f'<button data-needsel disabled class="pri" onclick="pickPerson(\'Assign the selected faces to…\').then(p=>p&&selAct(\'/api/faces/assign\',{{ids:[...sel],name:p.name}}))">Assign to…</button>'
-                f'<button data-needsel disabled onclick="delSel()" title="Not a face, or a face that shouldn\'t be used at all: removes it from Whoto">Delete faces</button>'
+                f'<button class="danger" data-needsel disabled onclick="delSel()" title="Not a face, or a face that shouldn\'t be used at all: removes it from Whoto">Delete faces</button>'
                 f'{per_select("faces", per, total)}</div>'
                 + (faces_grid(rows) if rows else '<p class="muted">Nothing here.</p>') + pager(pg, total, per, q(), "faces"))
         return page("Unsorted faces", body, "unsorted")

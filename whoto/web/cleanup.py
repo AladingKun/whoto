@@ -255,7 +255,7 @@ def register(app, S):
         for k, e in l[(pg - 1) * PER:pg * PER]:
             best = "Best" if any(h != "same" for _, h in e) else "Suggested"
             rows += (f'<section class="clset"><div class="clr">{cell(k, best, True)}{"".join(cell(r, HOW[h], False) for r, h in e)}</div>'
-                     f'<div class="cla"><button class="clgo" onclick="clGo([this.closest(\'.clset\')])"></button>'
+                     f'<div class="cla"><button class="clgo danger" onclick="clGo([this.closest(\'.clset\')])"></button>'
                      '<button onclick="clApart(this)" title="Whoto won’t ask about them again">Not the same photo</button></div></section>')
         base = "/cleanup/copies" + ("" if how == "all" else f"?show={how}")
         say = {"all": "", "same": "Exactly the same file, in two places.", "small": "The same picture with fewer pixels: often from a chat or an export.",
@@ -263,7 +263,7 @@ def register(app, S):
         head = (f'<h1>The same photo twice</h1>{tabs}<p class="muted"><span>Whoto keeps the best one of each. Click Keep or Trash to change that.</span> <span>{say}</span></p>')
         if not l:
             return page("The same photo twice", head + '<p class="muted">No copies found. 🎉</p>', "cleancopies")
-        bar = (f'<div class="bar sticky clbar"><button class="pri" id="clpage" onclick="clGo([...document.querySelectorAll(\'.clset\')])"></button>'
-               f'<button onclick="clAll(\'{how}\',{n[how]})">{ic("trash", 16)}<span>Move all {n[how]:,} to Trash…</span></button>'
+        bar = (f'<div class="bar sticky clbar"><button class="danger" id="clpage" onclick="clGo([...document.querySelectorAll(\'.clset\')])"></button>'
+               f'<button class="danger" onclick="clAll(\'{how}\',{n[how]})">{ic("trash", 16)}<span>Move all {n[how]:,} to Trash…</span></button>'
                f'<span class="muted notr">{size(sum(r["size"] or 0 for _, e in l for r, _ in e))}</span></div>')
         return page("The same photo twice", head + bar + rows + S.pager(pg, total, PER, base) + "<script>clCount()</script>", "cleancopies")

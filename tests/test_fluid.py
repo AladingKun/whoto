@@ -76,3 +76,12 @@ def test_copy_chosen_photos(library, tmp_path, tmp_path_factory):
     (mine / "mine.jpg").write_bytes(b"x")
     copy_photos(c, app, ids[:1], mine)
     assert not list(mine.glob(".whoto*")) and (mine / "mine.jpg").read_bytes() == b"x"
+
+
+def test_buttons_that_delete_are_red():
+    """Every button that deletes or moves to Trash has the red look (danger, mdanger in a menu, or dyes: the last button of a window)."""
+    import re
+    files = [*(STATIC.parent).glob("*.py"), *(p for p in (STATIC / "js").glob("*.js") if "idiomorph" not in p.name)]
+    does = re.compile(r"delSel\(|delRow\(|fdel\(|forgetMissing\(|removeFolder\(|delGroup\(|trDelete\(|clGo\(|clAll\(|/dissolve|relDel|^<button id=.ptrash")
+    plain = [(p.name, b) for p in files for b in re.findall(r"<button[^>]*>", p.read_text(encoding="utf-8")) if does.search(b) and "danger" not in b]
+    assert not plain

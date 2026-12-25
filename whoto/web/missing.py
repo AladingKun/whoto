@@ -34,7 +34,7 @@ def register(app, S):
             v[1] = max(v[1], r["missing_since"])
         flist = "".join(f'<div class="frow"><span class="fname notr">{ic("folder", 16)}{escape(shown_path(k))}</span>'
                         f'<span class="muted">{n:,} photos · <span class="notr">{escape(t)}</span></span>'
-                        f'<button class="sm" data-folder="{escape(k)}" onclick="forgetMissing({n},this.dataset.folder)">Remove for good…</button></div>'
+                        f'<button class="sm danger" data-folder="{escape(k)}" onclick="forgetMissing({n},this.dataset.folder)">Remove for good…</button></div>'
                         for k, (n, t) in sorted(folders.items(), key=lambda x: -x[1][0])[:100])
         pg, per = pg_arg(), per_arg("photos")
         cells = "".join(f'<a href="/photo/{r["id"]}" data-view="{r["id"]}" title="{escape(shown_path(r["path"]))}">'
@@ -47,7 +47,7 @@ def register(app, S):
                     '<li><b>A whole folder moved, or the drive has another letter?</b> Use “The folder moved…” on <a href="/folders">Folders</a>.</li>'
                     '<li><b>Deleted on purpose?</b> Remove them for good here.</li></ul>'
                     f'<div class="bar"><button class="pri" onclick="missScan(this)">{ic("refresh", 16)}Scan again</button>'
-                    f'<button onclick="forgetMissing({len(rows)},null)">Remove all {len(rows):,} for good…</button></div>'
+                    f'<button class="danger" onclick="forgetMissing({len(rows)},null)">Remove all {len(rows):,} for good…</button></div>'
                     f'<details class="fsubs"{" open" if len(folders) <= 12 else ""}><summary>By folder</summary>{flist}</details>'
                     f'<div class="photos">{cells}</div>' + pager(pg, len(rows), per, "/missing", "photos"), "folders")
 

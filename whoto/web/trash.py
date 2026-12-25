@@ -190,6 +190,6 @@ def register(app, S):
         size = f"{size / 1e9:.1f} GB" if size >= 1e9 else f"{max(size / 1e6, 1):.0f} MB"
         return page("Trash", f'<div class="phead"><h1>Trash</h1><span class="pcount"><b>{len(rows):,}</b> <span class="notr">· {size}</span></span></div>'
                     + '<p class="muted">Hidden from Whoto, but the files are still on your disk. Nothing here is deleted until you say so.</p>' + job + note
-                    + ("" if busy else f'<div class="bar"><button class="mdanger" onclick="trDelete(null,{len(rows)})">{ic("trash", 16)}<span>Delete from disk…</span></button>'
+                    + ("" if busy else f'<div class="bar"><button class="danger" onclick="trDelete(null,{len(rows)})">{ic("trash", 16)}<span>Delete from disk…</span></button>'
                        f'<button onclick="trBack(null,{len(rows)})">{ic("undo", 16)}<span>Restore all</span></button></div>')
                     + f'<div class="photos trash">{cells}</div>{more}<script>trPoll()</script>', "trash")

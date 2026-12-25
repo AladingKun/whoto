@@ -25,7 +25,7 @@ async function gName(){const[e,n]=gFor();if(!e.length)return;if(e.length>1){toas
 // "Looks like Anna?": yes
 function gSame(c){const b=c&&c.querySelector('.glike');if(!b)return;gRing(c);const n=gCards()[gCards().indexOf(c)+1];gDo([c],n,()=>apiq('/api/person/'+c.dataset.gid+'/rename',{name:b.dataset.name}))}
 function gMore(b){const D=JSON.parse(document.getElementById('gids').textContent),n=D.likely.length+D.rest.length,s=selGroups().length;
- fMenu(b,[...(s?[...(b.dataset.tab==='name'?[['I don’t know them after all',()=>gAct(0)]]:[]),['Delete their faces…',delGroups],0]:[]),['Hide all '+n.toLocaleString()+' in this list…',()=>gHideAll(D)]])}
+ fMenu(b,[...(s?[...(b.dataset.tab==='name'?[['I don’t know them after all',()=>gAct(0)]]:[]),['Delete their faces…',delGroups,1],0]:[]),['Hide all '+n.toLocaleString()+' in this list…',()=>gHideAll(D)]])}
 // hide the whole list, all pages. If some of it doesn't look like strangers, the button at hand leaves those
 function gHideAll(D){const a=D.likely.length,b=D.rest.length,n=a+b,N=x=>x.toLocaleString();const pages=document.querySelector('.pager .pgn');
  const[m,close]=fBox('<div class="ptitle">Hide '+N(n)+' group'+(n===1?'':'s')+'?</div>'+(pages?'<p>This is the whole list, also the pages you haven’t looked at.</p>':'')+

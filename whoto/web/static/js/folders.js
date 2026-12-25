@@ -49,7 +49,7 @@ function removeFolder(p,n){const m=document.createElement('div');m.className='pm
 // a small window that asks for something typed; go(value) returns true to close it
 function askBox(html,btn,o={}){const m=document.createElement('div');m.className='pmodal';
  m.innerHTML=`<div class="pbox dbox">${html}<input type="text" autocomplete="off" spellcheck="false" placeholder="${esc(o.hint||'')}">`+
-  `<div class="bar" style="margin:14px 0 0;justify-content:flex-end"><button class="cno">Cancel</button><button class="pri dyes">${btn}</button></div></div>`;
+  `<div class="bar" style="margin:14px 0 0;justify-content:flex-end"><button class="cno">Cancel</button><button class="pri dyes${o.word?'':' okb'}">${btn}</button></div></div>`;
  document.body.appendChild(m);const inp=m.querySelector('input'),yes=m.querySelector('.dyes'),close=()=>m.remove();
  const ok=()=>o.word?inp.value.trim().toLowerCase()===o.word:!!inp.value.trim(),upd=()=>{yes.disabled=!ok()};upd();
  m.addEventListener('mousedown',e=>{if(e.target===m)close()});m.querySelector('.cno').onclick=close;inp.addEventListener('input',upd);

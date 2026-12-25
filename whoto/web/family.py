@@ -220,7 +220,7 @@ def register(app, S):
             rows = "".join(
                 f'<div class="frow"><span class="fname notr"><span>{rel_phrase(names, a, b, base, html=True)}</span>'
                 + ("" if mine else ' <span class="rauto" title="Whoto worked this out from other relations">worked out</span>')
-                + f'</span><button class="sm" onclick="{"relDel" if mine else "relNo"}({a},{b},\'{base}\')" '
+                + f'</span><button class="sm danger" onclick="{"relDel" if mine else "relNo"}({a},{b},\'{base}\')" '
                 f'title="{"Remove this relation" if mine else "Remove: it won’t be worked out again"}">Remove</button></div>'
                 for a, b, base, mine in p["rels"])
             cards += (f'<div class="fcard rprob"><div class="ftitle">{title[p["kind"]]}</div>'

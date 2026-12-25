@@ -69,7 +69,7 @@ def register(app, S):
                f'<button onclick="drawFace(document.querySelector(\'.stage[data-zoom]\'))" title="Drag a box around a face Whoto '
                f'didn\'t find, then say who it is">{ic("addbox", 16)}Add a face</button>'
                f'<button onclick="metaEdit([{phid}])" title="Change when and where it was taken, or add a caption">{ic("pen", 16)}Edit</button>'
-               + (f'<button id="ptrash" onclick="trAdd([{phid}])" title="Hide it from Whoto. The file stays until you delete it in Trash (Delete key)">{ic("trash", 16)}<span>Move to Trash</span></button>'
+               + (f'<button id="ptrash" class="danger" onclick="trAdd([{phid}])" title="Hide it from Whoto. The file stays until you delete it in Trash (Delete key)">{ic("trash", 16)}<span>Move to Trash</span></button>'
                   if not ph["missing_since"] else "") + more +
                f'<span id="fselbar" class="fselbar"></span><span class="muted">Click faces to select them · right-click for more · scroll to zoom</span></div>')
 

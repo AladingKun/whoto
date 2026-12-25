@@ -199,7 +199,7 @@ button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}button:disab
 .fmenu{position:fixed;z-index:85;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px #0006;padding:4px;min-width:230px;max-width:320px;font-size:14px}
 .box.picked{border-color:#4da3ff;background:#4da3ff33;box-shadow:0 0 0 2px #4da3ff99}.box.picked span{background:#1f6fd1}
 [data-zoom] .box{cursor:pointer}#viewer .vtop button,#viewer .vtop .btn,#vselbar span{white-space:nowrap}#viewer .vtop{flex-wrap:wrap}.fselbar{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}.fselbar:empty{display:none}
-.fmi{padding:7px 10px;border-radius:7px;cursor:pointer}.fmi:hover{background:var(--sel)}.fmi.danger{color:#d9443a}
+.fmi{padding:7px 10px;border-radius:7px;cursor:pointer}.fmi:hover{background:var(--sel)}.fmi.danger{color:var(--bad)}.fmi.danger:hover{background:color-mix(in srgb,var(--bad) 14%,transparent)}
 .fmhint{font-size:11px;color:var(--mute);padding:6px 10px 4px;border-top:1px solid var(--line);margin-top:4px}
 header nav a,header button{white-space:nowrap}
 @media (max-width:1100px){header{gap:12px}}
@@ -227,7 +227,7 @@ header nav a,header button{white-space:nowrap}
 #viewer .vstage{position:relative;display:inline-block;line-height:0;min-width:120px;min-height:120px;transform-origin:0 0}#viewer .vstage.loading::after{content:'Loading…';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ccc;line-height:1.2}#viewer .vstage.failed::after{content:'Can’t open this photo';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#f99;line-height:1.2}#viewer .vstage.loading #vboxes,#viewer .vstage.failed #vboxes{display:none}#viewer img{max-width:calc(100vw - 128px);max-height:calc(100vh - 68px);display:block}
 #viewer .varrow{position:absolute;top:50%;transform:translateY(-50%);z-index:2;font-size:40px;line-height:1;width:52px;height:80px;padding:0;
  background:#ffffff14;border:0;color:#fff;border-radius:10px}#viewer .varrow:hover{background:#ffffff33}#viewer .varrow.l{left:6px}#viewer .varrow.r{right:6px}
-#viewer .box span{line-height:1.4}#viewer{overflow:hidden}#viewer .vtop button.danger:hover{background:#c8453c;border-color:#c8453c}
+#viewer .box span{line-height:1.4}#viewer{overflow:hidden}#viewer .vtop button.danger{color:#ff9c94;border-color:#ff9c9466}#viewer .vtop button.danger:hover{background:#c8453c;border-color:#c8453c;color:#fff}
 #vzoom{color:#ccc;font-size:13px;white-space:nowrap}
 .photos .month{grid-column:1/-1;font-weight:600;font-size:17px;margin:16px 0 2px}.photos .month:first-child{margin-top:0}.photos .month .muted{font-weight:400;font-size:13px}
 .sortsw{display:flex;align-items:center;flex-wrap:wrap;margin-bottom:12px}
@@ -329,7 +329,8 @@ h1{font-size:28px;font-weight:700;letter-spacing:-.6px;margin:2px 0 6px}
 button,.btn,summary.btn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:10px;font-weight:500;font-size:14px;
  border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:var(--shadow);line-height:1}
 button.pri,.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;box-shadow:0 1px 2px #0002,inset 0 1px 0 #ffffff26}
-button.danger{color:var(--bad)}button.danger:not(:disabled):hover{background:var(--bad);border-color:var(--bad);color:#fff}
+/* deleting, and moving to Trash: always red. Outlined where it starts, filled on the button that does it */
+button.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent)}button.danger:not(:disabled):hover{background:var(--bad);border-color:var(--bad);color:#fff}
 button:disabled{background:var(--card2);color:var(--mute);border-color:transparent;opacity:.75}
 input[type=text],select{border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 input[type=text]:focus,select:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 4px var(--sel)}

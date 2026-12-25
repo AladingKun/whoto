@@ -541,7 +541,7 @@ def build(app, db_path, models_dir):
                     f'<div class="bar sticky"><button onclick="selAll()">Select page</button><button data-needsel disabled onclick="selNone()">Clear</button><span id="selc" class="selc"></span><span class="selhint muted">Click faces to select them (shift-click: a range)</span>'
                     f'<button data-needsel disabled onclick="selAct(\'/api/faces/remove\',{{ids:[...sel],person:{pid}}})">Not this person</button>'
                     f'<button data-needsel disabled onclick="pickPerson(\'Move the selected faces to…\',{{exclude:{pid}}}).then(p=>p&&selAct(\'/api/faces/assign\',{{ids:[...sel],name:p.name}}))">Move to…</button>'
-                    f'<button data-needsel disabled onclick="delSel()" title="Not a face, or a face that shouldn\'t be used at all: removes it from Whoto">Delete faces</button>'
+                    f'<button class="danger" data-needsel disabled onclick="delSel()" title="Not a face, or a face that shouldn\'t be used at all: removes it from Whoto">Delete faces</button>'
                     + ("" if cview else
                        f'<button data-needsel disabled class="pri" onclick="api(\'/api/faces/confirm\',{{ids:[...sel],person:{pid}}},true)">Confirm selected</button>'
                        f'<button title="Confirm every face on this page that isn\'t selected; the next unconfirmed faces then fill the page" onclick="confirmPage({pid},{escape(json.dumps(p["name"] or "this person"))})">Confirm whole page</button>')
