@@ -39,7 +39,7 @@ Ein privater Foto-Organizer mit KI, der komplett auf deinem Computer läuft. Kei
 
 | 🎞️ Über die Jahre | 💬 Suche | 🌳 Familie |
 |---|---|---|
-| ![Über die Jahre](docs/images/years.jpg) | ![Suche](docs/images/search.jpg) | ![Familie](docs/images/family.jpg) |
+| <img src="docs/images/years.jpg" width="250" alt="Über die Jahre"> | <img src="docs/images/search.jpg" width="250" alt="Suche"> | <img src="docs/images/family.jpg" width="250" alt="Familie"> |
 
 <sub>Die Familie auf den Bildern ist erfunden und gezeichnet.</sub>
 

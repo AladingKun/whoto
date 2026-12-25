@@ -39,7 +39,7 @@
 
 | 🎞️ 年ごとの写真 | 💬 検索 | 🌳 家族 |
 |---|---|---|
-| ![年ごとの写真](docs/images/years.jpg) | ![検索](docs/images/search.jpg) | ![家族](docs/images/family.jpg) |
+| <img src="docs/images/years.jpg" width="250" alt="年ごとの写真"> | <img src="docs/images/search.jpg" width="250" alt="検索"> | <img src="docs/images/family.jpg" width="250" alt="家族"> |
 
 <sub>画像の家族は架空のイラストです。</sub>
 

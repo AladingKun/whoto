@@ -39,7 +39,7 @@
 
 | 🎞️ 历年照片 | 💬 搜索 | 🌳 家人 |
 |---|---|---|
-| ![历年照片](docs/images/years.jpg) | ![搜索](docs/images/search.jpg) | ![家人](docs/images/family.jpg) |
+| <img src="docs/images/years.jpg" width="250" alt="历年照片"> | <img src="docs/images/search.jpg" width="250" alt="搜索"> | <img src="docs/images/family.jpg" width="250" alt="家人"> |
 
 <sub>图片中的一家人是虚构并绘制的。</sub>
 

@@ -39,7 +39,7 @@ Un classeur de photos privé, avec IA, qui fonctionne entièrement sur votre ord
 
 | 🎞️ Au fil des années | 💬 Recherche | 🌳 Famille |
 |---|---|---|
-| ![Au fil des années](docs/images/years.jpg) | ![Recherche](docs/images/search.jpg) | ![Famille](docs/images/family.jpg) |
+| <img src="docs/images/years.jpg" width="250" alt="Au fil des années"> | <img src="docs/images/search.jpg" width="250" alt="Recherche"> | <img src="docs/images/family.jpg" width="250" alt="Famille"> |
 
 <sub>La famille des images est inventée et dessinée.</sub>
 

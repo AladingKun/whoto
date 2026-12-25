@@ -39,7 +39,7 @@
 
 | 🎞️ 歷年照片 | 💬 搜尋 | 🌳 家人 |
 |---|---|---|
-| ![歷年照片](docs/images/years.jpg) | ![搜尋](docs/images/search.jpg) | ![家人](docs/images/family.jpg) |
+| <img src="docs/images/years.jpg" width="250" alt="歷年照片"> | <img src="docs/images/search.jpg" width="250" alt="搜尋"> | <img src="docs/images/family.jpg" width="250" alt="家人"> |
 
 <sub>圖片中的一家人是虛構並繪製的。</sub>
 

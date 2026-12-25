@@ -39,7 +39,7 @@
 
 | 🎞️ 해마다의 사진 | 💬 검색 | 🌳 가족 |
 |---|---|---|
-| ![해마다의 사진](docs/images/years.jpg) | ![검색](docs/images/search.jpg) | ![가족](docs/images/family.jpg) |
+| <img src="docs/images/years.jpg" width="250" alt="해마다의 사진"> | <img src="docs/images/search.jpg" width="250" alt="검색"> | <img src="docs/images/family.jpg" width="250" alt="가족"> |
 
 <sub>그림 속 가족은 지어내어 그린 것입니다.</sub>
 

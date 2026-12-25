@@ -39,7 +39,7 @@ Un organizador de fotos privado con IA que funciona por completo en tu ordenador
 
 | 🎞️ A lo largo de los años | 💬 Búsqueda | 🌳 Familia |
 |---|---|---|
-| ![A lo largo de los años](docs/images/years.jpg) | ![Búsqueda](docs/images/search.jpg) | ![Familia](docs/images/family.jpg) |
+| <img src="docs/images/years.jpg" width="250" alt="A lo largo de los años"> | <img src="docs/images/search.jpg" width="250" alt="Búsqueda"> | <img src="docs/images/family.jpg" width="250" alt="Familia"> |
 
 <sub>La familia de las imágenes es inventada y dibujada.</sub>
 

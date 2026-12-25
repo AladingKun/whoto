@@ -39,7 +39,7 @@ A private, AI-powered photo organiser that runs entirely on your computer. No cl
 
 | 🎞️ Through the years | 💬 Search | 🌳 Family |
 |---|---|---|
-| ![Through the years](docs/images/years.jpg) | ![Search](docs/images/search.jpg) | ![Family](docs/images/family.jpg) |
+| <img src="docs/images/years.jpg" width="250" alt="Through the years"> | <img src="docs/images/search.jpg" width="250" alt="Search"> | <img src="docs/images/family.jpg" width="250" alt="Family"> |
 
 <sub>The family in these pictures is invented and drawn.</sub>
 
