@@ -23,7 +23,7 @@ Ein privater Foto-Organizer mit KI, der komplett auf deinem Computer läuft. Kei
 | | Funktion | Was sie macht |
 |:---:|---|---|
 | 👥 | **Personen** | Findet alle Menschen auf deinen Fotos. Benennen, zusammenführen, ausblenden, aufräumen und ihr Bild wählen |
-| ✅ | **Zu tun** | Was noch zu sortieren ist, mit einer Schaltfläche für jedes. Die 25 größten Gruppen zu benennen sortiert das meiste |
+| ✅ | **Durchsehen** | Was noch zu sortieren ist, mit einer Schaltfläche für jedes. Die 25 größten Gruppen zu benennen sortiert das meiste |
 | 🙋 | **Dieselbe Person?** | Ja, nein oder unsicher zu Gruppen, die sich ähneln. Whoto lernt nur aus dem, was du sagst |
 | 🎞️ | **Über die Jahre** | Das beste Foto von jemandem aus jedem Jahr, mit wem und wo |
 | 🎁 | **Das Jahr in Fotos** | Ein Jahr auf einen Blick: das beste Foto jedes Monats, wer dabei war, wer wieder da ist und wo du warst |
@@ -228,14 +228,14 @@ flowchart LR
 ```
 
 Eine Gruppe mit **3 oder mehr Gesichtern** wird eine Person auf der Seite Personen. Kleinere Gruppen und Gesichter, die **klein (unter 40 Pixel)
-oder undeutlich (Bewertung unter 0,65)** sind, kommen zu **Unsortierte Gesichter**, wo du sie von Hand sortieren kannst.
+oder undeutlich (Bewertung unter 0,65)** sind, kommen zu **Einzelne Gesichter**, wo du sie von Hand sortieren kannst.
 
 Wer auf Tausenden Fotos ist, landet trotzdem in mehreren Gruppen. Deshalb vergleicht Whoto danach **ganze Gruppen** und führt die zusammen, die klar dieselbe Person sind. Gruppen, die oft nebeneinander auf Fotos sind, werden nie zusammengeführt: Das sind zwei Menschen.
 
 ### 🎓 5. Gruppen aktualisieren, von dir lernend
 
 Gruppieren ist nie perfekt, daher lernt Whoto aus dem, was du tust. Eine Person benennen, Gesichter bestätigen oder **Dieselbe Person?** beantworten
-fließt alles in das nächste **Gruppen aktualisieren** (unter Zu tun) ein:
+fließt alles in das nächste **Gruppen aktualisieren** (unter Durchsehen) ein:
 
 ```mermaid
 flowchart TD
@@ -246,7 +246,7 @@ flowchart TD
     Q1 -- nein --> Q2{"Passt zu ihren bestätigten Gesichtern<br/>aus höchstens 2 Jahren Abstand? (0,45+)"}
     Q2 -- ja --> J
     Q2 -- nein --> C["Mit den übrigen Resten gruppiert<br/>(Chinese whispers, wie in Schritt 4)"]
-    C --> N["3+ Gesichter: eine neue unbenannte Gruppe<br/>weniger: Unsortierte Gesichter"]
+    C --> N["3+ Gesichter: eine neue unbenannte Gruppe<br/>weniger: Einzelne Gesichter"]
 ```
 
 Ein paar Regeln verhindern, dass aus einem Fehler viele werden:
@@ -285,11 +285,11 @@ Dieses Modell ist freiwillig: Du schaltest es in den **Einstellungen** ein. Wie 
 ## ⏱️ Deine erste Stunde mit Whoto
 
 1. **Scanne deine Fotos** (siehe [Schnellstart](#quick-start)).
-2. **Öffne Zu tun** oben im Menü und arbeite von oben nach unten. Es zeigt, was noch offen ist, mit einer Schaltfläche für jedes:
+2. **Öffne Durchsehen** oben im Menü und arbeite von oben nach unten. Es zeigt, was noch offen ist, mit einer Schaltfläche für jedes:
    - **Gruppen benennen:** Fang hier an. Benenne zuerst die größten: Etwa 25 Namen, dann **Gruppen aktualisieren**, sortieren den größten Teil einer Sammlung.
    - **Dieselbe Person?** Ist diese Gruppe dieselbe Person wie jene? Ein Klick führt sie zusammen.
-   - **Gesichter prüfen:** Gesichter deiner benannten Personen, bei denen Whoto unsicher ist.
-   - **Unbekannte aufräumen** und **Unsortierte Gesichter** (optional).
+   - **Mögliche Fehler:** Gesichter deiner benannten Personen, bei denen Whoto unsicher ist.
+   - **Unbekannte Personen** und **Einzelne Gesichter** (optional).
    - **Gruppen aktualisieren:** nach einer Reihe von Änderungen ausführen. Benannte Personen ziehen die richtigen Gesichter an, so wird es mit der Zeit besser.
 3. **Einen Fehler gemacht?** Drücke **↶ Rückgängig** (oder Strg+Z).
 
@@ -332,10 +332,10 @@ Klicke auf einen Abschnitt, um ihn zu öffnen.
 - **Ähnliche** (ein Reiter auf der Seite einer Person): Gesichter, die ihr ähneln, aber nicht in ihrer Gruppe sind. Praktisch, um Verwandte auseinanderzuhalten.
   Wähle die richtigen und klicke **Ja**, oder **Nicht *Name***, damit sie nicht mehr gezeigt werden.
 - **Dieselbe Person in zwei Gruppen?** Gib beiden Gruppen denselben Namen oder nutze **Zusammenführen mit…**.
-- **Unsortierte Gesichter:** Gesichter, die weniger als 3-mal gesehen wurden, oder kleine oder verschwommene. Reiter: **Sehenswert** (deutliche Gesichter auf Fotos mit Personen,
+- **Einzelne Gesichter:** Gesichter, die weniger als 3-mal gesehen wurden, oder kleine oder verschwommene. Reiter: **Sehenswert** (deutliche Gesichter auf Fotos mit Personen,
   die du benannt hast, oft Verwandte und Freunde), **Andere deutliche Gesichter**, **Klein oder undeutlich** und **Alle**.
   **Nach Foto zeigen** gibt eine Zeile pro Foto, mit einer Schaltfläche **Löschen** für alle seine unsortierten Gesichter.
-- **Unbenannte Personen** (über Zu tun), in vier Reitern: **Wahrscheinlich Unbekannte**, **Unsicher**, **Gruppen benennen** (die du vielleicht kennst) und **Alle unbenannten**.
+- **Unbenannte Personen** (über Durchsehen), in vier Reitern: **Wahrscheinlich Unbekannte**, **Unsicher**, **Gruppen benennen** (die du vielleicht kennst) und **Alle unbenannten**.
   - **Whotos Vermutung** kommt aus den Fotos, nicht aus dem Gesicht: wie groß das Gesicht wird, wie voll die Fotos sind, wie viele Leute mit Namen darauf sind und an wie vielen Tagen. Jede Karte sagt, warum, zum Beispiel *Immer klein im Bild · In Menschenmengen*. Sie sortiert nur; nichts wird von selbst ausgeblendet.
   - **Sieht aus wie Anna?** auf einer Karte: vielleicht dieselbe Person, abgespalten. **Y** führt sie zusammen. Solche Gruppen stehen nie bei den wahrscheinlich Unbekannten.
   - **Nach Zahlen filtern:** Gib an, auf wie vielen **Fotos** und an wie vielen **Tagen**, von – bis. Ein leeres Feld heißt ohne Grenze; zweimal dieselbe Zahl heißt genau so viele. Beides muss passen.
@@ -390,7 +390,7 @@ Klicke auf einen Abschnitt, um ihn zu öffnen.
 - **Zurück** führt zum selben Foto in einer langen Liste. Sind in Windows die Animationen aus, hat auch Whoto keine.
 - 🧭 **Raster · Kalender · Karte** oben rechts bei Fotos zeigen dieselben Fotos auf drei Arten und behalten den Filter. Wähle Anna, öffne die **Karte**, um zu sehen, wo sie war, zoome auf Japan und klicke **Diese in Fotos öffnen**; der **Kalender** sagt dann, wann. **Kalender** und **Orte** im Menü sind Abkürzungen dorthin. Die Seite einer Person hat denselben Filter, für ihre Fotos.
 - 🔎 **Fotos filtern** mit den Feldern darüber: **Personen** (Gesichter anklicken, oder *nur Personen ohne Namen*, *ohne Gesichter* …), **Orte**, **Datum** (Jahr, Monat, Jahreszeit oder Zeitraum, oder Fotos mit *nur dem Datum der Datei*) und **Filter** (Beschreibung, Bildinhalt). Jede Auswahl zeigt, wie viele Fotos übrig bleiben. Ein aktives Feld zeigt seinen Wert, **×** entfernt ihn. Die Zeile bleibt beim Scrollen stehen und nennt den Monat. **ⓘ** neben dem Titel sagt, wie viele Fotos kein Datum haben und welche Dateien sich warum nicht öffnen lassen.
-- 🧹 **Aufräumen** (Zu tun › Aufräumen) findet Fotos, die du vielleicht nicht brauchst: **dasselbe Foto doppelt** (identische Dateien, kleinere Kopien aus Chats, neu gespeicherte Fotos) sowie Bildschirmfotos, Quittungen und Memes. Whoto schlägt vor, welche Kopie bleibt, und du kannst das ändern. Namen, Beschreibungen, Daten und Orte gehen auf das Foto über, das bleibt, und alles kommt zuerst in den **Papierkorb**. Dokumente, Karten und Ausweise werden nie vorgeschlagen, außer dieselbe Datei ist doppelt da. Bildschirmfotos, Quittungen und Memes erkennt Whoto am Aussehen. Falsch? Rechtsklick › **Was ist das?**
+- 🧹 **Aufräumen** (Durchsehen › Aufräumen) findet Fotos, die du vielleicht nicht brauchst: **dasselbe Foto doppelt** (identische Dateien, kleinere Kopien aus Chats, neu gespeicherte Fotos) sowie Bildschirmfotos, Quittungen und Memes. Whoto schlägt vor, welche Kopie bleibt, und du kannst das ändern. Namen, Beschreibungen, Daten und Orte gehen auf das Foto über, das bleibt, und alles kommt zuerst in den **Papierkorb**. Dokumente, Karten und Ausweise werden nie vorgeschlagen, außer dieselbe Datei ist doppelt da. Bildschirmfotos, Quittungen und Memes erkennt Whoto am Aussehen. Falsch? Rechtsklick › **Was ist das?**
 - 🖼️ **Wie Fotos gezeigt werden:** Der Knopf oben rechts an jeder Fotoliste bietet **Quadrate**, **Ganze Fotos** (Reihen, nichts abgeschnitten), **Mauerwerk** (Spalten), **Zeitleiste** (Tag für Tag, mit dem Ort), **Kontaktabzug** (sehr klein, Hunderte auf einmal) und **Fokus** (ein großes Foto nach dem anderen, mit Datum, Ort und Namen; weiter mit den Pfeiltasten). Der Regler oder **+** und **-** ändern die Größe. Whoto merkt sich deine Wahl.
 - 🕰️ **Zu jedem Datum:** Die Leiste rechts an einer langen Liste hat für jeden Monat einen Balken, länger bei mehr Fotos. Halten und ziehen, und die Fotos laufen mit; beim Daraufzeigen erscheinen der Monat und ein paar seiner Fotos. Nach links ziehen geht Tag für Tag. **Esc** bricht ab.
 - ✏️ **Bearbeiten, wann und wo ein Foto entstand, und seine Beschreibung:** **Bearbeiten** in der Ansicht (**E**) und auf der Seite eines Fotos, oder für viele auf einmal über die Auswahlleiste oder mit Rechtsklick.
@@ -402,7 +402,7 @@ Klicke auf einen Abschnitt, um ihn zu öffnen.
   - Der **Papierkorb** (im Menü unter Fotos, wenn etwas darin ist) zeigt alle. **Vom Laufwerk löschen…** sagt, was passiert, und legt die Dateien dann in den **Windows-Papierkorb**. Von selbst wird nie etwas gelöscht.
   - **USB-Sticks und Netzlaufwerke haben keinen Windows-Papierkorb.** Whoto sagt es dir und löscht diese Fotos nur endgültig, wenn du das Häkchen setzt.
   - Danach hat Whoto das Foto mit Namen und Gesichtern vergessen. Holst du es aus dem Windows-Papierkorb zurück, liest der nächste Scan es als neues Foto.
-- 💾 **In die Fotodateien schreiben**, damit Google Fotos, Lightroom, dein Handy und andere Programme es auch sehen: Häkchen im Bearbeiten-Fenster, oder **Zu tun › Änderungen, die nur Whoto kennt**.
+- 💾 **In die Fotodateien schreiben**, damit Google Fotos, Lightroom, dein Handy und andere Programme es auch sehen: Häkchen im Bearbeiten-Fenster, oder **Durchsehen › Änderungen in die Dateien schreiben**.
   - Das macht [ExifTool](https://exiftool.org), einmal heruntergeladen. Nur diese Angaben ändern sich. Whoto vergleicht die Bilddaten vorher und nachher und bewahrt auf, was die Datei wieder genau zu dem macht, was sie war: **Zurück zum Original**, dann noch einmal schreiben.
   - JPEG, PNG, TIFF, HEIC und WebP. BMP-Dateien können diese Angaben nicht speichern.
 - 🔍 **Eine Suche wird zum Filter:** Gib oben *Anna und Ben in Paris 2022 Sonnenuntergang* ein, und Fotos öffnet sich mit einem Feld für jeden Teil, zum Ändern oder Entfernen. Das ✨-Feld ist der Bildinhalt: Das ist eine Schätzung, darum stehen die besten Treffer vorn, statt dass Fotos wegfallen. Sortieren geht nach **Beste Treffer**, **Neueste** oder **Älteste** (die letzten beiden, der Kalender und die Karte nehmen die 200 besten). Auch Jahreszeiten gehen: *Anna im Sommer 2022*, *im Winter* (Winter 2022 ist Dezember 2022 bis Februar 2023; stammen die meisten Fotos von südlich des Äquators, sind die Jahreszeiten umgekehrt).

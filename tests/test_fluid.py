@@ -30,6 +30,11 @@ def test_functions_the_pages_call_exist(family_library):
 def test_jobs_say_what_runs_and_how_it_ended(library):
     app = whoto.create_app(str(library[0]))
     c, job = app.test_client(), app.whoto.JOB
+    app.whoto.places_start()  # it starts with the app, in the background: let it finish first
+    for _ in range(500):
+        if app.whoto.PLACES["state"] != "running":
+            break
+        __import__("time").sleep(0.02)
     j = get(c, "/api/jobs").get_json()
     assert j["jobs"] == []
     job.update(state="running", text="Scanning photos: 5 of 10 · 7 faces", done=5, total=10)

@@ -153,6 +153,18 @@ def _rank(r):
     return (not junk, (r["width"] or 0) * (r["height"] or 0), r["own_date"] == 1, r["lat"] is not None, r["size"] or 0, -len(r["path"]), -r["id"])
 
 
+def why_kept(keep, others):
+    """Why this copy was chosen: what decided it against each of the others (as _rank has them), or [] if they're as good as each other."""
+    WHY = ("not in a thumbnail folder", "most pixels", "has its own date", "has its place", "largest file")
+    k, out = _rank(keep), set()
+    for o in others:
+        n = next((i for i, (a, b) in enumerate(zip(k, _rank(o))) if a != b), 9)
+        if n >= len(WHY):
+            return []  # one is just as good: nothing here is true of all of them
+        out.add(n)
+    return [WHY[n] for n in sorted(out)] if len(out) == 1 else []
+
+
 def copy_sets(db):
     """[(the photo to keep, [(a copy of it, "same" | "small" | "again")])] of the photos that can be seen, most space first. Each copy
     was compared with the one that's kept, not only with another copy."""

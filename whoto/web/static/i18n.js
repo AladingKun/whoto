@@ -35,8 +35,9 @@ function wrap(t){for(const[re,tp]of WR){const m=t.match(re);if(!m)continue;
  if(ins.every((x,i)=>x==null||x===m[i+1]))continue;return tp.replace(/\$(\d)/g,(z,i)=>ins[i-1]!=null?ins[i-1]:m[i])}return null}
 function dlg(s){s=String(s);const r=one(s);if(r!=null)return r;return s.split('\n').map(l=>tr(l)||l).join('\n')}
 const SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,CODE:1,NOSCRIPT:1},ATTR=['title','placeholder','aria-label','alt'],DONE=new WeakMap(),ADONE=new WeakMap();
+// data-t on an element: its sentence, data-x: the name in it (in any alphabet)
 function text(n){const p=n.parentNode;if(!p||SKIP[p.nodeName]||(p.closest&&p.closest('.path,.notr,[contenteditable]')))return;
- const v=n.nodeValue;if(DONE.get(n)===v)return;const r=tr(v);if(r!=null&&r!==v){DONE.set(n,r);n.nodeValue=r}else DONE.set(n,v)}
+ const v=n.nodeValue;if(DONE.get(n)===v)return;const q=p.dataset&&p.dataset.t,r=q&&D[q]!=null?D[q].split('{x}').join(p.dataset.x):tr(v);if(r!=null&&r!==v){DONE.set(n,r);n.nodeValue=r}else DONE.set(n,v)}
 function attrs(e){if(!e.getAttribute)return;let o=ADONE.get(e);for(const a of ATTR){const v=e.getAttribute(a);if(!v||(o&&o[a]===v))continue;
  const r=tr(v);if(!o)ADONE.set(e,o={});o[a]=r!=null?r:v;if(r!=null&&r!==v)e.setAttribute(a,r)}}
 function walk(n){if(n.nodeType===3)return text(n);if(n.nodeType!==1||SKIP[n.nodeName])return;attrs(n);

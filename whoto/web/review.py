@@ -2,6 +2,7 @@
 you are in the browser), or as pairs. Each group is Same, Different or Not sure; Not sure is where they all start, and changes nothing."""
 
 import json
+import zlib
 
 import numpy as np
 
@@ -48,22 +49,28 @@ def register(app, S):
         want = request.args.get("for", "")
         target = int(want) if want.isdigit() and int(want) in order else None if want else next(iter(order), None)
         cands = gr.candidates(target) if target else []
-        step = d.execute("SELECT id, label FROM undo ORDER BY id DESC LIMIT 1").fetchone()
-        data = {"lib": S.lib_tag(d), "people": order, "asked": int(want) if want.isdigit() else None, "target": target if cands else None,
-                "step": f'{step["id"]}|{step["label"]}' if step else ""}
+        lr = d.execute("SELECT v FROM meta WHERE k='last_regroup'").fetchone()
+        name = gr.info[target]["name"] if target else None
+        data = {"lib": S.lib_tag(d), "people": order, "asked": int(want) if want.isdigit() else None, "target": target if cands else None, "name": name or "",
+                "steps": [f"{r[0]}|{r[1]}" for r in d.execute("SELECT id, label FROM undo ORDER BY id")],  # answers that aren't there any more were taken back
+                "epoch": lr[0] if lr else ""}  # ... but Undo starts anew after an update of the groups
+        # the way out, where you are, and what's rarely needed. What you chose stays when you leave
         menu = ('<details class="more"><summary class="btn" title="More">' + ic("more", 16) + '</summary><div class="menu">'
-                + ('<button onclick="svAll(\'likely\')"><b>Mark the very likely ones Same <kbd class="kb">L</kbd></b><span>You still press Apply.</span></button>'
-                   '<button onclick="svAll(\'rest\')"><b>Mark the unsure ones Different</b><span>When you’ve looked at all of them.</span></button>'
-                   '<button onclick="svAll(null)"><b>Back to Not sure</b><span>For all of them.</span></button><hr>' if cands else "")
-                + '<a href="/suggest?view=pairs"><b>Answer in pairs</b><span>Two groups at a time, yes or no.</span></a>'
-                '<button onclick="regroup(\'/suggest\')"><b>Update groups now</b><span>Other groups can then join the people you confirmed. Undo can’t go back past it.</span></button>'
+                + ('<button data-all="likely" onclick="svAll(\'likely\')"><b>Mark the very likely ones Same <kbd class="kb">L</kbd></b><span>Only those you haven’t decided. You still press Apply.</span></button>'
+                   '<button data-all="rest" onclick="svAll(\'rest\')"><b>Mark the rest Different</b><span>When you’ve looked at all of them.</span></button>'
+                   '<button data-all="clear" onclick="svAll(\'clear\')"><b>Clear choices for this person</b></button>'
+                   '<button onclick="svStop()"><b>What you’ve done so far</b></button><hr>' if cands else "")
+                + '<a href="/suggest?view=pairs"><b>Answer in pairs</b><span>Two groups at a time, yes or no.</span></a><hr>'
+                '<button onclick="updateGroups(\'/suggest\')"><b>Update groups…</b><span>Other groups can then join the people you confirmed.</span></button>'
                 '</div></details>')
-        stop = '<button onclick="svStop()" title="Next time it carries on from here">Stop here</button>' if cands else ""
-        top = f'<div class="svtop"><h1>Same person?</h1><span class="svpos muted"></span><span class="sp"></span>{stop}{menu}</div><div class="prog svprog"><i></i></div>'
+        keys = [[["Y"], "Same person"], [["N"], "Different person"], [["U"], "Not sure"], [["←", "→"], "Another group"], [["Space"], "Look closer"], [["L"], "Mark the very likely ones Same"],
+                [["Enter"], "Apply"], [["S"], "Skip this person"], [["Ctrl", "Z"], "Undo"], [["Esc"], "Close"]]
+        top = ('<div class="svtop"><a class="crumb" href="/todo" onclick="svLeave()">‹ Review</a><span class="svpos muted"></span><span class="sp"></span>'
+               + ('<button class="kbq" onclick="kbHelp()" title="Keyboard" aria-label="Keyboard">?</button>' if cands else "") + f'{menu}</div><div class="prog svprog"><i></i></div>')
         end = lambda body: page("Same person?", f'<div id="sv" class="svwait">{top}{body}</div><script type="application/json" id="svd">'
-                                + json.dumps(data).replace("</", "<\\/") + "</script><script>svInit()</script>", "suggest")
+                                + json.dumps(data).replace("</", "<\\/") + '</script><script type="application/json" id="kbd">' + json.dumps(keys) + "</script><script>svInit()</script>", "suggest")
         if not cands:
-            return end("" if order else '<p class="muted">No questions right now. Naming more people, or updating groups, can bring up new ones.</p>')
+            return end("<h1>Same person?</h1>" + ("" if order else '<p class="muted">No questions right now. Naming more people, or updating groups, can bring up new ones.</p>'))
 
         fd, taken = face_data(d), photo_order(d)["taken"]
         person, conf = state(d)[:2]
@@ -91,43 +98,44 @@ def register(app, S):
             return [r["id"], r["photo_id"], when(i)[:10] if year_of(when(i)) else "", *(round(float(r[k]), 4) for k in ("x1", "y1", "x2", "y2"))]
         data["refs"], data["groups"] = [pack(i) for i in refs], {p: [pack(i) for i in g] for p, g in groups.items()}
         img = lambda i: f'<img loading="lazy" src="/face/{fd["ids"][i]}.jpg" alt="">'
-        name = gr.info[target]["name"]
-        who = f'<b class="notr">{escape(name)}</b>' if name else "<b>Unnamed group</b>"
+        sig = lambda pid: zlib.crc32(np.sort(fd["ids"][person == pid]).astype("<i8").tobytes())  # which faces are in it: a choice is about these
+        letters = {pid: "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[k] for k, pid in enumerate(groups)}
+        data["sigs"], data["letters"] = {p: sig(p) for p in groups}, letters
         nph = lambda pid: len(np.unique(fd["photo"][person == pid]))
         photos = lambda n: f'{n:,} photo{"s" if n != 1 else ""}'
+        one = len(groups) == 1
+        nm = escape(name or "")
+        ask = ((f'Does this group show {nm}?', "Does this group show {x}?") if one else (f'Which groups show {nm}?', "Which groups show {x}?")) if name else \
+            ("Is this the same person?" if one else "Which groups show this person?", "")
+        said = f' data-t="{ask[1]}" data-x="{nm}"' if name else ""
         wide = [k * len(refs) // min(len(refs), 8) for k in range(min(len(refs), 8))]  # from different years
-        head = (f'<h2>Which of these are this person?</h2><div class="svwho"><div class="svname">{who}<span class="muted">{photos(nph(target))}</span>'
-                f'<a href="/p/{target}" target="_blank">Open their page ↗</a></div><div class="svrefs">'
-                + "".join(f'<button type="button" onclick="svLook(null,{k})" title="Look closer">{img(refs[k])}</button>' for k in wide) + "</div></div>")
-        thr, dated, cards = get_settings(d)["threshold"], [i for i in refs if year_of(when(i))], []
+        years = sorted({year_of(when(i)) for i in refs} - {""})
+        head = (f'<h1 class="svq"><a href="/p/{target}" target="_blank" title="Open their page (new tab)"{said}>{ask[0]}</a></h1>')
+        who = ('<div class="svwho"><div class="svrefs">'
+               + "".join(f'<button type="button" onclick="svLook(null,{k})" title="Look closer" aria-label="Photo {n + 1}">{img(refs[k])}</button>' for n, k in enumerate(wide))
+               + '</div><div class="svname">' + (f'<b class="notr">{nm}</b>' if name else "<b>Unnamed group</b>") + f'<span class="muted">{photos(nph(target))}</span></div><span class="sp"></span>'
+               + ('<button type="button" class="svyr" onclick="svLook(null,0)">Compare by year</button>' if len(years) > 1 else "") + "</div>")
+        thr, cards = get_settings(d)["threshold"], []
         for pid, s in cands[:ASK]:
             all_ = sorted(when(i) for i in np.nonzero(person == pid)[0].tolist() if year_of(when(i)))
             y0, y1 = (all_[0][:4], all_[-1][:4]) if all_ else ("", "")
-            near = ""
-            if dated:
-                mid = all_[len(all_) // 2] if all_ else ""
-                at = lambda t: int(t[:4]) * 12 + (int(t[5:7]) if t[5:7].isdigit() else 6)
-                then = sorted(dated, key=lambda i: abs(at(when(i)) - at(mid)))[:4] if mid else []
-                if then:
-                    ys = sorted({year_of(when(i)) for i in then})
-                    near = (f'<div class="svthen"><span class="muted"><span>Compare:</span> <span class="notr">{ys[0]}{"–" + ys[-1] if len(ys) > 1 else ""}</span></span>'
-                            + "".join(img(i) for i in then) + "</div>")
-            g = groups[pid]
-            pic = "".join(f'<button type="button" class="svf" onclick="svLook({pid},{k})" title="Look closer">{img(i)}</button>' for k, i in enumerate(g[:4]))
+            g, L = groups[pid], letters[pid]
+            pic = "".join(f'<button type="button" class="svf" id="gf{pid}-{k}" onclick="svLook({pid},{k})" title="Look closer" aria-label="Photo {k + 1}" aria-labelledby="gn{pid} gf{pid}-{k}">{img(i)}</button>' for k, i in enumerate(g[:4]))
             dates = f'<span class="notr">{y0}{"–" + y1 if y1 != y0 else ""}</span>' if y0 else ""
-            cards.append(f'<div class="scd{" likely" if s >= thr else ""}" data-gid="{pid}" tabindex="-1" role="group"><div class="svh"><b>{photos(nph(pid))}</b>'
-                         f'<span class="muted">{"very likely" if s >= thr else "maybe"}</span><span class="sp"></span>{dates}'
-                         f'<a href="/p/{pid}" target="_blank" title="Open this group in a new tab">↗</a></div>'
-                         f'<div class="svfs n{min(len(g), 4)}">{pic}</div>{near}<div class="svd">'
-                         + "".join(f'<button type="button" data-d="{k}" aria-pressed="false"><i>{i}</i>{t}</button>' for k, i, t in (("same", "✓", "Same"), ("diff", "✕", "Different"), ("", "?", "Not sure")))
+            cards.append(f'<div class="scd{" likely" if s >= thr else ""}" data-gid="{pid}" tabindex="-1" role="group" aria-labelledby="gn{pid} gi{pid}"><div class="svh"><b id="gn{pid}" data-t="Group {{x}}" data-x="{L}">Group {L}</b>'
+                         f'<span class="muted svi" id="gi{pid}"><span>{photos(nph(pid))}</span>{dates}<span>{"very likely" if s >= thr else "maybe"}</span></span><span class="sp"></span>'
+                         f'<a href="/p/{pid}" target="_blank" title="Open this group in a new tab" aria-label="Open this group in a new tab">↗</a></div>'
+                         f'<div class="svfs n{min(len(g), 4)}">{pic}</div><div class="svd">'
+                         + "".join(f'<button type="button" data-d="{k}" aria-pressed="false"><i>{i}</i>{t}</button>' for k, i, t in (("same", "✓", "Same"), ("diff", "✕", "Different"), ("", "?", "Not sure")) if k or not one)
                          + "</div></div>")
         more = (f'<p class="muted">The {ASK} likeliest of {len(cands)} groups. The others come another time.</p>' if len(cands) > ASK else "")
-        bar = ('<div class="bar gbar svbar"><span class="svsum muted"></span><span class="sp"></span>'
-               '<button id="svback" onclick="svUndo()" hidden>' + ic("undo", 16) + '<span>Back</span></button>'
-               '<button onclick="svSkip()"><span>Skip</span> <kbd class="kb">S</kbd></button>'
-               '<button class="pri" id="svgo" onclick="svApply()" disabled><span>Apply</span> <kbd class="kb notr">Enter</kbd></button></div>'
-               '<p class="muted svkeys"><kbd>←</kbd> <kbd>→</kbd> <span>next group</span> · <kbd>Y</kbd> <span>Same</span> · <kbd>N</kbd> <span>Different</span> · <kbd>U</kbd> <span>Not sure</span> · <kbd class="notr">Space</kbd> <span>look closer</span></p>')
-        return end(f'{head}<div class="svgrid">{"".join(cards)}</div>{more}{bar}')
+        bar = ('<div class="bar gbar svbar"><button id="svback" onclick="svUndo()" hidden>' + ic("undo", 16) + '<span>Undo last answer</span></button>'
+               '<span class="svsum muted" role="status" aria-live="polite"></span><span class="sp"></span>'
+               f'<button id="svskip" onclick="svSkip()"><span>{"Skip for now" if one else "Skip"}</span> <kbd class="kb">S</kbd></button>'
+               '<button class="pri" id="svgo" onclick="svApply()" disabled><span>Apply & next</span> <kbd class="kb notr">Enter</kbd></button></div>')
+        n = len(groups)
+        grid = f'<div class="svgrid {"g1" if one else "g2" if n == 2 else "g3" if n < 7 else "g4"}">{"".join(cards)}</div>'
+        return end(head + (f'<div class="svpair">{who}{grid}</div>' if one else who + grid) + more + bar)
 
     def pairs_page(d):
         """Two groups at a time: yes or no."""
@@ -149,10 +157,8 @@ def register(app, S):
             return (f'<a class="qside" href="/p/{pid}" target="_blank" title="Open this group in a new tab">'
                     f'<div class="qfaces">{imgs}</div><div class="n">{nm}</div><div class="c">{nphotos:,} photos</div></a>'), name
 
-        regroup = ('<div class="bar"><button onclick="regroup(\'/suggest\')" '
-                   'title="Sort all faces again using everyone you have confirmed, then show the new questions">'
-                   'Update groups now</button><span class="muted">After some answers, click this so the other groups '
-                   'can join the people you confirmed. (Undo isn\'t possible for earlier answers after that.)</span></div>')
+        regroup = ('<div class="bar"><button onclick="updateGroups(\'/suggest?view=pairs\')">Update groups…</button>'
+                   '<span class="muted">Other groups can then join the people you confirmed.</span></div>')
         cards = []
         for a, b, s in sugg[:per]:
             ha, _ = side(a)

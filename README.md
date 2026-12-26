@@ -23,7 +23,7 @@ A private, AI-powered photo organiser that runs entirely on your computer. No cl
 | | Feature | What it does |
 |:---:|---|---|
 | 👥 | **People** | Finds everyone in your photos. Name, merge, hide or clean them up, and choose their picture |
-| ✅ | **To do** | A list of what's left to sort, one button each. Naming the 25 biggest groups sorts most of a library |
+| ✅ | **Review** | A list of what's left to sort, one button each. Naming the 25 biggest groups sorts most of a library |
 | 🙋 | **Same person?** | Says yes, no or not sure to groups that look alike. Whoto only learns from what you say |
 | 🎞️ | **Through the years** | Someone's best photo of every year, with who they were with and where |
 | 🎁 | **Year in photos** | One year at a glance: the best photo of each month, who was there, who came back, where you went |
@@ -233,12 +233,12 @@ Someone in thousands of photos still comes out as several groups, so Whoto then 
 the same person. Groups often seen side by side in photos are never joined: they're two people.
 
 A group with **3 or more faces** becomes a person on the People page. Smaller groups, and faces that are **small (under 40 pixels)
-or unclear (score under 0.65)**, go to **Unsorted faces**, where you can sort them by hand.
+or unclear (score under 0.65)**, go to **Individual faces**, where you can sort them by hand.
 
 ### 🎓 5. Update groups, learning from you
 
 Grouping is never perfect, so Whoto learns from what you do. Naming a person, confirming faces, or answering **Same person?**
-all feed into the next **Update groups** (on To do):
+all feed into the next **Update groups** (on Review):
 
 ```mermaid
 flowchart TD
@@ -249,7 +249,7 @@ flowchart TD
     Q1 -- no --> Q2{"Matches their confirmed faces<br/>from within 2 years? (0.45+)"}
     Q2 -- yes --> J
     Q2 -- no --> C["Grouped with the other leftovers<br/>(Chinese whispers, as in step 4)"]
-    C --> N["3+ faces: a new unnamed group<br/>fewer: Unsorted faces"]
+    C --> N["3+ faces: a new unnamed group<br/>fewer: Individual faces"]
 ```
 
 A few rules keep one mistake from turning into many:
@@ -288,11 +288,11 @@ This model is optional: you turn it on in **Settings**. Like the face models, it
 ## ⏱️ Your first hour with Whoto
 
 1. **Scan your photos** (see [Quick start](#quick-start)).
-2. **Open To do** at the top of the menu and start with what it suggests. Below it is everything else that's left:
-   - **Groups to name:** start here. Name the biggest groups first: about 25 names, then **Update groups**, sort most of a library.
+2. **Open Review** at the top of the menu and start with what it suggests. Below it is everything else that's left:
+   - **People to name:** start here. Name the biggest groups first: about 25 names, then **Update groups**, sort most of a library.
    - **Same person?** Is this group the same person as that one? Same, different, or not sure.
-   - **Faces to check:** faces in your named people that Whoto is unsure about.
-   - **Strangers to clean up** and **Unsorted faces** (optional).
+   - **Possible mistakes:** faces in your named people that Whoto is unsure about.
+   - **Unfamiliar people** and **Individual faces** (optional).
    - **Update groups:** run it after a batch of changes. Named people pull the right faces towards them, so quality improves as you go.
 3. **Made a mistake?** Press **↶ Undo** (or Ctrl+Z).
 
@@ -336,10 +336,10 @@ Click a section to open it.
   Pick the right ones and click **Yes**, or **Not *name*** so they aren't shown again.
 - **Through the years** (a tab on a person's page): their best photo of every year, with who they were with and where. The row of faces at the top shows them growing up.
 - **Same person split in two?** Give both groups the same name, or use **Merge into…**.
-- **Unsorted faces:** faces seen fewer than 3 times, or small or blurry. Tabs: **Worth a look** (clear faces in photos with people
+- **Individual faces:** faces seen fewer than 3 times, or small or blurry. Tabs: **Worth a look** (clear faces in photos with people
   you named, often relatives and friends), **Other clear faces**, **Small or unclear** and **All**.
   **Show by photo** gives one row per photo, with one **Delete** button for all its unsorted faces.
-- **Unnamed people** (from To do), in four tabs: **Likely strangers**, **Unsure**, **Groups to name** (people you may know) and **All unnamed**.
+- **Unnamed people** (from Review), in four tabs: **Likely strangers**, **Unsure**, **Groups to name** (people you may know) and **All unnamed**.
   - **Whoto's guess** comes from the photos, not the face: how large the face gets, how crowded the photos are, how many people you named are in them, and on how many days.
     Every card says why, for example *Always small in the picture · In crowds* or *With Anna, Ben*. It only sorts the list: nothing is hidden by itself. [How well it works](#method-strangers).
   - **Looks like Anna?** on a card: maybe the same person, split off. Press **Y** to merge them. These are never among the likely strangers.
@@ -357,7 +357,7 @@ Click a section to open it.
 - **Selecting:** on Review faces, Unsorted, Strangers and Look-alikes, the bar at the top shows what you can do once you select something.
   **Show N per page** shows more at once (for example 1,000 faces).
 - **Undo** (**↶ Undo** or Ctrl+Z) takes back your last change, up to 50 steps. **Update groups** clears the history, because faces move around.
-- **Keyboard keys** are shown on the buttons (for example Strangers **S/K/N/L**, Same person? **Y, N, U**).
+- **Keyboard keys** are shown on the buttons (for example Strangers **S/K/N/L**, Same person? **Y, N, U**); **?** lists them all while reviewing.
 
 </details>
 
@@ -394,7 +394,7 @@ Click a section to open it.
 - **Back** takes you to the same photo in a long list. With animations switched off in Windows, Whoto has none either.
 - 🧭 **Grid · Calendar · Map**, at the top right of Photos, show the same photos three ways and keep what you filtered. Pick Anna, open the **Map** to see where she was, zoom in on Japan and click **Open these in Photos**, then the **Calendar** says when. **Calendar** and **Places** in the menu are shortcuts to these. A person's page has the same filter, for their photos.
 - 🔎 **Filter Photos** with the chips above them: **People** (pick faces, or *only people without a name*, *no faces* …), **Places**, **Date** (a year, month, season or range, or photos with *only the file's date*) and **Filters** (caption, what's in the photo). Every choice says how many photos it would leave. An active chip shows what it's set to, and **×** clears it. The line stays while you scroll, with the month you're in. **ⓘ** by the title tells how many photos have no date and which files can't be opened, and why.
-- 🧹 **Clean up** (To do › Clean up) finds photos you may not need: **the same photo twice** (identical files, smaller copies from chats, photos saved again), and your screenshots, receipts and memes. Whoto suggests which copy to keep, and you can change that. Names, captions, dates and places move to the photo that stays, and everything goes to **Trash** first. Documents, cards and IDs are never suggested, except when the same file is there twice. In screenshots, receipts and memes, Whoto goes by what a picture looks like. Wrong? Right-click › **What is it?**
+- 🧹 **Clean up** (Review › Clean up) finds photos you may not need: **the same photo twice** (identical files, smaller copies from chats, photos saved again), and your screenshots, receipts and memes. Whoto suggests which copy to keep, and you can change that. Names, captions, dates and places move to the photo that stays, and everything goes to **Trash** first. Documents, cards and IDs are never suggested, except when the same file is there twice. In screenshots, receipts and memes, Whoto goes by what a picture looks like. Wrong? Right-click › **What is it?**
 - 🖼️ **How photos are shown:** the button at the top right of every list of photos has **Squares**, **Whole photos** (rows, nothing cut off), **Masonry** (columns), **Timeline** (day by day, with the place), **Contact sheet** (very small, hundreds at once) and **Focus** (one large photo at a time, with date, place and names; arrow keys move). The slider, or **+** and **-**, changes the size. Whoto remembers your choice.
 - 🕰️ **Go to any date:** the line at the right of a long list has a bar for every month, longer when it has more photos. Hold and drag along it, and the photos follow; just pointing at it shows the month and a few of its photos. Pull left while dragging to go day by day. **Esc** cancels.
 - ✏️ **Edit when and where a photo was taken, and its caption:** **Edit** in the viewer (**E**) and on a photo's page, or for many at once from the selection bar or by right-clicking.
@@ -406,7 +406,7 @@ Click a section to open it.
   - **Trash** (under Photos in the menu, when there's something in it) shows them all. **Delete from disk…** says what will happen, then moves the files to the Windows **Recycle Bin**. Nothing is ever deleted by itself.
   - **USB sticks and network drives have no Recycle Bin.** Whoto says so, and only deletes those for good if you tick the box.
   - After that Whoto has forgotten the photo, its names and faces too. If you take it back out of the Recycle Bin, the next scan reads it as a new photo.
-- 💾 **Write into the photo files**, so Google Photos, Lightroom, your phone and other programs see it too: tick the box in the edit window, or use **To do › Changes only Whoto knows**.
+- 💾 **Write into the photo files**, so Google Photos, Lightroom, your phone and other programs see it too: tick the box in the edit window, or use **Review › Write changes to files**.
   - It's done with [ExifTool](https://exiftool.org), downloaded once. Only these details change. Whoto compares the picture data before and after and keeps what it needs to make the file exactly what it was: **Back to the original**, then write once more.
   - JPEG, PNG, TIFF, HEIC and WebP. BMP files can't hold these details.
 - 🔍 **A search becomes a filter:** type *Anna and Ben in Paris in 2022 at sunset* in the box at the top, and Photos opens with a chip for each part, to change or clear. The ✨ chip is what the photo shows: that's a best guess, so it puts the best matches first instead of leaving photos out. Sort those by **Best match**, **Newest** or **Oldest** (the last two, the calendar and the map use the 200 best). Seasons work too: *Anna in summer 2022*, *every winter* (winter 2022 is December 2022 to February 2023; if most of your photos are from south of the equator, the seasons are turned around).
@@ -805,7 +805,7 @@ the groups are updated after every 25. A group of strangers costs an answer too.
 | 100 | 97% | 26 |
 
 - Three people have 80% of these faces, which is why the first answers do so much.
-- **Order matters.** Answering 25 **Same person?** questions first, about groups without a name, put no face under a name. So To do starts with naming the biggest groups
+- **Order matters.** Answering 25 **Same person?** questions first, about groups without a name, put no face under a name. So Review starts with naming the biggest groups
   while fewer than 20 people have a name.
 
 **Tried and left out: a margin for every match.** A face would only join its best person if the second best is clearly further away. On confirmed faces with their year
@@ -943,7 +943,7 @@ whoto/
     ├── year.py     Year in photos
     ├── missing.py  Missing photos, folders that moved
     ├── trash.py    Trash: photos waiting to be deleted
-    ├── todo.py     To do, Unnamed people, Unsorted
+    ├── todo.py     Review, Unnamed people, Unsorted
     ├── settings.py Settings, Folders and scanning, Backups, Export
     ├── about.py    About Whoto
     ├── icons.py    the icons

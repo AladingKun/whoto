@@ -134,14 +134,15 @@ def build(app, db_path, models_dir):
         tabs = [("people", "/", "People", "people"), ("photos", "/photos", "Photos", "image"),
                 ("calendar", "/photos?as=calendar", "Calendar", "calendar"), ("places", "/photos?as=map", "Places", "map"),  # the same photos, looked at another way
                 *([("trash", "/trash", "Trash", "trash")] if nav == "trash" or S.in_trash(d) else []),
-                ("peoplemap", "/peoplemap", "Family", "network"), ("todo", "/todo", "To do", "todo"),
+                ("peoplemap", "/peoplemap", "Family", "network"), ("todo", "/todo", "Review", "todo"),
                 ("settings", "/settings", "Settings", "sliders")]
         nav = {"hidden": "people", "folders": "settings"}.get(nav, nav)  # where they live now
         if nav == "cleancopies":
-            nav, body = "todo", '<a class="crumb" href="/cleanup">← Clean up</a>' + body
-        if nav in ("suggest", "unsorted", "strangers", "edits", "cleanup"):  # the To do jobs: show where you came from
+            nav, body = "todo", '<a class="crumb" href="/cleanup">‹ Clean up</a>' + body
+        if nav in ("suggest", "check", "unsorted", "strangers", "edits", "cleanup"):  # the jobs of Review: show where you came from
             nav = "todo"
-            body = '<a class="crumb" href="/todo">← To do</a>' + body
+            if 'class="svtop"' not in body:  # (Same person? has it in its own line)
+                body = '<a class="crumb" href="/todo">‹ Review</a>' + body
         navh = "".join(f'<a href="{u}" class="{"sub" if "?as=" in u or k == "trash" else ""}{" on" if nav == k else ""}">{ic(i, 18 if "?as=" in u or k == "trash" else 20)}<span>{t}</span></a>' for k, u, t, i in tabs)
         people_js = memo("people_js", lambda: json.dumps(memo("named", lambda: named_people(d)), ensure_ascii=False).replace("</", "<\\/"))
         last = d.execute("SELECT id, label FROM undo ORDER BY id DESC LIMIT 1").fetchone()
@@ -442,7 +443,7 @@ def build(app, db_path, models_dir):
         nf, phs = memo(("photos", pid), make)
         np_ = len(phs)
         name = escape(p["name"] or "")
-        hide_lbl = "Unhide" if p["hidden"] else "Hide"
+        hide_lbl = "Unhide" if p["hidden"] else "Hide person"
         npl = d.execute("SELECT COUNT(DISTINCT f.photo_id) FROM faces f JOIN photo_gps g ON g.photo_id=f.photo_id "
                         "WHERE f.person_id=? AND g.lat IS NOT NULL", (pid,)).fetchone()[0]
         cv = next((r["cover"] for r in memo("people", lambda: people_summary(d)) if r["id"] == pid), None)
@@ -469,8 +470,8 @@ def build(app, db_path, models_dir):
                 + (f'<button onclick="yearOut({pid},{0 if p["no_year"] else 1})"><b>{"Show in Year in photos" if p["no_year"] else "Leave out of Year in photos"}</b>'
                    f'<span>{"They can be in the yearly summaries again." if p["no_year"] else "They stay in People and in your photos, but not in the yearly summaries."}</span></button>'
                    if p["name"] else "") +
-                f'<hr><button class="mdanger" onclick="if(confirm(\'Break up this group? Its faces go to Unsorted faces and the name is removed. (Undo can bring it back.)\'))api(\'/api/person/{pid}/dissolve\',{{}},\'/\')">'
-                f'<b>Break up group</b><span>Not one person? Its faces go back to Unsorted faces.</span></button>'
+                f'<hr><button class="mdanger" onclick="if(confirm(\'Break up this group? Its faces go to Individual faces and the name is removed. (Undo can bring it back.)\'))api(\'/api/person/{pid}/dissolve\',{{}},\'/\')">'
+                f'<b>Break up group</b><span>Not one person? Its faces go back to Individual faces.</span></button>'
                 f'<button class="mdanger" data-who="{name or "this group"}" onclick="delGroup({pid},this.dataset.who,{nf})">'
                 f'<b>Delete all faces…</b><span>For strangers: removes every face here from Whoto. Asks first.</span></button>'
                 f'</div></details></div>'
@@ -579,7 +580,7 @@ def build(app, db_path, models_dir):
                         f'<button data-needsel disabled onclick="api(\'/api/faces/reject\',{{ids:[...sel],person:{pid}}})">Not {who}</button></div>'
                         + faces_grid(rows))
             else:
-                body = f'<p class="muted">No more faces that look like {who}. Update groups (on To do), or confirm more faces, to find others.</p>'
+                body = f'<p class="muted">No more faces that look like {who}. Update groups (on Review), or confirm more faces, to find others.</p>'
         else:
             body = S.photo_list(S.Filter(d, request.args, of=pid))[1]
         return page(p["name"] or "Unnamed person", head + body)
@@ -619,7 +620,7 @@ def build(app, db_path, models_dir):
 
     @app.route("/todo")
     def todo():
-        """Everything left to sort out, in a sensible order, with one button each. The two slow counts
+        """Review: everything left to sort out, one thing to start with and the rest as a list. The two slow counts
         (questions and faces to check) are filled in by /api/todo/counts after the page shows."""
         d = db()
         people, U = memo("people", lambda: people_summary(d)), unnamed(d)
@@ -631,35 +632,35 @@ def build(app, db_path, models_dir):
 
         TICON = {"q": "merge", "check": "scan", "name": "pen", "strangers": "userx", "unsorted": "inbox", "edits": "pen", "clean": "copy"}
 
-        def task(key, num, title, text, href=None, onclick=None):
-            n = '<i class="wait"></i>' if num is None else num if num == "" else f"{num:,}"
-            tag, act = ("a", f'href="{href}"') if href else ("button", f'type="button" onclick="{onclick}"')
-            return (f'<div class="task{" done" if num == 0 else ""}" id="t-{key}"><span class="ticon">{ic(TICON[key], 20)}</span>'
-                    f'<div class="ttext"><{tag} class="tgo" {act}>{title}</{tag}><div class="muted">{text}</div></div><span class="tnum">{n}</span>{ic("chevron", 18)}</div>')
-        tasks = [
-            task("q", None, "Same person?", "Groups that may be someone you named.", "/suggest"),
-            task("check", None, "Faces to check", "Faces that may be with the wrong person.", "/check"),
-            task("name", big, "Groups to name", "People you may know, still without a name.", "/strangers?tab=name"),
-            task("strangers", small, "Strangers to clean up", "People you probably don’t know. Hide them.", "/strangers"),
-            task("unsorted", unsorted_n, "Unsorted faces", "Single faces, for when you feel like it.", "/unsorted"),
-            task("edits", len(S.edits_waiting(d)), "Changes only Whoto knows", "Dates, places and captions not in your photo files yet.", "/edits"),
-            task("clean", "", "Clean up", "Photos you have twice, old screenshots, receipts and memes.", "/cleanup"),
-        ]
+        def task(key, num, unit, title, text, href):
+            n = '<i class="wait"></i>' if num is None else f'{num:,} {unit}{"s" if num != 1 else ""}' if unit else ""
+            return (f'<div class="task" id="t-{key}"><span class="ticon">{ic(TICON[key], 20)}</span>'
+                    f'<div class="ttext"><a class="tgo" href="{href}">{title}</a><div class="muted">{text}</div></div>'
+                    f'<span class="tnum"{"" if num is None else f" data-n={num}"}>{n}</span>{ic("chevron", 18)}</div>', num)
+        secs = [("People", [
+            task("q", None, "group", "Suggested matches", "Groups that may be someone you named.", "/suggest"),
+            task("check", None, "face", "Possible mistakes", "Faces that may be with the wrong person.", "/check"),
+            task("name", big, "group", "People to name", "People you may know, still without a name.", "/strangers?tab=name"),
+            task("strangers", small, "group", "Unfamiliar people", "People you probably don’t know. You can hide them.", "/strangers"),
+            task("unsorted", unsorted_n, "face", "Individual faces", "Faces that aren’t in any group.", "/unsorted")]),
+            ("Photos", [
+                task("clean", "", "", "Clean up photos", "Photos you have twice, old screenshots, receipts and memes.", "/cleanup"),
+                task("edits", len(S.edits_waiting(d)), "photo", "Write changes to files", "Dates, places and captions not in your photo files yet.", "/edits")])]
         upd = ""
-        if changes:
-            upd = (f'<div class="tupd">{ic("refresh", 20)}<div><b>Update groups</b><div class="muted">{changes:,} change{"s" if changes != 1 else ""} since the last update'
-                   + (f" ({escape(last)})" if last else "") + ". Sorts every face that isn't confirmed again, using "
-                   "everything you've named and confirmed: faces can join the right people and new questions appear. "
-                   "<b>Undo can't go back past an update.</b></div></div><button onclick=\"updateGroups()\">Update groups</button></div>")
+        if changes:  # any change, not only answers about faces: so it doesn't promise anything
+            upd = (f'<div class="tupd"><div><b>Update groups</b><div class="muted">{changes:,} change{"s" if changes != 1 else ""} since the last update'
+                   + (f" ({escape(last)})" if last else "") + '. Sorts the faces you haven’t confirmed again.</div></div><button onclick="updateGroups()">Update groups…</button></div>')
         # a new library: names first. Tested by hiding all names (evaluate, "effort"): naming the 25 biggest groups put 91% of the
         # faces under the right name; 25 answers to Same person? about groups without a name put none there
         first = bool(big and sum(1 for r in people if r["name"]) < 20)
-        start = ('<p><b>Start by naming the biggest groups.</b> About 25 names, then <b>Update groups</b>, sort most of a library.</p>' if first else "")
         data = {"first": first, "lib": lib_tag(d), "name": [r["cover"] for r in U["name"][:5] if r.get("cover")], "strangers": [r["cover"] for r in U["likely"][:5] if r.get("cover")]}
-        body = ('<h1>To do</h1><p class="muted">Pick something and stop whenever you like. Nothing here has to be finished.</p>' + start + S.missing_note(d) + new_photos_note(d)
-                + '<div id="tnext" class="tnext"><i class="wait"></i></div><h2 class="toth">Everything else</h2><div class="tasks">' + "".join(tasks) + "</div>" + upd
+        left = [(t, "".join(h for h, n in l if n != 0)) for t, l in secs]
+        done_ = [h for _, l in secs for h, n in l if n == 0]
+        body = ('<h1>Review</h1>' + S.missing_note(d) + new_photos_note(d) + '<div id="tnext" class="tnext"><i class="wait"></i></div>'
+                + "".join(f'<section class="tsec"{"" if h else " hidden"}><h2 class="toth">{t}</h2><div class="tasks">{h}</div>{upd if t == "People" else ""}</section>' for t, h in left)
+                + f'<details id="tdone" class="tdone"{"" if done_ else " hidden"}><summary>Completed tasks ({len(done_)})</summary><div class="tasks">{"".join(done_)}</div></details>'
                 + f'<script type="application/json" id="todod">{json.dumps(data)}</script><script>todoCounts()</script>')
-        return page("To do", body, "todo")
+        return page("Review", body, "todo")
 
     # ---- Folders: what's scanned, add folders, scan for new photos (in the background, one at a time)
     JOB = {"state": "idle", "text": "", "done": 0, "total": 0, "stop": False, "folders": []}
@@ -786,7 +787,7 @@ def build(app, db_path, models_dir):
     def auto_scan():
         """New photos, found automatically: a little after the start, then once a day (Settings → New photos), the
         folders are searched for new or changed photos and their faces read. They're grouped at the next Update groups
-        (so Undo keeps working); what was found is noted for People and To do."""
+        (so Undo keeps working); what was found is noted for People and Review."""
         time.sleep(60)
         while True:
             con, mine = None, False  # mine: this scan is what's running
@@ -816,7 +817,7 @@ def build(app, db_path, models_dir):
                                  "faces": o["faces"] + nf}),))
                         con.commit()
                         JOB.update(state="done", text=(f"Looked for new photos: {scanned:,} new or changed, {nf:,} new faces"
-                                                       + ". Update groups (on To do) sorts the new faces." if scanned
+                                                       + ". Update groups (on Review) sorts the new faces." if scanned
                                                        else f"Looked for new photos: nothing new in {found:,} photos.") + scan_notes(info))
                         mine = False
                         if scanned:
@@ -928,7 +929,7 @@ def build(app, db_path, models_dir):
         return (jsonify(error=text), 500) if request.path.startswith("/api/") else (text, 500)
 
     def warm():
-        """Right after the start, in the background: what To do and People need, so they open at once."""
+        """Right after the start, in the background: what Review and People need, so they open at once."""
         try:
             with closing(connect_db(db_path)) as d:
                 if d.execute("SELECT 1 FROM faces LIMIT 1").fetchone():

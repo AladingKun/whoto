@@ -27,6 +27,9 @@ def register(app, S):
         r = d.execute("SELECT id, label, data FROM undo ORDER BY id DESC LIMIT 1").fetchone()
         if not r:
             return jsonify(error="Nothing to undo.")
+        want = body().get("step")  # what the page's Undo button says: never something else, done in another tab meanwhile
+        if want and want != f"{r['id']}|{r['label']}":
+            return jsonify(error="Something else was changed since, so nothing was undone. Undo now shows the newest change.", stale=True, step=f"{r['id']}|{r['label']}")
         s = json.loads(r["data"])
         touched = set(s["touched"])
         created = [p for p in s["created"] if p not in touched]
@@ -83,8 +86,8 @@ def register(app, S):
                               "AND EXISTS (SELECT 1 FROM persons WHERE id=?)", [(a, b, base, a, b) for a, b, base in s[t]])
         d.execute("DELETE FROM undo WHERE id=?", (r["id"],))
         d.commit()
-        nxt = d.execute("SELECT label FROM undo ORDER BY id DESC LIMIT 1").fetchone()  # what Undo would take back now
-        return jsonify(ok=True, msg=f"Undone: {r['label']}", next=nxt[0] if nxt else None)
+        nxt = d.execute("SELECT id, label FROM undo ORDER BY id DESC LIMIT 1").fetchone()  # what Undo would take back now
+        return jsonify(ok=True, msg=f"Undone: {r['label']}", next=nxt[1] if nxt else None, step=f"{nxt[0]}|{nxt[1]}" if nxt else "")
 
     def merge_into(d, src, dst, strays=True):
         if src == dst:

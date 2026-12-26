@@ -123,7 +123,7 @@ def register(app, S):
                   "you can keep using your computer, and stop and carry on later."),
                  ("Name the people",
                   "Click a group of faces and give it a name: Whoto then finds that person in your other photos. "
-                  "The To do list walks you through the rest."))
+                  "The Review page walks you through the rest."))
         ol = "".join(f'<li class="{"on" if (i == 1 if running else i == 0) else ""}"><b>{t}</b><span>{s}</span></li>'
                      for i, (t, s) in enumerate(steps))
         return (f'<div class="welcome"><div class="wicon">{ic("scan", 34)}</div><h1>Welcome to Whoto</h1>'
@@ -171,13 +171,20 @@ def register(app, S):
         for p in pids:  # what they look like: their clearest confirmed faces
             refs[p] = [r[0] for r in d.execute("SELECT id FROM faces WHERE person_id=? ORDER BY pinned DESC, IFNULL(turn,9)<?, "
                                                 "score*MIN(px,160) DESC LIMIT 5", (p, SIDE_TURN))]
+        near = {r["id"]: r for r in _in(d, "SELECT id, photo_id, x1, y1, x2, y2 FROM faces WHERE id IN (?)", {f for l in refs.values() for f in l})}
+        day = S.photo_order(d)["taken"]
+
+        def pack(r):  # as on Same person?: what looking closer needs
+            t = day.get(r["photo_id"]) or ""
+            return [r["id"], r["photo_id"], t[:10] if t[:4].isdigit() and t[:4] > "1000" else "", *(round(float(r[k]), 4) for k in ("x1", "y1", "x2", "y2"))]
         out = []
         for fit, fid, p in items:
             r = rows.get(fid)
             if not r or r["person_id"] != p:
                 continue
             out.append({"fid": fid, "photo": r["photo_id"], "box": [r["x1"], r["y1"], r["x2"], r["y2"]], "pid": p,
-                        "name": names.get(p, ""), "fit": round(fit, 3), "refs": [x for x in refs[p] if x != fid][:4]})
+                        "name": names.get(p, ""), "fit": round(fit, 3), "refs": [x for x in refs[p] if x != fid][:4], "me": pack(r),
+                        "look": [pack(near[x]) for x in refs[p] if x != fid and x in near][:4]})
         return jsonify(total=len(q) - len(items), items=out)  # total: left besides these
 
     @app.route("/api/check/people")
@@ -287,13 +294,12 @@ def register(app, S):
                  f'<a href="/check?mode=one{pq}" class="{"" if bulk else "on"}" title="The least sure first, one face at a time">One at a time</a>'
                  f'<a href="/check?mode=bulk{pq}" class="{"on" if bulk else ""}" title="The surest first, 30 faces of one person at a time">Sure ones, in bulk</a></div>')
         if bulk:
-            body = ('<h1>Check guesses</h1>' + modes + '<p class="muted">The guesses Whoto is surest of, 30 faces of one person at a time. '
+            body = ('<h1>Possible mistakes</h1>' + modes + '<p class="muted">The guesses Whoto is surest of, 30 faces of one person at a time. '
                     'Click the ones that <b>aren’t</b> them, then confirm the rest.</p>'
                     f'<div id="bkp" class="chips bkpeople"></div><div id="bk"></div><script>bulkInit({json.dumps(who)})</script>')
-            return page("Check guesses", body, "todo")
-        body = ('<h1>Check guesses</h1>' + modes + '<p class="muted">Whoto’s guesses for the people you named, the least sure first. '
-                'Each answer teaches Whoto: confirmed faces make the next group update more accurate.</p>' + only
-                + '<div id="ck"></div><p class="muted ckkeys">Keys: <kbd>Y</kbd> yes · <kbd>N</kbd> no · <kbd>S</kbd> someone else · '
-                '<kbd>→</kbd> skip · <kbd>Z</kbd> undo</p>'
+            return page("Possible mistakes", body, "check")
+        keys = [[["Y"], "Yes"], [["N"], "No"], [["A"], "Someone else"], [["S"], "Skip"], [["Space"], "Look closer"], [["Z"], "Undo last answer"], [["Ctrl", "Z"], "Undo"], [["Esc"], "Close"]]
+        body = ('<h1>Possible mistakes</h1>' + modes.replace("</div>", '<span class="sp"></span><button class="kbq" onclick="kbHelp()" title="Keyboard" aria-label="Keyboard">?</button></div>') + only
+                + '<div id="ck"></div><script type="application/json" id="kbd">' + json.dumps(keys) + "</script>"
                 f'<script>checkInit({json.dumps(who)})</script>')
-        return page("Check guesses", body, "todo")
+        return page("Possible mistakes", body, "check")

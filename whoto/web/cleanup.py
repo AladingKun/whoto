@@ -5,7 +5,7 @@ import os
 import threading
 
 from .. import metadata
-from ..copies import copy_sets, find_copies
+from ..copies import copy_sets, find_copies, why_kept
 from ..db import bump_photos_version, connect_db
 from ..kinds import KINDS, guess_kinds
 from ..look import LookError
@@ -227,9 +227,9 @@ def register(app, S):
                     f'<div class="bar"><a class="btn" href="/photos?kind={k}">Look through them</a></div>' if ids else '<p class="muted">None found.</p>')
             cards += f'<section class="clcard"><h2>{ic("image", 20)}<span>{name}</span></h2>{what}</section>'
         hid = d.execute("SELECT COUNT(*) FROM left_out").fetchone()[0]
-        old = (f'<div class="tupd">{ic("hidden", 20)}<div><b>Copies you hid earlier</b><div class="muted"><span>{hid:,} files are still on your disk, but not in Whoto.</span> '
+        old = (f'<div class="tupd box">{ic("hidden", 20)}<div><b>Copies you hid earlier</b><div class="muted"><span>{hid:,} files are still on your disk, but not in Whoto.</span> '
                f'<span>Bring them back to delete them here.</span></div></div><button onclick="clHidden({hid})">Bring them back…</button></div>' if hid else "")
-        return page("Clean up", '<h1>Clean up</h1><p class="muted">Photos you may not need. You decide, and everything goes to Trash first.</p>'
+        return page("Clean up", '<h1>Clean up</h1><p class="muted">Photos you may not need. You decide, and everything goes to Trash first. <a href="/trash">Open Trash</a></p>'
                     f'<div class="clgrid">{cards}</div><p class="muted">Documents, cards and IDs are never suggested here, except when the same file is there twice.</p>{old}<script>clPoll()</script>', "cleanup")
 
     @app.route("/cleanup/copies")
@@ -253,7 +253,7 @@ def register(app, S):
                     f'<div class="path notr" title="{escape(p)}"><bdi>{escape(p[:cut])}</bdi></div></div>')
         rows = ""
         for k, e in l[(pg - 1) * PER:pg * PER]:
-            best = "Best" if any(h != "same" for _, h in e) else "Suggested"
+            best = "Suggested keeper" + "".join(f": {w}" for w in why_kept(k, [r for r, _ in e]))
             rows += (f'<section class="clset"><div class="clr">{cell(k, best, True)}{"".join(cell(r, HOW[h], False) for r, h in e)}</div>'
                      f'<div class="cla"><button class="clgo danger" onclick="clGo([this.closest(\'.clset\')])"></button>'
                      '<button onclick="clApart(this)" title="Whoto won’t ask about them again">Not the same photo</button></div></section>')

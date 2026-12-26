@@ -33,11 +33,12 @@ function goAway(to){let b=null;if(to==='/'&&PID_)try{b=sessionStorage.getItem('p
 async function api(url,body,go,show){const w=setTimeout(()=>toast('Working…'),show?1200:350);let j;
  try{[j]=await Promise.all([fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})}).then(r=>r.json()),show])}
  catch(e){j={error:'Whoto isn’t running'}}clearTimeout(w);
- if(j.error){fuseEnd();toast(j.error);return}PEOPLE=null;
+ setStep(j);if(j.error){fuseEnd();if(j.stale){refresh();ntoast(j.error,6000)}else toast(j.error);return}PEOPLE=null;
  if(go===true)go=null;else if(go||j.go){if(j.msg)try{sessionStorage.setItem('toast',j.msg)}catch(e){}goAway(go||j.go);return}
  if(/faces\/confirm$/.test(url)&&body.ids)await okPop(body.ids);
  refresh(j.msg,{top:arguments[2]===true,back:url==='/api/undo'})}
-function undo(){if(document.getElementById('sv')&&svUndo())return;api('/api/undo')}
+// what the Undo button says is what happens. On Same person? and Faces to check, their last answer comes back with its choices
+function undo(){if(document.getElementById('sv')&&svUndo(true)||document.getElementById('ck')&&ckUndo(true))return;api('/api/undo',undoStep())}
 // a green ✓ on the faces just confirmed, before they leave the list
 async function okPop(ids){const s=new Set(ids.map(String)),els=[...document.querySelectorAll('.face[data-id]')].filter(e=>s.has(e.dataset.id));
  if(!els.length)return;els.forEach(e=>{e.classList.remove('sel');e.classList.add('okd')});await new Promise(r=>setTimeout(r,MOTION()?420:120))}

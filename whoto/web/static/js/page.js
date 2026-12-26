@@ -2,14 +2,14 @@
 // onPage(f): f runs when the page is there, and again each time it was updated in place (so f must not mind running twice)
 const PAGE=[];function onPage(f){PAGE.push(f)}
 addEventListener('DOMContentLoaded',()=>PAGE.forEach(f=>f()));
-// the keys of this page (calendar arrows, the To do screens' letters): one of each kind at a time
+// the keys of this page (calendar arrows, Review's screens' letters): one of each kind at a time
 let KEYS={};
 document.addEventListener('keydown',e=>{for(const k in KEYS)KEYS[k](e)});
 const MOTION=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
 // things with a number get an id, so an updated page keeps the ones that stay (their pictures don't blink)
 function keyed(root){for(const[q,a]of[['.face[data-id]','id'],['.pcw[data-pid]','pid'],['.gcard[data-gid]','gid'],['.photos>a[data-view]','view']])
  root.querySelectorAll(q).forEach(e=>{if(!e.id)e.id='k-'+a+e.dataset[a]})}
-// pages that build themselves with a script (maps, the family tree, Check guesses) load again instead
+// pages that build themselves with a script (maps, the family tree, Possible mistakes) load again instead
 const BUILT=/placesPoll|peopleMap|familyTree|ftWho|checkInit|bulkInit/;
 const AGAIN=/^(scanPoll|placesMap|svInit|trPoll|clPoll|clCount|devCheck|calKeys|todoKeys|relInit|todoCounts|photoNav)\b/;  // scripts in the page that run again after an update
 let REFRESH=0;

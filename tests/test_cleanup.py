@@ -167,3 +167,15 @@ def test_the_pages_and_the_job(lib):
     assert "Copies you hid earlier" in html
     assert "error" in post(c, "/api/cleanup/hidden", {"expect": 9}).get_json() and "ok" in post(c, "/api/cleanup/hidden", {"expect": 1}).get_json()
     assert not db.execute("SELECT 1 FROM left_out").fetchone()
+
+
+def test_why_a_copy_is_kept():
+    """Only what decided it, and only when it's true of all of them."""
+    from whoto.copies import why_kept
+    r = lambda i, path="/p/a.jpg", w=4000, h=3000, own=1, lat=1.0, size=5: {"id": i, "path": path, "width": w, "height": h, "own_date": own, "lat": lat, "size": size}
+    assert why_kept(r(1), [r(2, w=800, h=600)]) == ["most pixels"]
+    assert why_kept(r(1), [r(2, path="/p/cache/a.jpg")]) == ["not in a thumbnail folder"]
+    assert why_kept(r(1), [r(2, own=0), r(3, own=0)]) == ["has its own date"]
+    assert why_kept(r(1), [r(2, lat=None)]) == ["has its place"] and why_kept(r(1), [r(2, size=4)]) == ["largest file"]
+    assert why_kept(r(1), [r(2, path="/p/long/a.jpg")]) == []  # the same file twice: one is as good as the other
+    assert why_kept(r(1), [r(2, w=800), r(3, own=0)]) == []

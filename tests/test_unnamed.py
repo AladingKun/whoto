@@ -61,7 +61,7 @@ def test_tabs_and_numbers(groups, monkeypatch):
         assert shown(c, "/strangers?tab=all&" + q) == want, q
     assert shown(c, "/strangers?pmin=3&pmax=3") == [3]  # the numbers count inside the tab too, with no exceptions
     todo = get(c, "/todo").get_data(as_text=True)
-    assert re.search(r'id="t-strangers">.*?class="tnum">5<', todo) and re.search(r'id="t-name">.*?class="tnum">2<', todo)
+    assert re.search(r'id="t-strangers">.*?class="tnum" data-n=5>5 groups<', todo) and re.search(r'id="t-name">.*?class="tnum" data-n=2>2 groups<', todo)
 
 
 def test_keep_for_naming_and_later(groups, monkeypatch):

@@ -23,7 +23,7 @@ Un classeur de photos privé, avec IA, qui fonctionne entièrement sur votre ord
 | | Fonction | Ce qu’elle fait |
 |:---:|---|---|
 | 👥 | **Personnes** | Trouve tout le monde sur vos photos. Nommez, fusionnez, masquez, triez, et choisissez leur image |
-| ✅ | **À faire** | Ce qui reste à trier, avec un bouton pour chaque chose. Nommer les 25 plus grands groupes trie l’essentiel |
+| ✅ | **Vérifier** | Ce qui reste à trier, avec un bouton pour chaque chose. Nommer les 25 plus grands groupes trie l’essentiel |
 | 🙋 | **La même personne ?** | Oui, non ou pas sûr pour les groupes qui se ressemblent. Whoto n’apprend que de ce que vous dites |
 | 🎞️ | **Au fil des années** | La meilleure photo de quelqu’un pour chaque année, avec qui et où |
 | 🎁 | **L’année en photos** | Une année en un coup d’œil : la meilleure photo de chaque mois, qui était là, qui est revenu, où vous êtes allé |
@@ -228,14 +228,14 @@ flowchart LR
 ```
 
 Un groupe de **3 visages ou plus** devient une personne sur la page Personnes. Les groupes plus petits, et les visages **petits (moins de 40 pixels)
-ou flous (score inférieur à 0,65)**, vont dans **Visages non triés**, où vous pouvez les trier à la main.
+ou flous (score inférieur à 0,65)**, vont dans **Visages isolés**, où vous pouvez les trier à la main.
 
 Quelqu’un présent sur des milliers de photos se retrouve encore dans plusieurs groupes. Whoto compare donc ensuite des **groupes entiers** et réunit ceux qui sont clairement la même personne. Les groupes souvent côte à côte sur les photos ne sont jamais réunis : ce sont deux personnes.
 
 ### 🎓 5. Mettre à jour les groupes, en apprenant de vous
 
 Le regroupement n’est jamais parfait, alors Whoto apprend de ce que vous faites. Nommer une personne, confirmer des visages ou répondre à **La même personne ?**
-alimente la prochaine **Mettre à jour les groupes** (dans À faire) :
+alimente la prochaine **Mettre à jour les groupes** (dans Vérifier) :
 
 ```mermaid
 flowchart TD
@@ -246,7 +246,7 @@ flowchart TD
     Q1 -- non --> Q2{"Correspond à ses visages confirmés<br/>à moins de 2 ans ? (0,45+)"}
     Q2 -- oui --> J
     Q2 -- non --> C["Regroupé avec les autres restes<br/>(Chinese whispers, comme à l’étape 4)"]
-    C --> N["3+ visages : un nouveau groupe sans nom<br/>moins : Visages non triés"]
+    C --> N["3+ visages : un nouveau groupe sans nom<br/>moins : Visages isolés"]
 ```
 
 Quelques règles empêchent qu’une erreur en entraîne beaucoup d’autres :
@@ -285,11 +285,11 @@ Ce modèle est facultatif : on l’active dans **Réglages**. Comme ceux des vis
 ## ⏱️ Votre première heure avec Whoto
 
 1. **Analysez vos photos** (voir [Démarrage rapide](#quick-start)).
-2. **Ouvrez À faire** en haut du menu et travaillez de haut en bas. Il liste ce qui reste, avec un bouton pour chaque chose :
+2. **Ouvrez Vérifier** en haut du menu et travaillez de haut en bas. Il liste ce qui reste, avec un bouton pour chaque chose :
    - **Groupes à nommer :** commencez ici. Nommez d’abord les plus grands : environ 25 noms, puis **Mettre à jour les groupes**, trient l’essentiel d’une photothèque.
    - **La même personne ?** Ce groupe est-il la même personne que celui-là ? Un clic les fusionne.
-   - **Visages à vérifier :** des visages de vos personnes nommées dont Whoto n’est pas sûr.
-   - **Inconnus à trier** et **Visages non triés** (facultatif).
+   - **Erreurs possibles :** des visages de vos personnes nommées dont Whoto n’est pas sûr.
+   - **Personnes inconnues** et **Visages isolés** (facultatif).
    - **Mettre à jour les groupes :** à lancer après une série de changements. Les personnes nommées attirent les bons visages, donc la qualité s’améliore au fil du temps.
 3. **Une erreur ?** Appuyez sur **↶ Annuler** (ou Ctrl+Z).
 
@@ -332,10 +332,10 @@ Cliquez sur une section pour l’ouvrir.
 - **Ressemblants** (un onglet sur la page d’une personne) : des visages qui lui ressemblent mais ne sont pas dans son groupe. Pratique pour distinguer des proches.
   Choisissez les bons et cliquez sur **Oui**, ou sur **Pas *nom*** pour qu’ils ne réapparaissent plus.
 - **La même personne coupée en deux ?** Donnez le même nom aux deux groupes, ou utilisez **Fusionner avec…**.
-- **Visages non triés :** visages vus moins de 3 fois, ou petits ou flous. Onglets : **À regarder** (visages nets sur des photos avec des personnes
+- **Visages isolés :** visages vus moins de 3 fois, ou petits ou flous. Onglets : **À regarder** (visages nets sur des photos avec des personnes
   que vous avez nommées, souvent des proches et des amis), **Autres visages nets**, **Petits ou flous** et **Tout**.
   **Afficher par photo** donne une ligne par photo, avec un bouton **Supprimer** pour tous ses visages non triés.
-- **Personnes sans nom** (depuis À faire), en quatre onglets : **Probables inconnus**, **Incertains**, **Groupes à nommer** (des gens que vous connaissez peut-être) et **Tous sans nom**.
+- **Personnes sans nom** (depuis Vérifier), en quatre onglets : **Probables inconnus**, **Incertains**, **Groupes à nommer** (des gens que vous connaissez peut-être) et **Tous sans nom**.
   - **La supposition de Whoto** vient des photos, pas du visage : la taille maximale du visage, le nombre de personnes sur les photos, combien ont un nom, et sur combien de jours. Chaque carte dit pourquoi, par exemple *Toujours petit sur la photo · Dans la foule*. Elle ne fait que trier : rien n’est masqué tout seul.
   - **Ressemble à Anna ?** sur une carte : peut-être la même personne, séparée. **Y** les fusionne. Ces groupes ne sont jamais parmi les probables inconnus.
   - **Filtrer par nombres :** tapez combien de **photos** et de **jours**, de – à. Une case vide veut dire sans limite ; deux fois le même nombre, exactement ce nombre. Les deux doivent correspondre.
@@ -390,7 +390,7 @@ Cliquez sur une section pour l’ouvrir.
 - **Retour** ramène à la même photo dans une longue liste. Si les animations sont désactivées dans Windows, Whoto n’en a pas non plus.
 - 🧭 **Grille · Calendrier · Carte**, en haut à droite de Photos, montrent les mêmes photos de trois façons et gardent le filtre. Choisissez Anna, ouvrez la **Carte** pour voir où elle était, zoomez sur le Japon et cliquez sur **Ouvrir celles-ci dans Photos** ; le **Calendrier** dit alors quand. **Calendrier** et **Lieux** dans le menu y mènent directement. La page d’une personne a le même filtre, pour ses photos.
 - 🔎 **Filtrer les photos** avec les boutons au-dessus : **Personnes** (choisissez des visages, ou *seulement des personnes sans nom*, *sans visage*…), **Lieux**, **Date** (année, mois, saison ou période, ou photos avec *seulement la date du fichier*) et **Filtres** (légende, contenu). Chaque choix indique combien de photos resteraient. Un bouton actif affiche sa valeur et **×** l’enlève. La ligne reste visible en défilant, avec le mois où vous êtes. **ⓘ** à côté du titre indique combien de photos n’ont pas de date et quels fichiers ne s’ouvrent pas, et pourquoi.
-- 🧹 **Faire le tri** (À faire › Faire le tri) trouve les photos dont vous n’avez peut-être pas besoin : **la même photo en double** (fichiers identiques, copies plus petites venant de discussions, photos réenregistrées), ainsi que vos captures d’écran, reçus et mèmes. Whoto propose la copie à garder et vous pouvez changer. Les noms, légendes, dates et lieux passent à la photo qui reste, et tout va d’abord dans la **Corbeille**. Les documents, cartes et pièces d’identité ne sont jamais proposés, sauf si le même fichier est présent deux fois. Les captures, reçus et mèmes sont reconnus à leur apparence. Erreur ? Clic droit › **Qu’est-ce que c’est ?**
+- 🧹 **Faire le tri** (Vérifier › Faire le tri) trouve les photos dont vous n’avez peut-être pas besoin : **la même photo en double** (fichiers identiques, copies plus petites venant de discussions, photos réenregistrées), ainsi que vos captures d’écran, reçus et mèmes. Whoto propose la copie à garder et vous pouvez changer. Les noms, légendes, dates et lieux passent à la photo qui reste, et tout va d’abord dans la **Corbeille**. Les documents, cartes et pièces d’identité ne sont jamais proposés, sauf si le même fichier est présent deux fois. Les captures, reçus et mèmes sont reconnus à leur apparence. Erreur ? Clic droit › **Qu’est-ce que c’est ?**
 - 🖼️ **Affichage des photos :** le bouton en haut à droite de chaque liste de photos propose **Carrés**, **Photos entières** (en lignes, rien n’est coupé), **Mosaïque** (en colonnes), **Chronologie** (jour par jour, avec le lieu), **Planche-contact** (très petites, des centaines à la fois) et **Focus** (une grande photo à la fois, avec date, lieu et noms ; flèches pour avancer). Le curseur, ou **+** et **-**, change la taille. Whoto retient votre choix.
 - 🕰️ **Aller à n’importe quelle date :** la ligne à droite d’une longue liste a une barre par mois, plus longue quand il y a plus de photos. Maintenez et faites glisser : les photos suivent ; en la pointant, le mois et quelques photos s’affichent. Tirez vers la gauche pour avancer jour par jour. **Échap** annule.
 - ✏️ **Modifier quand et où une photo a été prise, et sa légende :** **Modifier** dans la visionneuse (**E**) et sur la page d’une photo, ou pour plusieurs à la fois depuis la barre de sélection ou par clic droit.
@@ -402,7 +402,7 @@ Cliquez sur une section pour l’ouvrir.
   - La **Corbeille** (dans le menu, sous Photos, quand elle n’est pas vide) les montre toutes. **Supprimer du disque…** dit ce qui va se passer, puis place les fichiers dans la **Corbeille de Windows**. Rien n’est jamais supprimé tout seul.
   - **Les clés USB et les lecteurs réseau n’ont pas de Corbeille Windows.** Whoto le signale et ne supprime ces photos définitivement que si vous cochez la case.
   - Ensuite, Whoto a oublié la photo, ses noms et ses visages. Si vous la récupérez dans la Corbeille de Windows, la prochaine analyse la lit comme nouvelle.
-- 💾 **Écrire dans les fichiers photo**, pour que Google Photos, Lightroom, votre téléphone et d’autres programmes le voient aussi : cochez la case en modifiant, ou passez par **À faire › Changements connus de Whoto seulement**.
+- 💾 **Écrire dans les fichiers photo**, pour que Google Photos, Lightroom, votre téléphone et d’autres programmes le voient aussi : cochez la case en modifiant, ou passez par **Vérifier › Écrire les changements dans les fichiers**.
   - C’est [ExifTool](https://exiftool.org) qui s’en charge, téléchargé une fois. Seuls ces détails changent. Whoto compare l’image avant et après et garde de quoi rendre le fichier exactement comme il était : **Revenir à l’original**, puis écrire encore une fois.
   - JPEG, PNG, TIFF, HEIC et WebP. Les fichiers BMP ne peuvent pas contenir ces détails.
 - 🔍 **Une recherche devient un filtre :** tapez en haut *Anna et Ben à Paris 2022 coucher de soleil*, et Photos s’ouvre avec un bouton pour chaque élément, à modifier ou à enlever. Le bouton ✨ est ce que montre la photo : c’est une estimation, il met donc les meilleurs résultats en premier au lieu d’écarter des photos. Tri par **Meilleurs résultats**, **Récentes** ou **Anciennes** (ces deux derniers, le calendrier et la carte prennent les 200 meilleurs). Les saisons marchent aussi : *Anna été 2022*, *en hiver* (l’hiver 2022 va de décembre 2022 à février 2023 ; si la plupart de vos photos viennent du sud de l’équateur, les saisons sont inversées).

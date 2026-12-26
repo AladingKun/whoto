@@ -1,4 +1,4 @@
-"""To do, Unnamed people (strangers) and Unsorted faces."""
+"""Review, Unnamed people (strangers) and Individual faces."""
 
 import calendar
 import json
@@ -58,15 +58,15 @@ def register(app, S):
                 rows.append(f'<div class="urow"><a href="/photo/{p}" data-view="{p}" class="uph"><img loading="lazy" src="/thumb/{p}.jpg" alt=""></a>'
                             f'<div class="ufaces">' + "".join(f'<img loading="lazy" src="/face/{f}.jpg" alt="">' for f in fids)
                             + (f'<span class="muted">+{n - len(fids)}</span>' if n > len(fids) else "") + f'</div>{btn}</div>')
-            body = (f'<h1>Unsorted faces</h1>{tabs}<p class="muted">{help_} {total:,} photos, the most faces first. '
+            body = (f'<h1>Individual faces</h1>{tabs}<p class="muted">{help_} {total:,} photos, the most faces first. '
                     f'Click a photo to open it.</p>' + ("".join(rows) or '<p class="muted">Nothing here.</p>')
                     + pager(pg, total, per, q(), "groups"))
-            return page("Unsorted faces", body, "unsorted")
+            return page("Individual faces", body, "unsorted")
         pg, per = pg_arg(), per_arg("faces")
         total = len(idx)
         sl = idx[(pg - 1) * per: pg * per]
         rows = [{"id": int(i), "photo_id": int(p)} for i, p in zip(fd["ids"][sl], fd["photo"][sl])]
-        body = (f'<h1>Unsorted faces</h1>{tabs}<p class="muted">{help_} {total:,} faces, clearest first. '
+        body = (f'<h1>Individual faces</h1>{tabs}<p class="muted">{help_} {total:,} faces, clearest first. '
                 f'Select faces (shift-click selects a range) and assign them to someone'
                 f', or delete the ones that don\'t matter.</p>'
                 f'<div class="bar sticky"><button onclick="selAll()">Select page</button><button data-needsel disabled onclick="selNone()">Clear</button><span id="selc" class="selc"></span><span class="selhint muted">Click faces to select them (shift-click: a range)</span>'
@@ -74,7 +74,7 @@ def register(app, S):
                 f'<button class="danger" data-needsel disabled onclick="delSel()" title="Not a face, or a face that shouldn\'t be used at all: removes it from Whoto">Delete faces</button>'
                 f'{per_select("faces", per, total)}</div>'
                 + (faces_grid(rows) if rows else '<p class="muted">Nothing here.</p>') + pager(pg, total, per, q(), "faces"))
-        return page("Unsorted faces", body, "unsorted")
+        return page("Individual faces", body, "unsorted")
 
     def todo_check(d):
         """[[person, name, unsure faces]]: as marked on Review faces, the most first."""

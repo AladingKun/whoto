@@ -3,7 +3,7 @@
 function selGroups(){return [...document.querySelectorAll('.gcard.sel')]}
 function delGroups(){const g=selGroups();if(!g.length)return;const n=g.reduce((a,e)=>a+ +e.dataset.nf,0);
  delConfirm('Delete all '+n.toLocaleString()+' faces of '+g.length+' group'+(g.length>1?'s':'')+'?',n,{persons:g.map(e=>+e.dataset.gid)})}
-// To do screens: one key per button (shown on it). Not while typing, in a dialog, or with the photo viewer open.
+// Review's screens: one key per button (shown on it). Not while typing, in a dialog, or with the photo viewer open.
 function todoKeys(map){KEYS.todo=e=>{
  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('.pmodal')||
   (typeof VI!=='undefined'&&VI>=0))return;

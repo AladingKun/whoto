@@ -23,7 +23,7 @@ Un organizador de fotos privado con IA que funciona por completo en tu ordenador
 | | Función | Qué hace |
 |:---:|---|---|
 | 👥 | **Personas** | Encuentra a todas las personas de tus fotos. Ponles nombre, únelas, ocúltalas, límpialas y elige su imagen |
-| ✅ | **Pendientes** | Lo que queda por ordenar, con un botón para cada cosa. Con nombre en los 25 grupos más grandes, casi todo queda ordenado |
+| ✅ | **Revisar** | Lo que queda por ordenar, con un botón para cada cosa. Con nombre en los 25 grupos más grandes, casi todo queda ordenado |
 | 🙋 | **¿La misma persona?** | Responde sí, no o no sé a grupos parecidos. Whoto solo aprende de lo que dices |
 | 🎞️ | **A lo largo de los años** | La mejor foto de alguien de cada año, con quién estaba y dónde |
 | 🎁 | **El año en fotos** | Un año de un vistazo: la mejor foto de cada mes, quién estaba, quién volvió y adónde fuiste |
@@ -228,14 +228,14 @@ flowchart LR
 ```
 
 Un grupo con **3 caras o más** se convierte en una persona en la página Personas. Los grupos más pequeños, y las caras **pequeñas (menos de 40 píxeles)
-o poco claras (puntuación por debajo de 0,65)**, van a **Caras sin ordenar**, donde puedes ordenarlas a mano.
+o poco claras (puntuación por debajo de 0,65)**, van a **Caras sueltas**, donde puedes ordenarlas a mano.
 
 Alguien que sale en miles de fotos aún queda en varios grupos, así que Whoto compara después **grupos enteros** y une los que son claramente la misma persona. Los grupos que salen a menudo juntos en las fotos nunca se unen: son dos personas.
 
 ### 🎓 5. Actualizar grupos, aprendiendo de ti
 
 Agrupar nunca es perfecto, así que Whoto aprende de lo que haces. Poner nombre a una persona, confirmar caras o responder **¿La misma persona?**
-sirve para la siguiente **Actualizar grupos** (en Pendientes):
+sirve para la siguiente **Actualizar grupos** (en Revisar):
 
 ```mermaid
 flowchart TD
@@ -246,7 +246,7 @@ flowchart TD
     Q1 -- no --> Q2{"¿Coincide con sus caras confirmadas<br/>de menos de 2 años? (0,45+)"}
     Q2 -- sí --> J
     Q2 -- no --> C["Se agrupa con las demás sobrantes<br/>(Chinese whispers, como en el paso 4)"]
-    C --> N["3+ caras: un grupo nuevo sin nombre<br/>menos: Caras sin ordenar"]
+    C --> N["3+ caras: un grupo nuevo sin nombre<br/>menos: Caras sueltas"]
 ```
 
 Unas cuantas reglas evitan que un error se convierta en muchos:
@@ -285,11 +285,11 @@ Este modelo es opcional: se activa en **Ajustes**. Como los de caras, funciona e
 ## ⏱️ Tu primera hora con Whoto
 
 1. **Escanea tus fotos** (ver [Inicio rápido](#quick-start)).
-2. **Abre Pendientes** arriba en el menú y ve de arriba abajo. Muestra lo que queda, con un botón para cada cosa:
+2. **Abre Revisar** arriba en el menú y ve de arriba abajo. Muestra lo que queda, con un botón para cada cosa:
    - **Grupos a los que poner nombre:** empieza aquí. Pon nombre primero a los más grandes: unos 25 nombres y luego **Actualizar grupos** ordenan la mayor parte de una biblioteca.
    - **¿La misma persona?** ¿Este grupo es la misma persona que aquel? Un clic los une.
-   - **Caras que revisar:** caras de tus personas con nombre de las que Whoto no está seguro.
-   - **Desconocidos que limpiar** y **Caras sin ordenar** (opcional).
+   - **Posibles errores:** caras de tus personas con nombre de las que Whoto no está seguro.
+   - **Personas desconocidas** y **Caras sueltas** (opcional).
    - **Actualizar grupos:** úsalo tras una tanda de cambios. Las personas con nombre atraen las caras correctas, así que la calidad mejora sobre la marcha.
 3. **¿Te has equivocado?** Pulsa **↶ Deshacer** (o Ctrl+Z).
 
@@ -332,10 +332,10 @@ Haz clic en una sección para abrirla.
 - **Parecidas** (una pestaña en la página de una persona): caras que se le parecen pero no están en su grupo. Útil para distinguir parientes.
   Elige las correctas y haz clic en **Sí**, o en **No es *nombre*** para que no vuelvan a salir.
 - **¿La misma persona partida en dos?** Pon el mismo nombre a los dos grupos, o usa **Unir a…**.
-- **Caras sin ordenar:** caras vistas menos de 3 veces, o pequeñas o borrosas. Pestañas: **Vale la pena mirar** (caras nítidas en fotos con personas
+- **Caras sueltas:** caras vistas menos de 3 veces, o pequeñas o borrosas. Pestañas: **Vale la pena mirar** (caras nítidas en fotos con personas
   a las que pusiste nombre, a menudo parientes y amigos), **Otras caras nítidas**, **Pequeñas o poco claras** y **Todo**.
   **Mostrar por foto** da una fila por foto, con un botón **Eliminar** para todas sus caras sin ordenar.
-- **Personas sin nombre** (desde Pendientes), en cuatro pestañas: **Probables desconocidos**, **Dudosos**, **Grupos a los que poner nombre** (gente que quizá conoces) y **Todos sin nombre**.
+- **Personas sin nombre** (desde Revisar), en cuatro pestañas: **Probables desconocidos**, **Dudosos**, **Grupos a los que poner nombre** (gente que quizá conoces) y **Todos sin nombre**.
   - **La suposición de Whoto** sale de las fotos, no de la cara: lo grande que llega a ser la cara, cuánta gente hay en las fotos, cuántas personas con nombre aparecen y en cuántos días. Cada tarjeta dice por qué, por ejemplo *Siempre pequeño en la foto · Entre multitudes*. Solo ordena la lista: nada se oculta solo.
   - **Se parece a Anna?** en una tarjeta: quizá la misma persona, separada. Pulsa **Y** para combinarlas. Nunca están entre los probables desconocidos.
   - **Filtrar por números:** escribe cuántas **fotos** y cuántos **días**, de – a. Vacío significa sin límite; el mismo número dos veces, exactamente esa cantidad. Deben cumplirse los dos.
@@ -390,7 +390,7 @@ Haz clic en una sección para abrirla.
 - **Atrás** te devuelve a la misma foto en una lista larga. Si en Windows desactivas las animaciones, Whoto tampoco las tiene.
 - 🧭 **Cuadrícula · Calendario · Mapa**, arriba a la derecha en Fotos, muestran las mismas fotos de tres formas y conservan el filtro. Elige a Anna, abre el **Mapa** para ver dónde estuvo, acércate a Japón y haz clic en **Abrir estas en Fotos**; el **Calendario** dice cuándo. **Calendario** y **Lugares** en el menú son atajos. La página de una persona tiene el mismo filtro, para sus fotos.
 - 🔎 **Filtrar Fotos** con los botones de arriba: **Personas** (elige caras, o *solo personas sin nombre*, *sin caras*…), **Lugares**, **Fecha** (año, mes, estación o intervalo, o fotos con *solo la fecha del archivo*) y **Filtros** (descripción, contenido). Cada opción dice cuántas fotos quedarían. Un botón activo muestra su valor y **×** lo quita. La línea se queda al desplazarte, con el mes en el que estás. **ⓘ** junto al título dice cuántas fotos no tienen fecha y qué archivos no se abren, y por qué.
-- 🧹 **Limpiar** (Pendientes › Limpiar) encuentra fotos que quizá no necesites: **la misma foto dos veces** (archivos idénticos, copias más pequeñas de chats, fotos guardadas de nuevo), y tus capturas de pantalla, recibos y memes. Whoto sugiere qué copia conservar y puedes cambiarlo. Los nombres, descripciones, fechas y lugares pasan a la foto que queda, y todo va primero a la **Papelera**. Los documentos, tarjetas e identificaciones nunca se sugieren, salvo que el mismo archivo esté dos veces. Las capturas, los recibos y los memes se reconocen por su aspecto. ¿No es correcto? Clic derecho › **¿Qué es?**
+- 🧹 **Limpiar** (Revisar › Limpiar) encuentra fotos que quizá no necesites: **la misma foto dos veces** (archivos idénticos, copias más pequeñas de chats, fotos guardadas de nuevo), y tus capturas de pantalla, recibos y memes. Whoto sugiere qué copia conservar y puedes cambiarlo. Los nombres, descripciones, fechas y lugares pasan a la foto que queda, y todo va primero a la **Papelera**. Los documentos, tarjetas e identificaciones nunca se sugieren, salvo que el mismo archivo esté dos veces. Las capturas, los recibos y los memes se reconocen por su aspecto. ¿No es correcto? Clic derecho › **¿Qué es?**
 - 🖼️ **Cómo se muestran las fotos:** el botón de arriba a la derecha de cada lista de fotos ofrece **Cuadrados**, **Fotos enteras** (filas, sin recortar), **Mosaico** (columnas), **Cronología** (día a día, con el lugar), **Hoja de contactos** (muy pequeñas, cientos a la vez) y **Enfoque** (una foto grande cada vez, con fecha, lugar y nombres; se avanza con las flechas). El control deslizante, o **+** y **-**, cambia el tamaño. Whoto recuerda tu elección.
 - 🕰️ **Ir a cualquier fecha:** la línea a la derecha de una lista larga tiene una barra por mes, más larga cuantas más fotos. Mantén pulsado y arrastra: las fotos te siguen; al señalarla se ven el mes y algunas de sus fotos. Tira a la izquierda mientras arrastras para ir día a día. **Esc** cancela.
 - ✏️ **Editar cuándo y dónde se hizo una foto, y su descripción:** **Editar** en el visor (**E**) y en la página de una foto, o para muchas a la vez desde la barra de selección o con clic derecho.
@@ -402,7 +402,7 @@ Haz clic en una sección para abrirla.
   - La **Papelera** (en el menú, bajo Fotos, cuando hay algo dentro) las muestra todas. **Eliminar del disco…** dice qué va a pasar y mueve los archivos a la **Papelera de reciclaje** de Windows. Nada se elimina solo.
   - **Las memorias USB y las unidades de red no tienen Papelera de reciclaje.** Whoto te avisa, y solo elimina esas fotos para siempre si marcas la casilla.
   - Después Whoto ha olvidado la foto, sus nombres y caras. Si la recuperas de la Papelera de reciclaje, el próximo escaneo la lee como nueva.
-- 💾 **Escribir en los archivos**, para que Google Fotos, Lightroom, tu móvil y otros programas también lo vean: marca la casilla al editar, o usa **Pendientes › Cambios que solo conoce Whoto**.
+- 💾 **Escribir en los archivos**, para que Google Fotos, Lightroom, tu móvil y otros programas también lo vean: marca la casilla al editar, o usa **Revisar › Escribir los cambios en los archivos**.
   - Lo hace [ExifTool](https://exiftool.org), que se descarga una vez. Solo cambian estos datos. Whoto compara la imagen antes y después y guarda lo necesario para dejar el archivo exactamente como era: **Volver al original** y escribir otra vez.
   - JPEG, PNG, TIFF, HEIC y WebP. Los archivos BMP no pueden guardar estos datos.
 - 🔍 **Una búsqueda se convierte en filtro:** escribe arriba *Anna y Ben en París 2022 atardecer* y Fotos se abre con un botón para cada parte, que puedes cambiar o quitar. El botón ✨ es lo que muestra la foto: es una estimación, así que pone primero las que mejor encajan en vez de quitar fotos. Se ordenan por **Mejor coincidencia**, **Más recientes** o **Más antiguas** (estas dos, el calendario y el mapa usan las 200 mejores). También entiende las estaciones: *Anna en verano 2022*, *en invierno* (el invierno de 2022 va de diciembre de 2022 a febrero de 2023; si la mayoría de tus fotos son del sur del ecuador, las estaciones se invierten).

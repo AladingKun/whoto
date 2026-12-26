@@ -23,7 +23,7 @@ Um organizador de fotos privado com IA que roda inteiramente no seu computador. 
 | | Recurso | O que faz |
 |:---:|---|---|
 | 👥 | **Pessoas** | Encontra todo mundo nas suas fotos. Dê nome, junte, oculte, limpe e escolha a imagem de cada um |
-| ✅ | **Pendências** | O que falta organizar, com um botão para cada coisa. Dar nome aos 25 maiores grupos organiza quase tudo |
+| ✅ | **Revisar** | O que falta organizar, com um botão para cada coisa. Dar nome aos 25 maiores grupos organiza quase tudo |
 | 🙋 | **A mesma pessoa?** | Sim, não ou não sei para grupos parecidos. O Whoto só aprende com o que você diz |
 | 🎞️ | **Ao longo dos anos** | A melhor foto de alguém em cada ano, com quem estava e onde |
 | 🎁 | **O ano em fotos** | Um ano num relance: a melhor foto de cada mês, quem estava lá, quem voltou e aonde você foi |
@@ -228,14 +228,14 @@ flowchart LR
 ```
 
 Um grupo com **3 rostos ou mais** vira uma pessoa na página Pessoas. Grupos menores, e rostos **pequenos (menos de 40 pixels)
-ou pouco nítidos (pontuação abaixo de 0,65)**, vão para **Rostos não organizados**, onde você pode organizá-los à mão.
+ou pouco nítidos (pontuação abaixo de 0,65)**, vão para **Rostos avulsos**, onde você pode organizá-los à mão.
 
 Quem aparece em milhares de fotos ainda fica em vários grupos. Por isso o Whoto compara depois **grupos inteiros** e junta os que são claramente a mesma pessoa. Grupos que aparecem muito lado a lado nas fotos nunca são juntados: são duas pessoas.
 
 ### 🎓 5. Atualizar grupos, aprendendo com você
 
 Agrupar nunca é perfeito, então o Whoto aprende com o que você faz. Dar nome a uma pessoa, confirmar rostos ou responder **A mesma pessoa?**
-alimenta a próxima **Atualizar grupos** (em Pendências):
+alimenta a próxima **Atualizar grupos** (em Revisar):
 
 ```mermaid
 flowchart TD
@@ -246,7 +246,7 @@ flowchart TD
     Q1 -- não --> Q2{"Combina com rostos confirmados dela<br/>de até 2 anos? (0,45+)"}
     Q2 -- sim --> J
     Q2 -- não --> C["Agrupado com as outras sobras<br/>(Chinese whispers, como na etapa 4)"]
-    C --> N["3+ rostos: um novo grupo sem nome<br/>menos: Rostos não organizados"]
+    C --> N["3+ rostos: um novo grupo sem nome<br/>menos: Rostos avulsos"]
 ```
 
 Algumas regras evitam que um erro vire muitos:
@@ -285,11 +285,11 @@ Esse modelo é opcional: você o ativa em **Configurações**. Como os de rosto,
 ## ⏱️ Sua primeira hora com o Whoto
 
 1. **Analise suas fotos** (veja [Início rápido](#quick-start)).
-2. **Abra Pendências** no topo do menu e vá de cima para baixo. Ela lista o que falta, com um botão para cada coisa:
+2. **Abra Revisar** no topo do menu e vá de cima para baixo. Ela lista o que falta, com um botão para cada coisa:
    - **Grupos para dar nome:** comece aqui. Dê nome primeiro aos maiores: uns 25 nomes, e depois **Atualizar grupos**, organizam a maior parte de uma biblioteca.
    - **A mesma pessoa?** Este grupo é a mesma pessoa que aquele? Um clique junta os dois.
-   - **Rostos para verificar:** rostos das suas pessoas com nome sobre os quais o Whoto não tem certeza.
-   - **Desconhecidos para limpar** e **Rostos não organizados** (opcional).
+   - **Possíveis erros:** rostos das suas pessoas com nome sobre os quais o Whoto não tem certeza.
+   - **Pessoas desconhecidas** e **Rostos avulsos** (opcional).
    - **Atualizar grupos:** rode depois de um lote de mudanças. Pessoas com nome puxam os rostos certos, então a qualidade melhora com o uso.
 3. **Errou?** Pressione **↶ Desfazer** (ou Ctrl+Z).
 
@@ -332,7 +332,7 @@ Clique numa seção para abri-la.
 - **Parecidos** (uma aba na página de uma pessoa): rostos que se parecem com ela mas não estão no grupo dela. Útil para distinguir parentes.
   Escolha os certos e clique em **Sim**, ou em **Não é *nome*** para que não apareçam de novo.
 - **A mesma pessoa dividida em duas?** Dê o mesmo nome aos dois grupos, ou use **Juntar a…**.
-- **Rostos não organizados:** rostos vistos menos de 3 vezes, ou pequenos ou borrados. Abas: **Vale a pena olhar** (rostos nítidos em fotos com pessoas
+- **Rostos avulsos:** rostos vistos menos de 3 vezes, ou pequenos ou borrados. Abas: **Vale a pena olhar** (rostos nítidos em fotos com pessoas
   que você nomeou, muitas vezes parentes e amigos), **Outros rostos nítidos**, **Pequenos ou pouco nítidos** e **Todos**.
   **Mostrar por foto** dá uma linha por foto, com um botão **Excluir** para todos os rostos não organizados dela.
 - **Pessoas sem nome** (em A fazer), em quatro abas: **Prováveis desconhecidos**, **Em dúvida**, **Grupos para dar nome** (gente que você talvez conheça) e **Todos sem nome**.
@@ -390,7 +390,7 @@ Clique numa seção para abri-la.
 - **Voltar** leva à mesma foto em uma lista longa. Se as animações estiverem desligadas no Windows, o Whoto também não tem.
 - 🧭 **Grade · Calendário · Mapa**, no canto superior direito de Fotos, mostram as mesmas fotos de três formas e mantêm o filtro. Escolha Anna, abra o **Mapa** para ver onde ela esteve, amplie o Japão e clique em **Abrir estas em Fotos**; o **Calendário** diz quando. **Calendário** e **Lugares** no menu são atalhos. A página de uma pessoa tem o mesmo filtro, para as fotos dela.
 - 🔎 **Filtrar Fotos** com os botões acima delas: **Pessoas** (escolha rostos, ou *só pessoas sem nome*, *sem rostos*…), **Lugares**, **Data** (ano, mês, estação ou período, ou fotos com *só a data do arquivo*) e **Filtros** (legenda, conteúdo). Cada opção diz quantas fotos sobrariam. Um botão ativo mostra seu valor e **×** o remove. A linha fica visível ao rolar, com o mês em que você está. **ⓘ** ao lado do título diz quantas fotos não têm data e quais arquivos não abrem, e por quê.
-- 🧹 **Limpar** (Pendências › Limpar) encontra fotos de que talvez você não precise: **a mesma foto duas vezes** (arquivos idênticos, cópias menores de conversas, fotos salvas de novo), e suas capturas de tela, recibos e memes. O Whoto sugere qual cópia manter e você pode mudar. Nomes, legendas, datas e lugares passam para a foto que fica, e tudo vai primeiro para a **Lixeira**. Documentos, cartões e identidades nunca são sugeridos, exceto quando o mesmo arquivo aparece duas vezes. Capturas, recibos e memes são reconhecidos pela aparência. Errado? Botão direito › **O que é?**
+- 🧹 **Limpar** (Revisar › Limpar) encontra fotos de que talvez você não precise: **a mesma foto duas vezes** (arquivos idênticos, cópias menores de conversas, fotos salvas de novo), e suas capturas de tela, recibos e memes. O Whoto sugere qual cópia manter e você pode mudar. Nomes, legendas, datas e lugares passam para a foto que fica, e tudo vai primeiro para a **Lixeira**. Documentos, cartões e identidades nunca são sugeridos, exceto quando o mesmo arquivo aparece duas vezes. Capturas, recibos e memes são reconhecidos pela aparência. Errado? Botão direito › **O que é?**
 - 🖼️ **Como as fotos são mostradas:** o botão no canto superior direito de cada lista de fotos oferece **Quadrados**, **Fotos inteiras** (linhas, sem cortes), **Mosaico** (colunas), **Linha do tempo** (dia a dia, com o lugar), **Folha de contatos** (bem pequenas, centenas de uma vez) e **Foco** (uma foto grande por vez, com data, lugar e nomes; avance com as setas). O controle deslizante, ou **+** e **-**, muda o tamanho. O Whoto lembra sua escolha.
 - 🕰️ **Ir para qualquer data:** a linha à direita de uma lista longa tem uma barra por mês, maior quando há mais fotos. Segure e arraste, e as fotos acompanham; ao apontar, aparecem o mês e algumas fotos. Puxe para a esquerda ao arrastar para ir dia a dia. **Esc** cancela.
 - ✏️ **Editar quando e onde uma foto foi tirada, e a legenda:** **Editar** no visualizador (**E**) e na página de uma foto, ou para muitas de uma vez pela barra de seleção ou com o botão direito.
@@ -402,7 +402,7 @@ Clique numa seção para abri-la.
   - A **Lixeira** (no menu, abaixo de Fotos, quando há algo nela) mostra todas. **Excluir do disco…** diz o que vai acontecer e então move os arquivos para a **Lixeira do Windows**. Nada é excluído sozinho.
   - **Pendrives e unidades de rede não têm Lixeira do Windows.** O Whoto avisa, e só exclui essas fotos para sempre se você marcar a caixa.
   - Depois disso o Whoto esqueceu a foto, com nomes e rostos. Se você a recuperar da Lixeira do Windows, a próxima varredura a lê como nova.
-- 💾 **Gravar nos arquivos das fotos**, para Google Fotos, Lightroom, o celular e outros programas verem também: marque a caixa ao editar, ou use **A fazer › Mudanças que só o Whoto conhece**.
+- 💾 **Gravar nos arquivos das fotos**, para Google Fotos, Lightroom, o celular e outros programas verem também: marque a caixa ao editar, ou use **A fazer › Gravar as mudanças nos arquivos**.
   - Quem faz isso é o [ExifTool](https://exiftool.org), baixado uma vez. Só estes dados mudam. O Whoto compara a imagem antes e depois e guarda o necessário para deixar o arquivo exatamente como era: **Voltar ao original** e gravar mais uma vez.
   - JPEG, PNG, TIFF, HEIC e WebP. Arquivos BMP não podem guardar estes dados.
 - 🔍 **Uma pesquisa vira filtro:** digite no topo *Anna e Ben em Paris 2022 pôr do sol*, e Fotos abre com um botão para cada parte, para mudar ou remover. O botão ✨ é o que a foto mostra: é uma estimativa, então ele põe as melhores primeiro em vez de tirar fotos. Ordene por **Melhor resultado**, **Mais recentes** ou **Mais antigas** (as duas últimas, o calendário e o mapa usam as 200 melhores). As estações também funcionam: *Anna no verão 2022*, *no inverno* (o inverno de 2022 vai de dezembro de 2022 a fevereiro de 2023; se a maioria das suas fotos for do sul do equador, as estações se invertem).

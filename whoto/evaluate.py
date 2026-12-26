@@ -9,7 +9,7 @@ person. Everything happens in a temporary copy without names, file paths or pict
   year      every face of the person from one whole year: do people stay recognised as they change?
   unknown   people are forgotten altogether, a third at a time: do their faces stay out of the other named people?
   fresh     no names at all: how well does clustering alone separate people?
-  effort    no names at all, and then the biggest groups are named one by one, as on To do: how much is sorted after 10,
+  effort    no names at all, and then the biggest groups are named one by one, as on Review: how much is sorted after 10,
             25, 50 and 100 of them? (The groups are updated after every 25.)
 """
 
@@ -134,7 +134,7 @@ def _effort(db, lab, threshold, log):
         return sum(at.get(p) == who[f] for f, p in db.execute("SELECT id, person_id FROM faces WHERE person_id IS NOT NULL") if f in who) / len(who)
     for n in range(1, max(ANSWERS) + 1):
         g = db.execute("SELECT p.id FROM persons p JOIN faces f ON f.person_id=p.id JOIN photos h ON h.id=f.photo_id WHERE p.name IS NULL AND "
-                       "p.hidden=0 GROUP BY p.id HAVING COUNT(DISTINCT f.photo_id)>10 AND COUNT(DISTINCT substr(h.taken, 1, 10))>1 "  # as on To do
+                       "p.hidden=0 GROUP BY p.id HAVING COUNT(DISTINCT f.photo_id)>10 AND COUNT(DISTINCT substr(h.taken, 1, 10))>1 "  # as on Review
                        "ORDER BY COUNT(DISTINCT f.photo_id) DESC, p.id LIMIT 1").fetchone()
         if not g:
             break

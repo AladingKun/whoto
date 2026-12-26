@@ -43,7 +43,7 @@ def test_what_was_said_is_done_and_nothing_else(lib):
     j = post(c, "/api/suggest/batch", {"target": a, "yes": [b], "no": []}).get_json()
     faces, persons, apart = everything(path)
     assert j["ok"] and {p[0] for p in persons} == {a, c_} and apart == [] and next(p for p in persons if p[0] == c_) == next(p for p in was[1] if p[0] == c_)
-    assert data(c)[0]["step"] == j["step"] and f'data-step="{j["step"]}"' in data(c)[1]
+    assert data(c)[0]["steps"][-1] == j["step"] and f'data-step="{j["step"]}"' in data(c)[1]
     post(c, "/api/undo", {})
     assert everything(path) == was
     # one different, the other left open

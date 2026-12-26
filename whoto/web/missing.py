@@ -101,7 +101,7 @@ def register(app, S):
         return jsonify(ok=True, path=new, label=f"Moved {moved:,} photos to their new place, with their names")
 
     def missing_note(d):
-        """On To do and Folders: photos that went missing, and that nothing is lost."""
+        """On Review and Folders: photos that went missing, and that nothing is lost."""
         n = d.execute("SELECT COUNT(*) FROM photos WHERE missing_since IS NOT NULL AND trashed IS NULL").fetchone()[0]
         if not n:
             return ""
