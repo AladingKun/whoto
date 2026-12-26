@@ -97,3 +97,17 @@ def test_the_line_at_the_side(library, monkeypatch):
             months[k[:7]] = months.get(k[:7], 0) + n
         assert list(months.items()) == [tuple(x) for x in d["months"]] and days[-1][0] == ""  # without a date: last
         assert 'class="jump"' not in html
+
+
+def test_a_small_photo_says_how_small_it_is(library):
+    """The viewer opens it to that size, and not first to the whole screen (vgrow in viewer.js)."""
+    import whoto
+    from conftest import client_for
+    db = whoto.open_db(library[0])
+    db.execute("UPDATE photos SET width=4000, height=3000")
+    db.execute("UPDATE photos SET width=240, height=320 WHERE id=1")
+    db.execute("UPDATE photos SET width=NULL, height=NULL WHERE id=2")
+    db.commit()
+    db.close()
+    h = client_for(library[0]).get("/photos").get_data(as_text=True).split("<main")[-1]
+    assert h.count(" data-px=") == 1 and 'data-view="1" data-px="320"' in h

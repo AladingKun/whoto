@@ -144,7 +144,7 @@ def build(app, db_path, models_dir):
         mine, at = S.pinned_albums(d), request.view_args.get("a") if request.endpoint == "album_page" else None
         pinned = ('<div class="navalb"><button type="button" onclick="albNew()" title="Create album" aria-label="Create album">＋</button>'
                   + ('<button type="button" class="nfold" onclick="navAlbums()" title="Show or hide pinned albums" aria-label="Show or hide pinned albums"><i></i></button>' if mine else "")
-                  + "</div>" + "".join(f'<a href="/album/{a}" class="sub pinned{" on" if a == at else ""}" title="{escape(n)}">{ic("albums", 18)}<span class="notr">{escape(n)}</span></a>' for a, n in mine))
+                  + "</div>" + "".join(f'<a href="/album/{a}" class="sub pinned{" on" if a == at else ""}" data-album="{a}" data-kind="{k}" title="{escape(n)}">{ic("albums", 18)}<span class="notr">{escape(n)}</span></a>' for a, n, k in mine))
         navh = "".join(f'<a href="{u}" class="{"sub" if k in SUB else "low" if k == "settings" else ""}{" on" if nav == k else ""}">{ic(i, 18 if k in SUB else 20)}<span>{t}</span></a>' + (pinned if k == "albums" else "") for k, u, t, i in tabs)
         people_js = memo("people_js", lambda: json.dumps(memo("named", lambda: named_people(d)), ensure_ascii=False).replace("</", "<\\/"))
         last = d.execute("SELECT id, label FROM undo ORDER BY id DESC LIMIT 1").fetchone()

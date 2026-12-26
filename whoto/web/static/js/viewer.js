@@ -12,13 +12,45 @@ function vbuild(){if(vel('viewer'))return;const o=document.createElement('div');
  let qt=0;const wake=()=>{o.classList.remove('quiet');clearTimeout(qt);qt=setTimeout(()=>o.classList.add('quiet'),3500)};for(const e of['pointermove','pointerdown','wheel'])o.addEventListener(e,wake,{passive:true});addEventListener('keydown',e=>{if(VI>=0&&e.key==='Tab')wake()});wake();
  o.addEventListener('touchstart',e=>{VTX=e.touches[0].clientX},{passive:true});
  o.addEventListener('touchend',e=>{if(VTX===null||zget(vel('vstage')).s>1)return;const dx=e.changedTouches[0].clientX-VTX;VTX=null;if(Math.abs(dx)>50)vstep(dx<0?1:-1)})}
-function vopen(i){VL=[...document.querySelectorAll('[data-view]')];if(!VL.length)return;vbuild();VI=Math.max(0,Math.min(i,VL.length-1));
- vel('viewer').classList.add('on');document.body.style.overflow='hidden';vshow()}
-function vclose(){const o=vel('viewer');if(o)o.classList.remove('on');document.body.style.overflow='';if(FSEL)fselMode(false);
- const cur=VI>=0&&VL[VI]&&VL[VI].isConnected?VL[VI]:null;VI=-1;
- if(VDIRTY){VDIRTY=false;const ed=[...VED];VED.clear();vrefresh(ed)}  // faces changed in the viewer: the page follows
- if(VMETA){VMETA=false;refresh()}
- if(cur)vspot(cur)}
+function vopen(i){VL=[...document.querySelectorAll('[data-view]')];if(!VL.length)return;vbuild();vflyEnd();VI=Math.max(0,Math.min(i,VL.length-1));
+ const o=vel('viewer'),from=vcell(VL[VI]);o.classList.toggle('vgrow',!!from);o.classList.add('on');document.body.style.overflow='hidden';vshow();if(from)vgrow(from)}
+// still: the page changes right away, so the photo doesn't fly back to its place
+function vclose(still){const o=vel('viewer'),cur=VI>=0&&VL[VI]&&VL[VI].isConnected?VL[VI]:null,was=cur&&!still?vnow():null;vflyEnd();if(o)o.classList.remove('on','vgrow');document.body.style.overflow='';if(FSEL)fselMode(false);
+ VI=-1;if(cur)vseen(cur);
+ const then=()=>{if(VDIRTY){VDIRTY=false;const ed=[...VED];VED.clear();vrefresh(ed)}  // faces changed in the viewer: the page follows
+  if(VMETA){VMETA=false;refresh()}
+  if(cur)vspot(cur)};
+ if(!was||!vshrink(was,vcell(cur),then))then()}
+// ---- a photo opens out of its small picture, and goes back into it. One picture flies (VFLY), only moved, sized and cut by the graphics
+// card; the photo itself loads behind it. Nothing waits for it: the keys and buttons work at once, and end it
+let VFLY=null;
+function vflyEnd(){const f=VFLY;if(!f)return;VFLY=null;f.els.forEach(e=>e.remove());f.im.style.visibility='';vel('viewer').classList.remove('vflying');if(f.then)f.then()}
+// where the small picture of a photo is: {im, C: all of it (also what's cut off), V: what shows, r: its corners}. null: there's none to see
+function vcell(a){if(!a||!MOTION()||document.hidden)return null;const im=a.querySelector('img');if(!im||!im.complete||!im.naturalWidth||!new RegExp('/(thumb|img)/'+a.dataset.view+'\\.jpg').test(im.src))return null;
+ const R=im.getBoundingClientRect(),A=a.getBoundingClientRect(),cs=getComputedStyle(im),x=Math.max(R.left,A.left),y=Math.max(R.top,A.top),V={x,y,w:Math.min(R.right,A.right)-x,h:Math.min(R.bottom,A.bottom)-y};
+ if(V.w<8||V.h<8||y+V.h<0||y>innerHeight||x+V.w<0||x>innerWidth)return null;
+ const n=im.naturalWidth,m=im.naturalHeight,k=(cs.objectFit==='cover'?Math.max:Math.min)(R.width/n,R.height/m),w=n*k,h=m*k,C={x:R.left+(R.width-w)/2,y:R.top+(R.height-h)/2,w,h};
+ const X=Math.max(V.x,C.x),Y=Math.max(V.y,C.y);return{im,C,px:Math.min(+a.dataset.px||1800,1800),V:{x:X,y:Y,w:Math.min(V.x+V.w,C.x+w)-X,h:Math.min(V.y+V.h,C.y+h)-Y},r:Math.max(parseFloat(cs.borderTopLeftRadius)||0,parseFloat(getComputedStyle(a).borderTopLeftRadius)||0)}}
+// a picture whose own place is the box B, shown at C, cut to V
+function vpose(B,C,V,r){const k=C.w/B.w,px=x=>Math.max(0,x/k).toFixed(2)+'px';
+ return{transform:'translate('+(C.x-B.x)+'px,'+(C.y-B.y)+'px) scale('+k+')',clipPath:'inset('+[V.y-C.y,C.x+C.w-V.x-V.w,C.y+C.h-V.y-V.h,V.x-C.x].map(px).join(' ')+' round '+px(r)+')'}}
+function vghost(src,B,z){const g=document.createElement('img');g.className='vfly';g.alt='';g.src=src;g.style.cssText='left:'+B.x+'px;top:'+B.y+'px;width:'+B.w+'px;height:'+B.h+'px;z-index:'+z;return g}
+function vgrow(f){const w=vel('viewer').querySelector('.vwrap'),cs=getComputedStyle(w),P=x=>parseFloat(cs['padding'+x]),W=w.clientWidth-P('Left')-P('Right'),H=w.clientHeight-P('Top')-P('Bottom'),
+  k=Math.min(W/f.C.w,Math.min(H,innerHeight-68)/f.C.h,f.px/Math.max(f.C.w,f.C.h)),B={w:f.C.w*k,h:f.C.h*k};B.x=P('Left')+(W-B.w)/2;B.y=P('Top')+(H-B.h)/2;
+ const g=vghost(f.im.src,B,1),me=VFLY={els:[g],im:f.im},img=vel('vimg'),on=()=>VFLY===me;vel('viewer').append(g);vel('viewer').classList.add('vflying');f.im.style.visibility='hidden';
+ const there=vpose(B,B,B,0),a=g.animate([vpose(B,f.C,f.V,f.r),there],{duration:260,easing:'cubic-bezier(.2,0,0,1)',fill:'both'});
+ const ready=new Promise((ok,no)=>{img.addEventListener('load',()=>img.decode().then(ok,ok),{once:true});img.addEventListener('error',no,{once:true})});ready.catch(()=>{if(on())vflyEnd()});
+ a.finished.then(async()=>{if(!on())return;const t=setTimeout(()=>{if(on()){g.style.zIndex=-1;vel('viewer').classList.remove('vflying')}},400);  // it takes long: “Loading…” shows on the small picture
+  try{await ready}catch(e){return}finally{clearTimeout(t)}if(!on())return;
+  const r=img.getBoundingClientRect(),R={x:r.left,y:r.top,w:r.width,h:r.height};  // it isn't as big as it was thought to be
+  if(Math.abs(R.w-B.w)>3){img.style.visibility='hidden';await g.animate([there,vpose(B,R,R,0)],{duration:120,easing:'ease-out',fill:'both'}).finished.catch(()=>{});if(!on())return;img.style.visibility=''}
+  vflyEnd()}).catch(()=>{})}
+// what's on screen in the viewer now: its picture, where, and its size without zoom
+function vnow(){const g=VFLY&&VFLY.els[0],e=g||vel('vimg');if(!e||!e.complete||!e.naturalWidth||e.style.visibility==='hidden')return null;const r=e.getBoundingClientRect();
+ return r.width<8?null:{src:g?e.src:e.src.split('?')[0],r,w:e.offsetWidth,h:e.offsetHeight}}
+function vshrink(o,c,then){if(!c)return false;const B={x:o.r.left,y:o.r.top,w:o.w,h:o.h},C={x:B.x,y:B.y,w:o.r.width,h:o.r.height},g=vghost(o.src,B,51),d=document.createElement('div');d.className='vdark';document.body.append(d,g);c.im.style.visibility='hidden';
+ const me=VFLY={els:[g,d],im:c.im,then},t={duration:220,easing:'cubic-bezier(.2,0,0,1)',fill:'both'};d.animate([{opacity:1},{opacity:0}],t);
+ g.animate([vpose(B,C,C,0),vpose(B,c.C,c.V,c.r)],t).finished.then(()=>{if(VFLY===me)vflyEnd()}).catch(()=>{});return true}
 // after the viewer changed faces: on this page, faces that went (deleted, moved to someone else) and photos the
 // person is no longer in fade out where they are; nothing else moves
 async function vrefresh(ids){const seg=location.pathname.split('/'),pid=seg[1]==='p'&&/^[0-9]+$/.test(seg[2]||'')?+seg[2]:null,uns=location.pathname==='/unsorted';
@@ -30,12 +62,12 @@ async function vrefresh(ids){const seg=location.pathname.split('/'),pid=seg[1]==
   if(pid&&!(j.faces||[]).some(f=>f.pid===pid))for(const a of document.querySelectorAll('[data-view="'+id+'"]'))if(!a.closest('.face'))gone.push(a)}
  dropEls(gone)}
 // the photo you were on: on screen (if it isn't), outlined for a moment
-function vspot(el){const r=el.getBoundingClientRect(),hh=galHh();
- if(r.top<hh||r.bottom>innerHeight)el.scrollIntoView({block:'center'});
+function vseen(el){const r=el.getBoundingClientRect(),hh=galHh();if(r.top<hh||r.bottom>innerHeight)el.scrollIntoView({block:'center',behavior:'instant'})}
+function vspot(el){
  el.classList.remove('vback');void el.offsetWidth;el.classList.add('vback');setTimeout(()=>el.classList.remove('vback'),1600)}
 
 function vfaces(){vel('vboxes').style.display=VFACES?'':'none';vel('vfbtn').classList.toggle('pri',VFACES)}
-function vshow(){const id=VL[VI].dataset.view;const img=vel('vimg');
+function vshow(){vflyEnd();const id=VL[VI].dataset.view;const img=vel('vimg');
  // hide the old photo at once: otherwise it stays on screen (with the new photo's face boxes) until the new one loads
  img.style.visibility='hidden';vel('vstage').classList.add('loading');vel('vstage').classList.remove('failed');zreset(vel('vstage'),true);
  img.onload=()=>{if(VL[VI]&&VL[VI].dataset.view===id){img.style.visibility='';vel('vstage').classList.remove('loading')}};

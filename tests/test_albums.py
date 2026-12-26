@@ -232,6 +232,16 @@ def test_a_smart_album_never_becomes_someone_else(opened, how):
     assert n() == 0 and "isn’t in the library any more" in get(c, f"/album/{a}")
 
 
+def test_the_menu_says_which_albums_take_photos(opened):
+    """Photos can be dragged onto a pinned album, but not onto a smart one."""
+    path, db, c = opened
+    a, b = new(c, "Trip", pinned=True), new(c, "Then", pinned=True, conditions=[["when", "2012"]])
+    new(c, "Not pinned")
+    menu = get(c, "/photos").split('<aside class="side">')[-1].split("</nav>")[0]
+    assert f'data-album="{a}" data-kind="manual"' in menu and f'data-album="{b}" data-kind="smart"' in menu and menu.count("data-kind=") == 2
+    assert "error" in do(c, "add", albums=[b], ids=[1]) and do(c, "add", albums=[a], ids=[1, 2])["n"] == 2 and inside(db, a) == [1, 2]
+
+
 def test_backup_and_search(opened, tmp_path):
     path, db, c = opened
     a = new(c, "Kyoto trip", ids=[1])

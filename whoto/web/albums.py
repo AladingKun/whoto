@@ -98,7 +98,7 @@ def register(app, S):
         return memo(("album", i), lambda: [r[0] for r in d.execute("SELECT photo_id FROM album_photos WHERE album_id=? ORDER BY added_at DESC, photo_id DESC", (i,))])
 
     def pinned_albums(d):
-        return memo("pinned", lambda: [tuple(r) for r in d.execute("SELECT id, name FROM albums WHERE pinned=1 ORDER BY name COLLATE NOCASE LIMIT ?", (PINNED,))])
+        return memo("pinned", lambda: [tuple(r) for r in d.execute("SELECT id, name, kind FROM albums WHERE pinned=1 ORDER BY name COLLATE NOCASE LIMIT ?", (PINNED,))])
 
     S.starred, S.in_albums, S.protected, S.star, S.ask_first, S.albums_of = starred, in_albums, protected, star, ask_first, albums_of
     S.every_album, S.album, S.album_ids, S.pinned_albums = every_album, album, album_ids, pinned_albums

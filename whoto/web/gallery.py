@@ -77,6 +77,7 @@ def make(db, _in, pager, months, month_of, star):
         view = view_for(headings is not None)
         size = size_now(view)
         shape, where, who = details(rows, view)
+        few = {r[0]: r[1] for r in _in(db(), "SELECT id, MAX(width, height) FROM photos WHERE MAX(width, height)<1800 AND id IN (?)", [r["id"] for r in rows])}  # the viewer (vgrow) shows these smaller
         rowed = view in ("whole", "timeline")
         out, last, last_day, ys, d = [], None, None, set(), db()
         days = {}
@@ -117,7 +118,7 @@ def make(db, _in, pager, months, month_of, star):
                 bits = [f"<span>{escape(nice_date(taken))}</span>"] if m or taken[:4].isdigit() else []
                 bits += [f'<span class="notr">{escape(x)}</span>' for x in (where.get(i), ", ".join(who.get(i, ()))) if x]
                 cap = f'<span class="cap">{" · ".join(bits)}</span>'
-            out.append(f'<a href="/photo/{i}" data-view="{i}"{style} title="{escape(taken or "No date")}"><img loading="lazy" src="{src}">{cap}{star(d, i)}</a>')
+            out.append(f'<a href="/photo/{i}" data-view="{i}"{f' data-px="{few[i]}"' if few.get(i) else ""}{style} title="{escape(taken or "No date")}"><img loading="lazy" src="{src}">{cap}{star(d, i)}</a>')
         if rowed and rows:
             out.append('<i class="fill"></i>')
         style = f' style="--gs:{size}px"' if size else ""

@@ -62,6 +62,19 @@ document.addEventListener('contextmenu',e=>{const c=e.target.closest('.alb');if(
 function albFind(){const q=document.getElementById('albq').value.trim().toLowerCase();let n=0;document.querySelectorAll('.albsec').forEach(s=>{let k=0;s.querySelectorAll('.alb').forEach(c=>{c.hidden=!c.dataset.name.toLowerCase().includes(q);k+=!c.hidden});s.hidden=!k;n+=k});document.getElementById('albnone').hidden=!!n}
 onPage(()=>{const q=document.getElementById('albq');if(q&&q.value)albFind()});
 function navAlbums(){const on=document.documentElement.classList.toggle('albfold');try{localStorage.setItem('albfold',on?'1':'0')}catch(e){}}
+// dragging photos onto an album in the menu puts them in; onto Albums: into which one is asked; onto ＋: a new one. Dragging a selected
+// photo takes all that are selected. (A smart album fills itself, so nothing can be dropped there)
+let PDRAG=null;const dropAt=e=>PDRAG&&e.target.closest?e.target.closest('.side a.pinned[data-kind="manual"],.side a[href="/albums"],.navalb button:not(.nfold)'):null;
+const dropOn=t=>document.querySelectorAll('.dropon').forEach(x=>{if(x!==t)x.classList.remove('dropon')});
+document.addEventListener('dragstart',e=>{const a=e.target.closest&&e.target.closest(SCELL);if(!a||!e.dataTransfer)return;const id=a.dataset.view;PDRAG=PSEL.has(id)?[...PSEL]:[id];
+ const b=document.createElement('div');b.className='dragpic';const im=a.querySelector('img');if(im)b.append(im.cloneNode());const n=document.createElement('b');n.textContent=txt(NPH(PDRAG.length));b.append(n);document.body.append(b);e.dataTransfer.setDragImage(b,-12,-12);
+ setTimeout(()=>{b.remove();if(PDRAG)document.body.classList.add('dragph')},0)});  // (changing the page right away would end the drag)
+document.addEventListener('dragover',e=>{if(!PDRAG)return;const t=dropAt(e);dropOn(t);if(t){e.preventDefault();e.dataTransfer.dropEffect='copy';t.classList.add('dropon')}});
+const dragEnd=()=>{PDRAG=null;document.body.classList.remove('dragph');dropOn()};document.addEventListener('dragend',dragEnd);
+document.addEventListener('drop',async e=>{const t=dropAt(e);if(!t)return;e.preventDefault();const ids=PDRAG.map(Number);dragEnd();
+ if(t.matches('button'))return albForm(null,ids);if(!t.matches('.pinned'))return albPick(ids);
+ const rest=[...PSEL].filter(i=>!ids.includes(+i)),j=await apiq('/api/albums/add',{albums:[+t.dataset.album],ids});if(!j)return;
+ await albDone(j,[{id:+t.dataset.album,name:t.textContent.trim()}],ids.length);if(rest.length){rest.forEach(i=>PSEL.add(i));psShow()}});  // (what else is selected stays selected)
 // choosing photos for an album (Add photos on its page): Photos opens, a click selects, and a bar at the bottom puts them in
 let ADDTO=null;try{ADDTO=JSON.parse(sessionStorage.getItem('albadd')||'null')}catch(e){}
 const albAdding=()=>!!ADDTO&&!ADDTO.smart&&!ALBP()&&!TRP()&&!!document.querySelector(PCELL);
