@@ -1,4 +1,6 @@
 """Clean up: finding the same photo twice, and what moves to the one that's kept."""
+import os
+import re
 import shutil
 import time
 
@@ -168,6 +170,80 @@ def test_moving_copies_to_trash(lib):
     assert whoto.metadata.edit_of(db, keep) is None and not db.execute("SELECT 1 FROM photo_gps WHERE photo_id=? AND lat IS NOT NULL", (keep,)).fetchone()
 
 
+def test_instructions_that_contradict_each_other_move_nothing(lib):
+    """Each keeps one photo, but another one: together they'd take all three."""
+    path, db, ids, _ = lib
+    C.find_copies(db, path)
+    c = client_for(path)
+    a, a2, a3 = ids["a"], ids["a2"], ids["a3"]
+    send = lambda *s: post(c, "/api/cleanup/trash", {"sets": s, "sure": True}).get_json()
+    for s in ([[[a], [a2]], [[a2], [a3]], [[a3], [a]]], [[[a], [a2, a3]], [[a2], [a]]], [[[a], [a2]], [[a3], [a]]], [[[a], [a2]], [[a], [a3]]], [[[a], []], [[a2], [a]]]):
+        assert "error" in send(*s), s
+        assert not db.execute("SELECT 1 FROM photos WHERE trashed IS NOT NULL").fetchone() and not db.execute("SELECT 1 FROM undo").fetchone()
+    assert send([[a], [a2, a2]])["label"] == "Moved 1 photo to Trash"
+    assert "error" in send([[a2], [a]]) and "error" in send([[a2], [a3]]), "an old page: a2 is gone already"
+    assert db.execute("SELECT COUNT(*) FROM photos WHERE trashed IS NOT NULL").fetchone()[0] == 1
+
+
+def test_two_pages_at_the_same_time_leave_one(lib):
+    import threading
+    path, db, ids, _ = lib
+    C.find_copies(db, path)
+    app, a, a2, a3 = client_for(path).application, ids["a"], ids["a2"], ids["a3"]
+    for _ in range(5):
+        go, got = threading.Barrier(3), []
+
+        def one(k, out):
+            c = app.test_client()
+            c.get("/cleanup/copies")
+            go.wait()
+            got.append(post(c, "/api/cleanup/trash", {"sets": [[[k], out]]}).get_json())
+        l = [threading.Thread(target=one, args=x) for x in ((a, [a2, a3]), (a2, [a, a3]), (a3, [a, a2]))]
+        [t.start() for t in l]
+        [t.join() for t in l]
+        assert sorted("ok" in j for j in got) == [False, False, True]
+        assert db.execute("SELECT COUNT(*) FROM photos WHERE trashed IS NULL AND id IN (?,?,?)", (a, a2, a3)).fetchone()[0] == 1
+        post(app.test_client(), "/api/undo", {})
+
+
+def test_a_mark_only_counts_while_its_still_about_the_same(lib):
+    path, db, ids, _ = lib
+    C.find_copies(db, path)
+    c = client_for(path)
+    keep = sets(db)[0][0]
+    team = [ids[n] for n in ("a", "a2", "a3")]
+    v = "{}-{}".format(*db.execute("SELECT size, mtime FROM photos WHERE id=?", (keep,)).fetchone())
+    assert f'data-id="{keep}"' in (html := get(c, "/cleanup/copies?show=same").get_data(as_text=True)) and f'data-v="{v}" data-p="0"' in html
+    assert f'data-g="{",".join(map(str, team))}"' in html, "the whole group, also on a tab that shows a part of it"
+
+    other, g = next(i for i in team[:2] if i != keep), ",".join(map(str, team))
+
+    def went(*mark):
+        """What goes when the suggested keeper was marked like this, and you kept its copy."""
+        post(c, "/api/cleanup/trash", {"how": "same", "expect": 1, "mine": {keep: list(mark), other: "keep"}, "sure": True})
+        r = [x[0] for x in db.execute("SELECT id FROM photos WHERE trashed IS NOT NULL")]
+        if r:
+            post(c, "/api/undo", {})
+        return r
+    assert went("out", v, 0, g) == [keep] and went("out", v, 0, f"{keep},{other}") == [keep]
+    for bad in (("out", "1-1.0", 0, g), ("out", v, 0, f"{keep},98,99"), ("out",), ("out", v, 0, None), ("out", v, "x", g), ("pick", v, 0, g)):
+        assert went(*bad) == [], bad
+
+
+def test_a_backup_put_back_ends_what_was_marked(lib):
+    from whoto.backups import make_backup, put_back
+    path, db, ids, _ = lib
+    C.find_copies(db, path)
+    lib_of = lambda: re.search(r'data-lib="([^"]*)"', get(client_for(path), "/cleanup/copies").get_data(as_text=True))[1]
+    was, b = lib_of(), make_backup(path, "test")
+    assert "." not in was
+    put_back(path, b)
+    first = lib_of()
+    assert first.startswith(was + ".")
+    put_back(path, b)
+    assert lib_of() not in (was, first)
+
+
 def test_the_kept_file_must_be_there(lib):
     path, db, ids, f = lib
     C.find_copies(db, path)
@@ -185,12 +261,13 @@ def test_what_you_chose_counts(lib):
     C.find_copies(db, path)
     c = client_for(path)
     a, a2, a3 = ids["a"], ids["a2"], ids["a3"]
-    assert "ok" in post(c, "/api/cleanup/trash", {"how": "same", "expect": 1, "mine": {a: "keep", a2: "out"}}).get_json()
+    out = lambda i: ["out", "{}-{}".format(*db.execute("SELECT size, mtime FROM photos WHERE id=?", (i,)).fetchone()), 0, f"{a},{a2},{a3}"]
+    assert "ok" in post(c, "/api/cleanup/trash", {"how": "same", "expect": 1, "mine": {a: "keep", a2: out(a2)}}).get_json()
     assert [r[0] for r in db.execute("SELECT id FROM photos WHERE trashed IS NOT NULL")] == [a2]
     post(c, "/api/undo", {})
     # what you keep is kept, and never both of them go
     assert "error" in post(c, "/api/cleanup/trash", {"how": "same", "expect": 1, "mine": {a: "keep", a2: "keep"}}).get_json()
-    assert post(c, "/api/cleanup/trash", {"how": "same", "expect": 1, "mine": {a: "out", a2: "out"}}).get_json()["label"] == "Moved 1 photo to Trash"
+    assert post(c, "/api/cleanup/trash", {"how": "same", "expect": 1, "mine": {a: out(a), a2: out(a2)}}).get_json()["label"] == "Moved 1 photo to Trash"
     assert not db.execute("SELECT 1 FROM photos WHERE id=? AND trashed IS NOT NULL", (a3,)).fetchone(), "a smaller copy never goes on its own"
     post(c, "/api/undo", {})
     assert "ok" in post(c, "/api/cleanup/apart", {"ids": [a, a2, a3]}).get_json() and not sets(db)
@@ -225,3 +302,21 @@ def test_why_a_copy_is_kept():
     assert why_kept(r(1), [r(2, lat=None)]) == ["has its place"] and why_kept(r(1), [r(2, size=4)]) == ["largest file"]
     assert why_kept(r(1), [r(2, path="/p/long/a.jpg")]) == []  # the same file twice: one is as good as the other
     assert why_kept(r(1), [r(2, w=800), r(3, own=0)]) == []
+
+
+def test_one_file_that_is_there_twice_is_no_copy(lib):
+    """Another path to the same file: deleting "the copy" would delete the photo."""
+    db_path, db, ids, f = lib
+    (f / "a2.jpg").unlink()
+    os.link(f / "a.jpg", f / "a2.jpg")
+    db.execute("UPDATE photos SET mtime=? WHERE id=?", ((f / "a2.jpg").stat().st_mtime, ids["a2"]))
+    db.commit()
+    C.find_copies(db, db_path)
+    assert not any({ids["a"], ids["a2"]} <= {k, *(i for i, _ in e)} for k, e in sets(db))
+    # found by an older version: still not moved
+    db.execute("DELETE FROM copy_pairs")
+    db.execute("INSERT INTO copy_pairs VALUES(?,?,0,0,0)", (ids["a"], ids["a2"]))
+    db.commit()
+    c = client_for(db_path)
+    r = post(c, "/api/cleanup/trash", {"sets": [[[ids["a"]], [ids["a2"]]]]}).get_json()
+    assert "one file" in r["error"] and not db.execute("SELECT 1 FROM photos WHERE trashed IS NOT NULL").fetchone()

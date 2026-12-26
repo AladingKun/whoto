@@ -159,3 +159,14 @@ def test_only_files_go_into_the_bin(tmp_path):
         with pytest.raises(OSError):
             bin_.recycle(str(p))
     assert tmp_path.exists()
+
+
+def test_a_file_another_photo_still_uses_stays(lib, bin_there):  # noqa: F811
+    db_path, photos, _ = lib
+    os.link(photos / "p0_0.jpg", photos / "again.jpg")
+    assert scan(db_path, photos)[1] == 1
+    c, (i,) = client_for(db_path), ids_of(db_path, photos, "again.jpg")
+    post(c, "/api/trash/add", {"ids": [i]})
+    post(c, "/api/trash/delete", {"ids": [i], "expect": 1})
+    assert finish(c)["kept"] == {"twice": 1} and (photos / "p0_0.jpg").exists() and (photos / "again.jpg").exists()
+    assert "still in Whoto" in get(c, "/trash").get_data(as_text=True)

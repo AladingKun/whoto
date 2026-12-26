@@ -205,6 +205,33 @@ def test_a_smart_album_follows_its_people(opened):
     assert n() == 0 and "isn’t in the library any more" in get(c, f"/album/{a}"), "not every photo"
 
 
+@pytest.mark.parametrize("how", ["broken up", "updated"])
+def test_a_smart_album_never_becomes_someone_else(opened, how):
+    """The number of a person who left is given to the next one."""
+    path, db, c = opened
+    anna = db.execute("SELECT MAX(id) FROM persons").fetchone()[0]
+    post(c, f"/api/person/{anna}/rename", {"name": "Anna"})
+    a = new(c, "Anna", conditions=[["who", str(anna)]])
+    n = lambda: next(x["n"] for x in c.get("/api/albums").get_json() if x["id"] == a)
+    before = n()
+    assert before
+    if how == "broken up":
+        post(c, f"/api/person/{anna}/dissolve")
+        assert n() == 0
+        post(c, "/api/undo", {})
+        assert n() == before and kept(db, a) == [("who", str(anna))]
+        post(c, f"/api/person/{anna}/dissolve")
+    else:  # an update of the groups takes away a group that nobody named or confirmed
+        db.execute("UPDATE persons SET name=NULL, locked=0 WHERE id=?", (anna,))
+        db.execute("DELETE FROM faces WHERE person_id=?", (anna,))
+        db.commit()
+        whoto.recluster(db)
+    face = db.execute("SELECT id FROM faces LIMIT 1").fetchone()[0]
+    post(c, "/api/faces/assign", {"ids": [face], "name": "Ben"})
+    assert db.execute("SELECT id FROM persons WHERE name='Ben'").fetchone()[0] == anna, "the number is used again"
+    assert n() == 0 and "isn’t in the library any more" in get(c, f"/album/{a}")
+
+
 def test_backup_and_search(opened, tmp_path):
     path, db, c = opened
     a = new(c, "Kyoto trip", ids=[1])

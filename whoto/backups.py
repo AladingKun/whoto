@@ -148,6 +148,7 @@ def put_back(db_path, src):
     with closing(sqlite3.connect(str(src))) as s, closing(sqlite3.connect(str(db_path), timeout=60)) as dst:
         s.backup(dst)
         bump_faces_version(dst, photos=True)  # anything cached about the faces is out of date
+        dst.execute("INSERT OR REPLACE INTO meta VALUES('put_back', ?)", (str(time.time_ns()),))  # what a browser remembers of Clean up is too
         dst.commit()
     Path(db_path).with_name(Path(db_path).stem + ".faces.npz").unlink(missing_ok=True)
 

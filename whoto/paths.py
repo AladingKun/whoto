@@ -24,6 +24,50 @@ def local_path(p):
     return os.path.abspath(os.path.expanduser(p))
 
 
+def true_case(p):
+    """Windows: a folder's name as the disk has it (D:\\Photos for d:\\photos or D:\\PHOTOS~1), as far as it can be read."""
+    if os.name != "nt":
+        return p
+    import ctypes
+    buf = ctypes.create_unicode_buffer(32768)
+    if 0 < ctypes.windll.kernel32.GetLongPathNameW(ctypes.c_wchar_p(p), buf, 32768) < 32768:
+        p = buf.value
+    drive, rest = os.path.splitdrive(p)
+    out = (drive.upper() if len(drive) == 2 else drive) + os.sep
+    for part in filter(None, rest.split(os.sep)):
+        try:
+            names = os.listdir(out)
+        except OSError:
+            names = []
+        if part not in names:
+            part = next((n for n in names if os.path.normcase(n) == os.path.normcase(part)), part)
+        out = os.path.join(out, part)
+    return out
+
+
+def known_form(db, folder):
+    """A folder as this library writes it. On Windows d:\\photos and D:\\Photos are the same folder: without this, every photo in
+    it would be in the library twice, and one file would look like two copies."""
+    full, low = true_case(folder), os.path.normcase
+    for p in dict.fromkeys((full, folder)):
+        for k in scan_roots(db):
+            if low(k) == low(p):
+                return k
+            if low(p).startswith(low(os.path.join(k, ""))):
+                return k + p[len(k):]
+            if low(k).startswith(low(os.path.join(p, ""))):
+                return k[:len(p)]
+    return full
+
+
+def same_file(a, b):
+    """Are these two paths one file on the disk? (Another way to write it, a linked folder, a hard link.)"""
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return False
+
+
 def here_path(p):
     """A path in this system's form: /mnt/d/a/b (WSL) is D:\\a\\b on Windows, and the other way round."""
     if os.name == "nt":
@@ -39,11 +83,22 @@ def wsl_form(p):
     return f"/mnt/{m.group(1).lower()}/" + m.group(2).replace("\\", "/") if m else p
 
 
+def move_originals(con, moved, replace=False):
+    """What's kept to put files back as they were (metadata.py) goes along to their new paths. moved: {old path: new path}.
+    replace: also where something is kept for the new path already."""
+    rows = [r for p in moved for r in con.execute("SELECT path, sha, sha_new, delta FROM file_originals WHERE path=?", (p,)).fetchall()]
+    con.executemany("DELETE FROM file_originals WHERE path=?", [(r[0],) for r in rows])
+    con.executemany(f"INSERT OR {'REPLACE' if replace else 'IGNORE'} INTO file_originals(path, sha, sha_new, delta) VALUES(?,?,?,?)",
+                    [(moved[r[0]], *tuple(r)[1:]) for r in rows])
+
+
 def change_paths(con, f):
-    """Every path in the library becomes f(path): photos, folders and saved undo steps. Returns how many
+    """Every path in the library becomes f(path): photos, what's kept of their files, folders and saved undo steps. Returns how many
     photos. (Not committed.)"""
     rows = [(f(p), i) for i, p in con.execute("SELECT id, path FROM photos").fetchall() if f(p) != p]
     con.executemany("UPDATE photos SET path=? WHERE id=?", rows)
+    if con.execute("SELECT 1 FROM sqlite_master WHERE name='file_originals'").fetchone():  # (not in an old library that isn't updated yet)
+        move_originals(con, {p: f(p) for p, in con.execute("SELECT path FROM file_originals").fetchall() if f(p) != p})
     fo = con.execute("SELECT v FROM meta WHERE k='folders'").fetchone()
     if fo:
         con.execute("UPDATE meta SET v=? WHERE k='folders'", (json.dumps({f(k): v for k, v in json.loads(fo[0]).items()}),))
@@ -168,15 +223,15 @@ def save_roots(db, roots):
 def add_roots(db, new):
     """Remember scanned folders: a folder inside one already listed isn't listed again, and a folder
     holding listed ones takes their place."""
-    roots = scan_roots(db)
+    roots, low = scan_roots(db), os.path.normcase
     now = time.strftime("%Y-%m-%d %H:%M")
     for r in new:
-        inside = [k for k in roots if r == k or r.startswith(os.path.join(k, ""))]
+        inside = [k for k in roots if low(r) == low(k) or low(r).startswith(low(os.path.join(k, "")))]
         if inside:
-            if r == inside[0]:
-                roots[r]["scanned"] = now
+            if low(r) == low(inside[0]):
+                roots[inside[0]]["scanned"] = now
             continue
-        for k in [k for k in roots if k.startswith(os.path.join(r, ""))]:
+        for k in [k for k in roots if low(k).startswith(low(os.path.join(r, "")))]:
             del roots[k]
         roots[r] = {"scanned": now}
     save_roots(db, roots)

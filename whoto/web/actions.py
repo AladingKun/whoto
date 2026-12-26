@@ -3,7 +3,7 @@
 import base64
 import json
 
-from ..albums import person_became, put_conditions, put_favourites, undo as undo_albums
+from ..albums import person_became, person_gone, put_conditions, put_favourites, undo as undo_albums
 from ..backups import backup_if_old
 from ..common import SIDE_TURN
 from .. import metadata
@@ -225,6 +225,7 @@ def register(app, S):
         label = f"Broke up {pname(d, pid)}"
         d.execute("UPDATE faces SET person_id=NULL, pinned=0, auto=0 WHERE person_id=?", (pid,))
         d.execute("UPDATE faces SET not_person=NULL WHERE not_person=?", (pid,))
+        person_gone(d, [pid])
         d.execute("DELETE FROM persons WHERE id=?", (pid,))
         return done(d, snap, label)
 

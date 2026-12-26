@@ -10,7 +10,7 @@ from ..db import bump_photos_version, connect_db
 from ..kinds import KINDS, guess_kinds
 from ..look import LookError
 from ..moments import find_moments, keep_photos, moments
-from ..paths import shown_path
+from ..paths import same_file, shown_path
 from ..places import nice_date
 from ..quality import BLUR_TODO, judge_moments, measure_blur, measure_moments, possibly_blurry
 from .icons import ic
@@ -94,11 +94,34 @@ def register(app, S):
         """Bytes of these photos, each counted once."""
         return sum(sizes(d).get(i) or 0 for i in set(ids))
 
+    def put_back(d):
+        """Changes when a backup was put back: what was marked before isn't about these photos any more."""
+        r = d.execute("SELECT v FROM meta WHERE k='put_back'").fetchone()
+        return f".{r[0]}" if r else ""
+
+    def versions(d, ids):
+        """{photo: (its file as Whoto knows it, 1: a favourite + 2: in an album)}: a mark for Trash only counts while these are the same."""
+        star, alb = S.starred(d), S.in_albums(d)
+        return {r[0]: (f"{r[1]}-{r[2]}", (r[0] in star) + 2 * (r[0] in alb)) for r in _in(d, "SELECT id, size, mtime FROM photos WHERE id IN (?)", ids)}
+
+    def still(mark, now, team):
+        """What you marked, if it still counts (clGet in cleanup.js says the same): "keep", "out" or None. mark: "keep", or ["out", its file then,
+        favourite or in an album then, "the photos of the group then"]. Not when the file changed, it became a favourite or came into an
+        album, or the group is mostly another one."""
+        if mark == "keep" or isinstance(mark, list) and mark[:1] == ["keep"]:
+            return "keep"
+        try:
+            how, v, p, then = mark
+            then = {int(i) for i in then.split(",")}
+            return "out" if how == "out" and v == now[0] and not now[1] & ~int(p) and 2 * len(then & set(team)) > len(then | set(team)) else None
+        except (AttributeError, TypeError, ValueError):
+            return None
+
     def save_line(d, ids):
         """Above the photos: what could be won here, what's marked on this page (cleanup.js), and what waits in Trash. data-lib: what
         you marked is remembered for this library."""
         waiting = S.in_trash(d)
-        return (f'<div class="clsave" data-lib="{S.lib_tag(d)}"><span><span class="muted">Could be freed:</span> <b class="notr">{size(space(d, ids))}</b></span>'
+        return (f'<div class="clsave" data-lib="{S.lib_tag(d)}{put_back(d)}"><span><span class="muted">Could be freed:</span> <b class="notr">{size(space(d, ids))}</b></span>'
                 '<span><span class="muted">Marked on this page:</span> <b class="notr" id="clsel">0 MB</b></span>'
                 + (f'<a href="/trash"><span class="muted">In Trash:</span> <b class="notr">{size(sum(r["size"] or 0 for r in waiting))}</b></a>' if waiting else "")
                 + '<button type="button" id="clreset" class="sm" onclick="clReset()" title="Forget what you marked on this page: Whoto’s suggestions come back" hidden>Reset selections</button></div>')
@@ -221,6 +244,18 @@ def register(app, S):
                 pass
         return out
 
+    ONE_FILE = "This is one file that’s in Whoto twice. Deleting one would delete both, so nothing was moved."
+
+    def one_file(d, keep, out):
+        """Those of out that are the very same file on the disk as one of keep: without it, the one that stays would be gone too."""
+        at = {r[0]: (r[1], r[2]) for r in _in(d, "SELECT id, path, size FROM photos WHERE id IN (?)", {*keep, *out})}
+        return {i for i in out if any(at[i][1] == at[k][1] and same_file(at[i][0], at[k][0]) for k in keep)}
+
+    def alone(d):
+        """From here on nobody else changes the library, until this is saved (or fails: then nothing is). So what's checked is still true
+        when the photos move."""
+        d.execute("BEGIN IMMEDIATE")
+
     def to_trash(d, ids):
         when = time.strftime("%Y-%m-%d %H:%M:%S")
         d.executemany("UPDATE photos SET trashed=?, missing_since=? WHERE id=?", [(when, when, i) for i in ids])
@@ -233,12 +268,16 @@ def register(app, S):
         keep, out = ({int(i) for i in b.get(k, [])} for k in ("keep", "trash"))
         if not keep:
             return jsonify(error="One of them has to stay. Choose another one to keep first.")
+        alike(d)  # (worked out before the others have to wait)
+        alone(d)
         if keep & out or not any({r["id"] for r in g["photos"]} == keep | out for g in alike(d)):
             return jsonify(error="These photos changed since the page loaded. Reload the page.")
         if out and not on_disk(d, keep):
             return jsonify(error="The files to keep can’t be found right now, or they changed. Is their drive connected? If it is, scan again.")
         if out - on_disk(d, out):
             return jsonify(error="Some of these files can’t be found right now, or they changed. Is their drive connected? If it is, scan again.")
+        if one_file(d, keep, out):
+            return jsonify(error=ONE_FILE)
         if out and (ask := S.ask_first(d, out)):
             return ask
         snap = snapshot(d, (), with_faces=False)
@@ -253,25 +292,33 @@ def register(app, S):
     def cleanup_trash():
         """sets: [[the photo to keep, …], [its copies for Trash, …]], as chosen on the page. Or how: "same" and expect: every identical
         file, on all pages. Only those can go without looking at each (their whole contents were compared), never a protected one,
-        and mine ({photo: "keep" | "out"}: what you marked yourself) comes first."""
+        and mine ({photo: what you marked yourself, as in still()}) comes first."""
         d, b = db(), body()
-        known = {}
+        may_go(d)  # (worked out before the others have to wait)
+        alone(d)
+        known, told, homes = {}, set(), set()  # told: the photos something was said about; homes: their groups
         for k, e in sets(d):
             for i in (k["id"], *(r["id"] for r, _ in e)):
                 known[i] = k["id"]
         plan = []
         for keep, extra in b.get("sets", []):
-            keep, extra = [int(i) for i in keep], [int(i) for i in extra]
+            keep, extra = (list(dict.fromkeys(int(i) for i in l)) for l in (keep, extra))
             home = {known.get(i) for i in keep + extra}
             if len(home) != 1 or None in home or not keep or set(keep) & set(extra):
                 return jsonify(error="These photos changed since the page loaded. Reload the page.")
+            if home & homes or told & {*keep, *extra}:  # each may keep another one, and together they'd take them all
+                return jsonify(error="These photos changed since the page loaded. Reload the page.")
+            homes |= home
+            told |= {*keep, *extra}
             if extra:
                 plan.append((keep, extra))
         if b.get("how"):
             auto, prot = set(may_go(d)[0]["same"]), S.protected(d)
             if b["how"] != "same" or plan or len(auto) != int(b.get("expect", -1)):
                 return jsonify(error="These photos changed since the page loaded. Reload the page.")
-            mine = {int(i): v for i, v in (b.get("mine") or {}).items()}
+            mine, team_of = {int(i): v for i, v in (b.get("mine") or {}).items()}, {k["id"]: [k["id"], *(r["id"] for r, _ in e)] for k, e in sets(d)}
+            at = versions(d, {i for i in mine if i in known})
+            mine = {i: v for i in at if (v := still(mine[i], at[i], team_of[known[i]]))}
             for k, e in of_kind(d, "same"):
                 team = [k["id"], *(r["id"] for r, _ in e)]
                 out = [i for i in team if i not in prot and mine.get(i, "out" if i in auto else "keep") == "out"]
@@ -280,9 +327,13 @@ def register(app, S):
         elif ask := S.ask_first(d, [i for _, e in plan for i in e]):
             return ask
         good = on_disk(d, {i for k, e in plan for i in (*k, *e)})
-        ok = [(k[0], e) for k, e in (([i for i in k if i in good], [i for i in e if i in good]) for k, e in plan) if k and e]  # never the last one
+        there = [([i for i in k if i in good], [i for i in e if i in good]) for k, e in plan]
+        twice = [one_file(d, k, e) for k, e in there]
+        ok = [(k[0], left) for (k, e), t in zip(there, twice) if k and (left := [i for i in e if i not in t])]  # never the last one
         lost = sum(len(e) for _, e in plan) - sum(len(e) for _, e in ok)
         ids = [i for _, e in ok for i in e]
+        if not ids and any(twice):
+            return jsonify(error=ONE_FILE)
         if not ids:
             return jsonify(error="The files to keep can’t be found right now, or they changed. Is their drive connected? If it is, scan again." if lost else "Nothing is marked for Trash.")
         names, change = carry(d, ok)
@@ -326,8 +377,13 @@ def register(app, S):
                                    row("image", "Possibly blurry", "/photos?blur=1", [], len(blurry(d)))]),
                 ("Other", [row("image", name, f"/photos?kind={k}", free(of[k]), len(of[k])) for k, name in KIND_CARDS] if on is not None or any(of.values()) else [])]
 
-    def cell(d, r, j, names):
-        """One of several similar photos. j: what quality.py says about the group."""
+    def tags(at, i):
+        return f' data-v="{at[i][0]}" data-p="{at[i][1]}"' if i in at else ""
+
+    group_ids = lambda ids: f' data-g="{",".join(str(i) for i in sorted(ids))}"'
+
+    def cell(d, r, j, names, at):
+        """One of several similar photos. j: what quality.py says about the group; at: versions()."""
         i, note = r["id"], ""
         if j and i == j["best"]:
             note = f'<div class="clbest"><b>★ Recommended</b>{"".join(f"<span>{w}</span>" for w in j["why"])}</div>'
@@ -340,7 +396,7 @@ def register(app, S):
         pick = ' data-pick="1"' if j and (i == j["best"] or i in j["also"]) or i in S.protected(d) else ""
         best = ' data-best="1"' if j and i == j["best"] else ""
         dims = f'{r["width"]:,} × {r["height"]:,}' if r["width"] and r["height"] else ""
-        return (f'<div class="clc keep" data-id="{i}" data-size="{r["size"] or 0}" data-side="{max(r["width"] or 0, r["height"] or 0)}" data-star="{int(i in S.starred(d))}"{pick}{best}>'
+        return (f'<div class="clc keep" data-id="{i}" data-size="{r["size"] or 0}" data-side="{max(r["width"] or 0, r["height"] or 0)}" data-star="{int(i in S.starred(d))}"{tags(at, i)}{pick}{best}>'
                 f'<a href="/photo/{i}" data-view="{i}"><img loading="lazy" src="/thumb/{i}.jpg" alt=""></a>{note}'
                 f'<button type="button" class="clt" onclick="clTog(this)" aria-pressed="false"><span class="k">{ic("shield", 14)}Keep</span><span class="o">{ic("trash", 14)}Trash</span></button>'
                 f'<div class="clw"><span class="notr">{dims} · {(r["size"] or 0) / 1e6:.1f} MB</span></div></div>')
@@ -371,10 +427,12 @@ def register(app, S):
         url = lambda n: f'/cleanup/compare?g={l[n]["photos"][0]["id"]}{more}' if 0 <= n < len(l) else ""
         go = lambda n, sign, t: f'<a class="btn icb" href="{url(n)}" title="{t}" aria-label="{t}">{sign}</a>' if url(n) else f'<span class="btn icb off">{sign}</span>'
         told, names = judge_moments(d, [l[at]])
-        strip = "".join(cell(d, r, told[0], names) for r in l[at]["photos"])
+        ids = [r["id"] for r in l[at]["photos"]]
+        vs = versions(d, ids)
+        strip = "".join(cell(d, r, told[0], names, vs) for r in l[at]["photos"])
         return page("Compare", f'<div class="cmph"><a class="crumb" href="{back}">‹ Similar photos</a><b>Group {at + 1:,} of {len(l):,}</b>{go(at - 1, "‹", "Previous group")}{go(at + 1, "›", "Next group")}{when(l[at])}'
-                    '<span class="cmpz_"><label><input type="checkbox" id="cmpsync" onchange="cmpSync(this.checked)"><span>Zoom both together</span></label><button onclick="cmpFit()">Fit</button><button onclick="cmpFull()">100%</button></span></div>'
-                    f'<section class="clset near cmp" data-next="{escape(url(at + 1))}" data-back="{back}" data-at="{l[at]["photos"][0]["id"]}" data-show="{show}"><div class="cmp2" id="cmp2"></div>'
+                    '<span class="cmpz_"><label><input type="checkbox" id="cmpsync" onchange="cmpSync(this.checked)"><span>Zoom both together</span></label><button onclick="cmpSwap()" title="The left photo to the right, and the right one to the left (X)">Swap sides</button><button onclick="cmpFit()">Fit</button><button onclick="cmpFull()">100%</button></span></div>'
+                    f'<section class="clset near cmp"{group_ids(ids)} data-next="{escape(url(at + 1))}" data-back="{back}" data-at="{l[at]["photos"][0]["id"]}" data-show="{show}"><div class="cmp2" id="cmp2"></div>'
                     f'<div class="clr">{strip}</div>{decide(told[0], """<button onclick="cmpSkip()" title="Decide later (S)">Skip</button>""")}</section>{save_line(d, [])}<script>clCount()</script>', "todo")
 
     @app.route("/cleanup/similar")
@@ -397,8 +455,9 @@ def register(app, S):
         head += f'<p><a class="btn pri" href="/cleanup/compare{"" if show == "all" else f"?show={show}"}" onclick="return cmpResume(this,\'{show}\')">Compare side by side</a></p>'
         some = l[(pg - 1) * per:pg * per]
         told, names = judge_moments(d, some)
+        vs = versions(d, {r["id"] for g in some for r in g["photos"]})
         side = lambda g: f'<a class="btn" href="/cleanup/compare?g={g["photos"][0]["id"]}{"" if show == "all" else f"&show={show}"}">Side by side</a>'
-        rows = "".join(f'<section class="clset near">{when(g)}<div class="clr">{"".join(cell(d, r, j, names) for r in g["photos"])}</div>{decide(j, side(g))}</section>' for g, j in zip(some, told))
+        rows = "".join(f'<section class="clset near"{group_ids(r["id"] for r in g["photos"])}>{when(g)}<div class="clr">{"".join(cell(d, r, j, names, vs) for r in g["photos"])}</div>{decide(j, side(g))}</section>' for g, j in zip(some, told))
         return page("Similar photos", head + rows + S.pager(pg, total, per, "/cleanup/similar" + ("" if show == "all" else f"?show={show}")) + "<script>clCount()</script>", "cleansimilar")
 
     @app.route("/cleanup")
@@ -454,6 +513,9 @@ def register(app, S):
 
         go = may_go(d)[0]
         same = set(go["same"])
+        some = l[(pg - 1) * PER:pg * PER]
+        vs = versions(d, {i for k, e in some for i in (k["id"], *(r["id"] for r, _ in e))})
+        whole = {k["id"]: [k["id"], *(r["id"] for r, _ in e)] for k, e in sets(d)}  # also what this tab doesn't show
 
         def cell(r, tag, best=False):
             """Only an identical file is marked for Trash on its own; the others when you say so."""
@@ -461,14 +523,14 @@ def register(app, S):
             p = shown_path(r["path"])
             cut = max(p.rfind("/"), p.rfind(chr(92)))
             dims = f'{r["width"]:,} × {r["height"]:,}' if r["width"] and r["height"] else ""
-            return (f'<div class="clc {"keep" if keep else "out"}" data-id="{r["id"]}" data-size="{r["size"] or 0}"{"" if keep else ' data-auto="out"'}{' data-pick="1"' if best or r["id"] in S.protected(d) else ""}><a href="/photo/{r["id"]}" data-view="{r["id"]}"><img loading="lazy" src="/thumb/{r["id"]}.jpg" alt=""></a>'
+            return (f'<div class="clc {"keep" if keep else "out"}" data-id="{r["id"]}" data-size="{r["size"] or 0}"{tags(vs, r["id"])}{"" if keep else ' data-auto="out"'}{' data-pick="1"' if best or r["id"] in S.protected(d) else ""}><a href="/photo/{r["id"]}" data-view="{r["id"]}"><img loading="lazy" src="/thumb/{r["id"]}.jpg" alt=""></a>'
                     f'<button type="button" class="clt" onclick="clTog(this)" aria-pressed="{"false" if keep else "true"}"><span class="k">{ic("shield", 14)}Keep</span><span class="o">{ic("trash", 14)}Trash</span></button>'
                     f'<div class="clw"><b>{tag}</b> <span class="notr">{dims} · {(r["size"] or 0) / 1e6:.1f} MB</span></div>'
                     f'{why_stays(d, r["id"])}<div class="path notr" title="{escape(p)}"><bdi>{escape(p[:cut])}</bdi></div></div>')
         rows = ""
-        for k, e in l[(pg - 1) * PER:pg * PER]:
+        for k, e in some:
             best = "Suggested keeper" + "".join(f": {w}" for w in why_kept(k, [r for r, _ in e]))
-            rows += (f'<section class="clset"><div class="clr">{cell(k, best, True)}{"".join(cell(r, HOW[h]) for r, h in e)}</div>'
+            rows += (f'<section class="clset"{group_ids(whole[k["id"]])}><div class="clr">{cell(k, best, True)}{"".join(cell(r, HOW[h]) for r, h in e)}</div>'
                      f'<div class="cla"><button class="clgo danger" onclick="clGo([this.closest(\'.clset\')])"></button>'
                      + ('<button onclick="clPick(this)" title="Marks the others for Trash. Nothing is moved yet">Mark all but the recommended one</button>' if any(h != "same" for _, h in e) else "") +
                      '<button onclick="clApart(this)" title="Whoto won’t ask about them again">Not the same photo</button></div></section>')

@@ -166,8 +166,8 @@ def register(app, S):
             for path, nf in d.execute("SELECT path, nfaces FROM photos WHERE missing_since IS NULL"):
                 for r, start in inside:
                     if path.startswith(start):
-                        rest = path[len(r) + 1:]
-                        sub = rest.split("/", 1)[0] if "/" in rest else ""
+                        rest = path[len(start):]
+                        sub = rest.split(os.sep, 1)[0] if os.sep in rest else ""
                         o = out.setdefault(r, {"n": 0, "f": 0, "subs": {}})
                         o["n"] += 1
                         o["f"] += nf or 0

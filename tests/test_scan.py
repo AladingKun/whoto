@@ -1,13 +1,15 @@
 """Scanning never throws away names because something couldn't be read: a folder or photo that can't be read now
 isn't a deleted one."""
 import os
+import re
 import sqlite3
 
 import numpy as np
 import pytest
 
 import whoto
-from conftest import _jpeg
+from conftest import _jpeg, client_for, get
+from whoto.paths import known_form, scan_roots, true_case
 
 
 class NoFaces:
@@ -127,3 +129,55 @@ def test_terminal_scan_uses_the_chosen_finder(named, monkeypatch, capsys, extra,
     whoto.main()
     assert asked == [used]
     assert "1 new or changed" in capsys.readouterr().out
+
+
+@pytest.mark.skipif(os.name != "nt", reason="the case of letters matters in paths here")
+def test_the_same_folder_in_other_letters(named):
+    """d:\\photos typed for D:\\Photos: the same photos, not new ones."""
+    db_path, photos, fid = named
+    sub = photos / "Sub"
+    sub.mkdir()
+    (sub / "new.jpg").write_bytes(_jpeg((1, 2, 3)))
+    scan(db_path, photos)
+    look = lambda: (whoto.open_db(db_path).execute("SELECT COUNT(*), COUNT(missing_since) FROM photos").fetchone()[:], list(scan_roots(whoto.open_db(db_path))))
+    was = look()
+    assert was[0] == (25, 0)
+    for typed in (str(photos).upper(), str(photos).lower(), str(sub).upper()):
+        assert scan(db_path, typed)[1] == 0 and look() == was, typed
+    (sub / "new.jpg").unlink()  # noticed, however the folder was typed
+    scan(db_path, str(sub).lower())
+    assert look()[0] == (25, 1) and name_of(db_path, fid) == "Anna"
+    # a library that has nothing yet gets the folder as the disk has it
+    db = whoto.open_db(db_path.with_name("empty.db"))
+    assert known_form(db, str(photos).lower()) == true_case(str(photos))
+    assert true_case(str(photos).lower()).endswith(os.path.join(photos.parent.name, "photos"))
+    db.close()
+
+
+def test_a_page_opened_during_a_scan_is_up_to_date_after_it(named, monkeypatch):
+    db_path, photos, _ = named
+    p = photos / "p1_0.jpg"
+    c = client_for(db_path)
+    i = whoto.open_db(db_path).execute("SELECT id FROM photos WHERE path=?", (str(p),)).fetchone()[0]
+    shown = lambda: re.search(rf'data-view="{i}"[^>]*title="([^"]*)"', get(c, "/photos").get_data(as_text=True))[1]
+    real = whoto.scan._process_photo
+
+    def slow(db, *a):
+        db.commit()
+        shown()  # someone looks at Photos just now
+        return real(db, *a)
+    monkeypatch.setattr("whoto.scan._process_photo", slow)
+    p.write_bytes(_jpeg((9, 9, 9)))
+    os.utime(p, (1e9, 1e9))
+    assert not shown().startswith("2001")
+    assert scan(db_path, photos)[1] == 1
+    assert shown().startswith("2001-09-0")
+
+
+def test_the_folders_page_lists_the_folders_inside(named):
+    db_path, photos, _ = named
+    (photos / "Summer").mkdir()
+    (photos / "Summer" / "s.jpg").write_bytes(_jpeg((1, 2, 3)))
+    scan(db_path, photos)
+    h = get(client_for(db_path), "/folders").get_data(as_text=True)
+    assert "2 folders inside" in h and "Summer</span>" in h

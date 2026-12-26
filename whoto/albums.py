@@ -171,6 +171,13 @@ def person_became(db, src, dst):
         db.execute("UPDATE albums SET filter_json=? WHERE id=?", (conditions(dict.fromkeys(parts)), a))
 
 
+def person_gone(db, persons):
+    """These people leave the library. Their numbers may be given to someone else later, so the smart albums about them keep a number
+    nobody has: they're empty and say so, instead of showing another person. (Undo puts the number back.)"""
+    persons = {str(p) for p in persons}
+    put_conditions(db, [[a, conditions([(k, f"-{v}" if k == "who" and v in persons else v) for k, v in parts_of(f)])] for a, f in about_people(db, persons)])
+
+
 def put_conditions(db, rows):
     db.executemany("UPDATE albums SET filter_json=? WHERE id=?", [(f, a) for a, f in rows])
 

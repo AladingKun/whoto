@@ -6,7 +6,7 @@ import os
 from ..backups import make_backup
 from ..db import bump_faces_version
 from ..look import forget_looks
-from ..paths import local_path, relocate, relocate_check, scan_roots, shown_path
+from ..paths import known_form, local_path, relocate, relocate_check, scan_roots, shown_path
 from .icons import ic
 
 
@@ -89,6 +89,7 @@ def register(app, S):
         new = os.path.abspath(local_path(typed))
         if not os.path.isdir(new):
             return jsonify(error=f"Can't find the folder {typed}. Check the spelling (for example D:\\Photos).")
+        new = known_form(d, new)
         a, z = os.path.join(old, ""), os.path.join(new, "")
         if a.startswith(z) or z.startswith(a):
             return jsonify(error="That's the same folder, or one inside the other. Scan it instead: moved photos are recognised.")

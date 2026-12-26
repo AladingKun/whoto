@@ -14,6 +14,7 @@ from PIL import Image, ImageOps
 
 from .kinds import said_kinds
 from .look import look_vectors
+from .paths import same_file
 
 NEAR = .97  # how close two photos' numbers must be to be worth a look
 SIDE, PARTS = 64, 16  # the picture's size for the comparison, and into how many parts per side
@@ -158,7 +159,7 @@ def find_copies(db, db_path, kinds=None, progress=None, stop=None):
     for i in sorted(sums):
         if sums[i]:
             k = first.setdefault((ph[i][1], sums[i]), i)
-            if k != i:
+            if k != i and not same_file(ph[k][0], ph[i][0]):  # one file that's in the library twice is no copy
                 pairs.append((k, i))
     same = {b: a for a, b in pairs}  # each to the first of its files
     if not stop():
@@ -182,7 +183,8 @@ def find_copies(db, db_path, kinds=None, progress=None, stop=None):
     for s in range(0, len(cand), 4000):  # not all pictures in memory at once
         part = cand[s:s + 4000]
         got = _in_threads(small, sorted({i for c in part for i in c}), lambda t, n, m: tell(f"Comparing photos: {min(s + int(4000 * n / m), len(cand)):,} of {len(cand):,}", s + 4000 * n / m, len(cand)), "", stop)
-        rows = [(a, b, *how_far(got[a], got[b])) for a, b in part if got.get(a) is not None and got.get(b) is not None]
+        rows = [(a, b, *how_far(got[a], got[b])) for a, b in part if got.get(a) is not None and got.get(b) is not None
+                and not (ph[a][1] == ph[b][1] and same_file(ph[a][0], ph[b][0]))]
         db.executemany("INSERT OR REPLACE INTO copy_pairs(a, b, same, mean, worst) SELECT p.id, q.id, 0, ?, ? FROM photos p, photos q WHERE p.id=? AND q.id=?",
                        [(mean, worst, a, b) for a, b, mean, worst in rows])
         db.commit()

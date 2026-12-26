@@ -46,10 +46,10 @@ async function albPick(ids){ids=[...new Set(ids.map(Number))];vel('toast').style
 async function albOut(ids){const a=ALBM();if(!a)return;ids=ids.map(Number);const j=await apiq('/api/albums/'+a.album+'/remove',{ids});if(!j)return;const s=new Set(ids.map(String)),els=[...document.querySelectorAll('.photos>[data-view]')].filter(e=>s.has(e.dataset.view));
  psClear();dropEls(els);await new Promise(r=>setTimeout(r,MOTION()?220:0));await refresh();utoast(j.label)}
 async function albCover(id){const a=ALBP(),j=await apiq('/api/albums/'+a.album+'/cover',{photo:id});if(j){setUndo(j.label);utoast(j.label)}}
-async function albCovers(a){let l;try{l=await(await fetch('/api/albums/'+a.album+'/photos')).json()}catch(e){return}
- const[m,close]=fBox('<div class="ptitle">Change cover</div><div class="acovs">'+l.slice(0,300).map(i=>'<button type="button" data-i="'+i+'" aria-label="Use as album cover"><img loading="lazy" alt="" src="/thumb/'+i+'.jpg"></button>').join('')+'</div><div class="bar" style="margin:14px 0 0;justify-content:flex-end"><button class="aauto" style="margin-right:auto">Let Whoto choose</button><button class="cno">Cancel</button></div>','plain wide');
+async function albCovers(a){let l,now;try{l=await(await fetch('/api/albums/'+a.album+'/photos')).json();now=((await(await fetch('/api/albums')).json()).find(x=>x.id===+a.album)||{}).cover}catch(e){return}
+ const[m,close]=fBox('<div class="ptitle">Change cover</div><div class="acovs">'+l.slice(0,300).map(i=>'<button type="button" data-i="'+i+'"'+(i===now?' class="on" aria-current="true"':'')+' aria-label="Use as album cover"><img loading="lazy" alt="" src="/thumb/'+i+'.jpg"></button>').join('')+'</div><div class="bar" style="margin:14px 0 0;justify-content:flex-end"><button class="aauto" style="margin-right:auto">Let Whoto choose</button><button class="cno">Cancel</button></div>','plain wide');
  const put=async i=>{const j=await apiq('/api/albums/'+a.album+'/cover',{photo:i});if(j){close();await refresh();utoast(j.label)}};
- m.querySelector('.cno').onclick=close;m.querySelector('.aauto').onclick=()=>put(null);m.querySelector('.acovs').onclick=e=>{const b=e.target.closest('[data-i]');if(b)put(+b.dataset.i)};const f=m.querySelector('[data-i]');if(f)f.focus()}
+ m.querySelector('.cno').onclick=close;m.querySelector('.aauto').onclick=()=>put(null);m.querySelector('.acovs').onclick=e=>{const b=e.target.closest('[data-i]');if(b)put(+b.dataset.i)};const f=m.querySelector('[data-i].on')||m.querySelector('[data-i]');if(f)f.focus()}
 function albDelete(a){const n=+a.n,[m,close]=fBox('<div class="ptitle" data-t="Delete “{x}”?" data-x="'+esc(a.name)+'">Delete “'+esc(a.name)+'”?</div><p>The album will be removed. '+(n===1?'Its photo stays in your library.':n?'All '+n.toLocaleString()+' photos stay in your library.':'No photo is deleted.')+'</p><div class="bar" style="margin:14px 0 0;justify-content:flex-end"><button class="cno">Cancel</button><button class="danger ayes">Delete album</button></div>');
  m.firstChild.setAttribute('role','alertdialog');m.querySelector('.cno').onclick=close;m.querySelector('.cno').focus();
  m.querySelector('.ayes').onclick=async()=>{const j=await apiq('/api/albums/'+a.album+'/delete',{});if(!j)return;close();if(ALBP())return albGo(null,j.label);await refresh();utoast(j.label)}}
@@ -65,8 +65,14 @@ function navAlbums(){const on=document.documentElement.classList.toggle('albfold
 // choosing photos for an album (Add photos on its page): Photos opens, a click selects, and a bar at the bottom puts them in
 let ADDTO=null;try{ADDTO=JSON.parse(sessionStorage.getItem('albadd')||'null')}catch(e){}
 const albAdding=()=>!!ADDTO&&!ADDTO.smart&&!ALBP()&&!TRP()&&!!document.querySelector(PCELL);
-function albFill(id,name){try{sessionStorage.setItem('albadd',JSON.stringify({id,name}))}catch(e){return}location.href='/photos'}
-function albAddEnd(go,label){const a=ADDTO;ADDTO=null;try{sessionStorage.removeItem('albadd')}catch(e){}psClear();if(go)albGo(a.id,label);else albAddBar()}
+function albFill(id,name){try{sessionStorage.setItem('albadd',JSON.stringify({id,name}));sessionStorage.removeItem('pseladd'+id)}catch(e){return}location.href='/photos'}
+// the photos that are in it already: marked, and a click doesn't select them
+let ALBHAS=null;const albHas=i=>!!ALBHAS&&ALBHAS.has(String(i))&&albAdding();
+function albMark(){if(!ALBHAS)return;pcells().forEach(a=>{const on=albHas(a.dataset.view),t=a.querySelector(':scope>.inalbt');a.classList.toggle('inalb',on);if(on&&!t){const i=document.createElement('i');i.className='inalbt';i.textContent='Already in it';a.append(i)}else if(!on&&t)t.remove()})}
+async function albHave(){if(!albAdding())return;const id=ADDTO.id;let l;try{const r=await fetch('/api/albums/'+id+'/photos',{cache:'no-store'});if(!r.ok)return;l=await r.json()}catch(e){return}
+ if(!ADDTO||ADDTO.id!==id)return;ALBHAS=new Set(l.map(String));const n=PSEL.size;for(const i of ALBHAS)PSEL.delete(i);if(PSEL.size!==n)psShow();else albMark()}
+onPage(albHave);
+function albAddEnd(go,label){const a=ADDTO;psClear();ADDTO=null;try{sessionStorage.removeItem('albadd')}catch(e){}albMark();if(go)albGo(a.id,label);else albAddBar()}
 function albAddBar(){let b=document.getElementById('addbar');const sm=ADDTO&&ADDTO.smart,on=sm?location.pathname==='/photos'&&!!document.querySelector('.fchips'):albAdding();document.body.classList.toggle('adding',on);if(!on){if(b)b.remove();return}
  if(!b){b=document.createElement('div');b.id='addbar';b.setAttribute('role','toolbar');if(sm){const t='Choose filters for “{x}”';b.innerHTML='<span class="abt"><span data-t="'+t+'" data-x="'+esc(ADDTO.name)+'">'+esc(t.replace('{x}',ADDTO.name))+'</span></span><button class="pri ayes">Save</button><button class="cno">Cancel</button>'}else b.innerHTML='<span class="abt"><span data-t="Choose photos for “{x}”" data-x="'+esc(ADDTO.name)+'">Choose photos for “'+esc(ADDTO.name)+'”</span></span><button class="pri ayes"></button><button class="cno">Cancel</button>';document.body.append(b);
   b.querySelector('.cno').onclick=()=>albAddEnd(true);

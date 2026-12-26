@@ -19,7 +19,7 @@ from .places import is_date
 from .models import (
     _iou, ARCFACE_DST, Detector, Embedder, FINDERS, get_finder, load_models, pick_providers, scan_models,
 )
-from .paths import add_roots, scan_roots
+from .paths import add_roots, known_form, move_originals, scan_roots
 
 
 def drop_face_cache(db):
@@ -27,6 +27,18 @@ def drop_face_cache(db):
     dbfile = Path(db.execute("PRAGMA database_list").fetchone()[2])
     _FACE_CACHE.pop(dbfile, None)
     dbfile.with_name(dbfile.stem + ".faces.npz").unlink(missing_ok=True)
+
+
+def _as_known(db, files):
+    """files with each path as the library has it already, and each file once. On Windows the case of the letters makes no
+    difference: D:\\Photos\\a.jpg and d:\\photos\\A.JPG are one photo."""
+    known = {r[0] for r in db.execute("SELECT path FROM photos")}
+    name, out = {os.path.normcase(p): p for p in known}, {}
+    for p, m, s in files:
+        if p not in known:
+            p = name.setdefault(os.path.normcase(p), p)
+        out.setdefault(p, (p, m, s))
+    return list(out.values())
 
 
 def _gone_photos(known, files, roots, unread):
@@ -37,7 +49,8 @@ def _gone_photos(known, files, roots, unread):
     if unread:
         print(f"Couldn't read {len(unread):,} folders or files (their photos stay in the library): "
               + ", ".join(unread[:3]) + (" ..." if len(unread) > 3 else ""), flush=True)
-    bad, inside = set(unread), tuple(os.path.join(r, "") for r in roots)
+    low = os.path.normcase
+    bad, inside = {low(p) for p in unread}, tuple(low(os.path.join(r, "")) for r in roots)
 
     def unsure(p):  # the photo itself, or any folder it's in, couldn't be read
         while p not in bad:
@@ -47,7 +60,7 @@ def _gone_photos(known, files, roots, unread):
             p = up
         return True
     return [pid for p, (_, _, pid, _) in known.items()
-            if p not in seen and p.startswith(inside) and not (bad and unsure(p))]
+            if p not in seen and low(p).startswith(inside) and not (bad and unsure(low(p)))]
 
 
 def _moved_photos(db, known, files, roots, gone):
@@ -60,14 +73,15 @@ def _moved_photos(db, known, files, roots, gone):
             new.setdefault((os.path.basename(p), s), []).append((p, m))
     if not new:
         return {}
-    seen, gone, scanned = {p for p, _, _ in files}, set(gone), tuple(os.path.join(r, "") for r in roots)
-    others = tuple(os.path.join(r, "") for r in scan_roots(db) if os.path.isdir(r))
+    low = os.path.normcase
+    seen, gone, scanned = {p for p, _, _ in files}, set(gone), tuple(low(os.path.join(r, "")) for r in roots)
+    others = tuple(low(os.path.join(r, "")) for r in scan_roots(db) if os.path.isdir(r))
     out = {}
     for p, (m, s, pid, missing) in sorted(known.items()):
         fits = [x for x in new.get((os.path.basename(p), s), ()) if abs(x[1] - m) <= 2]  # some drives round to 2 seconds
         if not fits or p in seen:
             continue
-        if not (pid in gone if p.startswith(scanned) else missing or (p.startswith(others) and not os.path.exists(p))):
+        if not (pid in gone if low(p).startswith(scanned) else missing or (low(p).startswith(others) and not os.path.exists(p))):
             continue  # still there, or on a drive that isn't connected: this one is a copy
         old = p.replace("\\", "/").split("/")
 
@@ -101,6 +115,7 @@ def _sort_out(db, files, roots, unread, info=None):
         try:  # all of it or nothing
             db.executemany("UPDATE photos SET missing_since=NULL WHERE id=?", [(i,) for i in back])
             db.executemany("UPDATE photos SET path=?, mtime=?, missing_since=CASE WHEN trashed IS NULL THEN NULL ELSE missing_since END WHERE id=?", [(p, m, i) for i, (p, m) in moved.items()])
+            move_originals(db, {p: moved[k[2]][0] for p, k in known.items() if k[2] in moved}, replace=True)
             now = time.strftime("%Y-%m-%d %H:%M")
             db.executemany("UPDATE photos SET missing_since=? WHERE id=?", [(now, i) for i in lost])
             bump_photos_version(db)
@@ -130,7 +145,8 @@ def scan_folders(db, roots, models_dir, workers=None, det_size=640, provider="au
     workers = workers or min(32, os.cpu_count() or 4)
     progress("Listing photos …", 0, 0)
     unread = []
-    files = list_images(roots, workers, unread)
+    roots = list(dict.fromkeys(known_form(db, r) for r in roots))
+    files = _as_known(db, list_images(roots, workers, unread))
     info = {} if info is None else info
     known = _sort_out(db, files, roots, unread, info)
     trash = {r[0] for r in db.execute("SELECT path FROM photos WHERE trashed IS NOT NULL")}  # not read again, even if changed
@@ -187,8 +203,10 @@ def scan_folders(db, roots, models_dir, workers=None, det_size=640, provider="au
                     kept += n is None
                 done += 1
                 if done % 25 == 0 or not queue:
+                    bump_faces_version(db, photos=True)  # a page opened during the scan keeps what it read until this changes
                     db.commit()
                     progress(f"{what}: {done:,} of {len(todo):,} · {nfaces:,} {'new ' if full else ''}faces · {on()}", done, len(todo))
+        bump_faces_version(db, photos=True)
         db.commit()
         info["gpu_failed"] = bool(device.failed() and not broke)
         if full:

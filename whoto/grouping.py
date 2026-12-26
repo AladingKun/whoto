@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import onnxruntime as ort
 
+from .albums import person_gone
 from .backups import make_backup
 from .common import SIDE_TURN
 from .db import face_data, face_state, get_settings, open_db
@@ -794,6 +795,7 @@ def recluster(db, threshold=None, min_faces=None, verbose=False, progress=None):
                                 "out": {str(k): v for k, v in moved_out.items()},
                                 "in": {str(k): v for k, v in moved_in.items()}}),))
         gone = [(p,) for p in unlocked_old - used]
+        person_gone(db, [p for p, in gone])
         db.executemany("DELETE FROM persons WHERE id=?", gone)
         db.execute("DELETE FROM undo")  # faces moved: earlier actions can't be undone cleanly any more
         log.step("Writing changes to disk ...")
@@ -996,6 +998,7 @@ def cmd_reset(args):
     db.execute("UPDATE faces SET person_id=NULL, pinned=0, auto=0, not_person=NULL "
                "WHERE person_id IS NOT NULL OR pinned OR auto OR not_person IS NOT NULL")
     db.execute("DELETE FROM not_same")
+    person_gone(db, [r[0] for r in db.execute("SELECT id FROM persons")])
     db.execute("DELETE FROM persons")
     db.execute("DELETE FROM meta WHERE k='last_regroup'")
     db.commit()

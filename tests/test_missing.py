@@ -10,6 +10,8 @@ import pytest
 import whoto
 from conftest import _jpeg, client_for, get, post
 from test_scan import name_of, named, scan  # noqa: F401  (named: a fixture)
+from whoto import metadata as M
+from whoto.paths import relocate
 
 
 def rows(db_path, q, *a):
@@ -229,3 +231,25 @@ def test_an_upgraded_library_finds_every_file_again(lib):
     db.close()
     scan(db_path, photos)
     assert rows(db_path, "SELECT 1 FROM photos WHERE path=? AND missing_since IS NULL", p)
+
+
+@pytest.mark.parametrize("how", ["relocated", "scanned"])
+def test_a_written_file_can_be_put_back_after_its_folder_moved(lib, how):
+    """What's kept of the first file goes along to the new place."""
+    db_path, photos, _ = lib
+    p, new = photos / "p0_0.jpg", photos.with_name("elsewhere")
+    now = p.read_bytes()
+    first = now + b"as it was"  # (stands for the file before Whoto wrote a caption into it)
+    db = whoto.open_db(db_path)
+    pid = db.execute("SELECT id FROM photos WHERE path=?", (str(p),)).fetchone()[0]
+    db.execute("INSERT INTO file_originals VALUES(?,?,?,?)", (str(p), M._sha(first), M._sha(now), M.make_delta(first, now)))
+    db.execute("INSERT INTO photo_edits(photo_id, written) VALUES(?,?)", (pid, json.dumps({**M.NOTHING, "caption": "x"})))
+    db.commit()
+    photos.rename(new)
+    if how == "relocated":
+        relocate(db, str(photos), str(new))
+    else:
+        scan(db_path, new.parent)  # (the main folder alone being gone may be a drive that is away)
+    assert [r[0] for r in db.execute("SELECT path FROM file_originals")] == [str(new / "p0_0.jpg")]
+    assert M.write(db, None, pid) is None and (new / "p0_0.jpg").read_bytes() == first
+    db.close()

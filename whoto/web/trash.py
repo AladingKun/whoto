@@ -8,7 +8,7 @@ import time
 from ..backups import backup_if_old
 from ..db import bump_faces_version, bump_photos_version, connect_db
 from ..look import forget_looks
-from ..paths import shown_path
+from ..paths import same_file, shown_path
 from ..recycle import Bins, recycle
 from .icons import ic
 
@@ -89,7 +89,9 @@ def register(app, S):
             if len(ids) >= 20:
                 TRASH.update(text="Saving a backup first …")
                 backup_if_old(db_path, "trash", 3600)
-            bins = Bins()
+            bins, stay = Bins(), {}  # stay: {size: files of the photos that aren't in Trash}
+            for path, size in d.execute("SELECT path, size FROM photos WHERE trashed IS NULL"):
+                stay.setdefault(size, []).append(path)
             for k, i in enumerate(ids):
                 if TRASH["stop"]:
                     break
@@ -110,6 +112,9 @@ def register(app, S):
                 if st:
                     if st.st_size != r["size"] or abs(st.st_mtime - r["mtime"]) > 2:
                         why("changed")  # not the photo you saw when you put it here
+                        continue
+                    if any(same_file(r["path"], p) for p in stay.get(r["size"], ())):
+                        why("twice")  # deleting it would take the photo that stays
                         continue
                     try:
                         if bins.takes(r["path"], st.st_size):
@@ -164,7 +169,7 @@ def register(app, S):
         return jsonify(ok=True)
 
     WHY = {"nobin": "on a drive without a Recycle Bin", "drive": "on a drive that isn’t connected", "changed": "changed since they were put here. Restore them and scan again to see them as they are now",
-           "failed": "couldn’t be deleted (open in another program, or protected)"}
+           "twice": "the same file as a photo that’s still in Whoto", "failed": "couldn’t be deleted (open in another program, or protected)"}
 
     @app.route("/trash")
     def trash_page():
