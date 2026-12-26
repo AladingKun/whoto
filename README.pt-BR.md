@@ -48,6 +48,8 @@ Um organizador de fotos privado com IA que roda inteiramente no seu computador. 
 | 🎞️ Ao longo dos anos | 💬 Pesquisa | 🌳 Família |
 |---|---|---|
 | <img src="docs/images/years.jpg" width="250" alt="Ao longo dos anos"> | <img src="docs/images/search.jpg" width="250" alt="Pesquisa"> | <img src="docs/images/family.jpg" width="250" alt="Família"> |
+| **📚 Álbuns** | **🔍 Limpar** | **🖼️ Fotos** |
+| <img src="docs/images/albums.jpg" width="250" alt="Álbuns"> | <img src="docs/images/cleanup.jpg" width="250" alt="Limpar"> | <img src="docs/images/photos.jpg" width="250" alt="Fotos"> |
 
 <sub>A família das imagens é inventada e desenhada.</sub>
 
@@ -363,6 +365,7 @@ Clique numa seção para abri-la.
   Mais fotos carregam conforme você rola.
 - **O visualizador:** clique em qualquer foto para vê-la em tela cheia.
   - **← →** (ou deslizar) para a foto anterior ou seguinte, **N** mostra ou esconde nomes nos rostos, **Esc** fecha.
+  - **F** marca como favorita, **B** adiciona a um álbum.
   - **Mostrar na pasta** (ou **O**) abre a pasta no Explorador de Arquivos com a foto selecionada.
   - **Zoom:** roda do mouse ou pinça para ampliar onde está o ponteiro, arrastar para mover, clique duplo para ampliar e de novo (ou **0**) para ajustar.
 - **A página de uma foto** (**Detalhes** no visualizador) tem a foto e um painel ao lado:
@@ -389,7 +392,13 @@ Clique numa seção para abri-la.
 - **Voltar** leva à mesma foto em uma lista longa. Se as animações estiverem desligadas no Windows, o Whoto também não tem.
 - 🧭 **Grade · Calendário · Mapa**, no canto superior direito de Fotos, mostram as mesmas fotos de três formas e mantêm o filtro. Escolha Anna, abra o **Mapa** para ver onde ela esteve, amplie o Japão e clique em **Abrir estas em Fotos**; o **Calendário** diz quando. **Calendário** e **Lugares** no menu são atalhos. A página de uma pessoa tem o mesmo filtro, para as fotos dela.
 - 🔎 **Filtrar Fotos** com os botões acima delas: **Pessoas** (escolha rostos, ou *só pessoas sem nome*, *sem rostos*…), **Lugares**, **Data** (ano, mês, estação ou período, ou fotos com *só a data do arquivo*) e **Filtros** (legenda, conteúdo). Cada opção diz quantas fotos sobrariam. Um botão ativo mostra seu valor e **×** o remove. A linha fica visível ao rolar, com o mês em que você está. **ⓘ** ao lado do título diz quantas fotos não têm data e quais arquivos não abrem, e por quê.
+- ⭐ **Favoritos:** a estrela em uma foto, no visualizador (**F**) ou na barra de seleção. Ficam no menu, abaixo de Fotos, e Limpar nunca as sugere.
+- 📚 **Álbuns:** reúnem fotos sem copiar nem mover nenhum arquivo. Adicione fotos pela barra de seleção, com o botão direito, com **B** no visualizador ou com **Adicionar fotos** no álbum. Fixe um álbum no menu e você pode arrastar fotos até ele: uma ou todas as selecionadas. Se soltar em **Álbuns**, o Whoto pergunta em qual, e em **＋** ele cria um novo. Escolha a capa com **⋯**. Ao excluir um álbum, as fotos ficam.
+  - **Álbuns inteligentes:** filtre as fotos por pessoas, lugares, datas e mais, depois **Salvar como álbum inteligente…**. As fotos novas que combinam aparecem nele sozinhas.
 - 🧹 **Limpar** (Revisar › Limpar) encontra fotos de que talvez você não precise: **a mesma foto duas vezes** (arquivos idênticos, cópias menores de conversas, fotos salvas de novo), e suas capturas de tela, recibos e memes. O Whoto sugere qual cópia manter e você pode mudar. Nomes, legendas, datas e lugares passam para a foto que fica, e tudo vai primeiro para a **Lixeira**. Documentos, cartões e identidades nunca são sugeridos, exceto quando o mesmo arquivo aparece duas vezes. Capturas, recibos e memes são reconhecidos pela aparência. Errado? Botão direito › **O que é?**
+  - **Fotos parecidas** mostra lado a lado várias fotos do mesmo momento, também as sequências. Você escolhe quais manter, um grupo de cada vez; o Whoto nunca move nenhuma por conta própria, e não pergunta de novo sobre as que você manteve. Ele compara a nitidez das fotos e dos rostos, a luz e quem aparece, e diz qual manteria e por quê. Compara fotos tiradas com no máximo dois minutos de diferença, e precisa que a busca pelo conteúdo das fotos esteja ativada.
+  - **Comparar lado a lado** mostra duas fotos de um grupo, uma ao lado da outra. Amplie e mova as duas juntas, ou veja em **100%**. À esquerda fica a que o Whoto recomenda: **Usar como referência** (**R**) coloca ali a da direita, e **Trocar os lados** (**X**) troca as duas. **← →** escolhe a próxima, **K** mantém, **T** marca para a Lixeira, **F** torna favorita, **S** pula o grupo. Nada é movido até você clicar em **Mover … fotos para a lixeira**, e o Whoto lembra onde você parou.
+  - **Talvez borradas** são fotos sem outra parecida em que até as partes mais nítidas estão suaves. **Procurar fotos borradas** verifica cada foto uma vez. É um palpite, então nada é marcado por você; escolha **Estão boas** para as boas.
 - 🖼️ **Como as fotos são mostradas:** o botão no canto superior direito de cada lista de fotos oferece **Quadrados**, **Fotos inteiras** (linhas, sem cortes), **Mosaico** (colunas), **Linha do tempo** (dia a dia, com o lugar), **Folha de contatos** (bem pequenas, centenas de uma vez) e **Foco** (uma foto grande por vez, com data, lugar e nomes; avance com as setas). O controle deslizante, ou **+** e **-**, muda o tamanho. O Whoto lembra sua escolha.
 - 🕰️ **Ir para qualquer data:** a linha à direita de uma lista longa tem uma barra por mês, maior quando há mais fotos. Segure e arraste, e as fotos acompanham; ao apontar, aparecem o mês e algumas fotos. Puxe para a esquerda ao arrastar para ir dia a dia. **Esc** cancela.
 - ✏️ **Editar quando e onde uma foto foi tirada, e a legenda:** **Editar** no visualizador (**E**) e na página de uma foto, ou para muitas de uma vez pela barra de seleção ou com o botão direito.

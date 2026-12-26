@@ -16,7 +16,7 @@ A private, AI-powered photo organiser that runs entirely on your computer. No cl
 
 [![Download for Windows](https://img.shields.io/badge/%E2%AC%87%20%20Download%20for%20Windows-2ea44f?style=for-the-badge)](https://github.com/AladingKun/whoto/releases/latest/download/WhotoSetup.exe)
 
-![A short tour: naming a face, a person through the years, a search and the family](docs/images/tour.gif)
+![A short tour: naming a face, a person through the years, a search, dragging photos into an album, comparing similar shots and the family](docs/images/tour.gif)
 
 ## ✨ Features
 
@@ -48,6 +48,8 @@ A private, AI-powered photo organiser that runs entirely on your computer. No cl
 | 🎞️ Through the years | 💬 Search | 🌳 Family |
 |---|---|---|
 | <img src="docs/images/years.jpg" width="250" alt="Through the years"> | <img src="docs/images/search.jpg" width="250" alt="Search"> | <img src="docs/images/family.jpg" width="250" alt="Family"> |
+| **📚 Albums** | **🔍 Clean up** | **🖼️ Photos** |
+| <img src="docs/images/albums.jpg" width="250" alt="Albums"> | <img src="docs/images/cleanup.jpg" width="250" alt="Clean up"> | <img src="docs/images/photos.jpg" width="250" alt="Photos"> |
 
 <sub>The family in these pictures is invented and drawn.</sub>
 
@@ -365,7 +367,7 @@ Click a section to open it.
 
 - **Photos:** every photo in one long list, newest first (or **Oldest first**), grouped by month, with a line at the side to go to any date.
   More photos load as you scroll.
-- **The viewer:** click any photo to see it full screen.
+- **The viewer:** click any photo to see it full screen. It grows out of its place on the page, and goes back there when you close it.
   - **← →** (or swipe) for the previous or next photo, **N** shows or hides names on faces, **Esc** closes.
   - **F** makes it a favourite, **B** adds it to an album.
   - **Show in folder** (or **O**) opens the folder in File Explorer with the photo selected.
