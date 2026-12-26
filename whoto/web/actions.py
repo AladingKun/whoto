@@ -3,6 +3,7 @@
 import base64
 import json
 
+from ..albums import put_favourites
 from ..backups import backup_if_old
 from ..common import SIDE_TURN
 from .. import metadata
@@ -65,6 +66,7 @@ def register(app, S):
             bump_photos_version(d)
         metadata.undo(d, s.get("meta", []))  # dates, places and captions
         put_kinds(d, s.get("kinds", []))  # what kind of picture
+        put_favourites(d, s.get("favs", []))
         d.executemany("DELETE FROM not_copies WHERE a=? AND b=?", s.get("apart", []))
         d.executemany("DELETE FROM kept_photos WHERE photo_id=?", [(i,) for i in s.get("kept", [])])
         d.executemany("UPDATE faces SET not_person=NULL WHERE not_person=?", [(p,) for p in created])

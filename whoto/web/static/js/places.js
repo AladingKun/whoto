@@ -41,7 +41,7 @@ let PMAP=null;
 function placesMap(){const D=JSON.parse(document.getElementById('mapd').textContent),el=document.getElementById('map');if(PMAP&&PMAP.el===el)return PMAP.set(D);
  let vis=D.pts,shown=0;const $=i=>document.getElementById(i);
  function more(){const add=vis.slice(shown,shown+120);
-  $('mphotos').insertAdjacentHTML('beforeend',add.map(p=>'<a href="/photo/'+p[0]+'" data-view="'+p[0]+'"><img loading="lazy" src="/thumb/'+p[0]+'.jpg"></a>').join(''));
+  $('mphotos').insertAdjacentHTML('beforeend',add.map(p=>'<a href="/photo/'+p[0]+'" data-view="'+p[0]+'"><img loading="lazy" src="/thumb/'+p[0]+'.jpg">'+'</a>').join(''));favShow(add.map(p=>p[0]).filter(i=>D.favs.includes(i)),true);
   shown+=add.length;$('mmore').style.display=shown<vis.length?'':'none'}
  function show(list,what,box){vis=list;shown=0;$('mphotos').innerHTML='';const go=$('mgo');go.hidden=!list.length;
   const u=new URL(location.href),s=u.searchParams;['as','page','view','photo','box','at','place'].forEach(k=>s.delete(k));if(box)s.set('box',box);else s.set('place','yes');go.href=u.href.replace(/%2C/g,',');

@@ -19,13 +19,14 @@ The parts, in the order they build on each other:
   backups   copies of the library            places    where photos were taken
   stats     library statistics               evaluate  testing how well grouping works
   search    understanding a search           look      searching by what a photo shows
-  web       the pages (web/app.py)           cli       the command line
+  albums    favourite photos                 web       the pages (web/app.py)
+  cli       the command line
 """
 from importlib import import_module as _import
 
 # Everything is also reachable as whoto.<name> (whoto.recluster, whoto.open_db ...), as it was when Whoto was
 # one file, for the tests and for scripts. Modules that depend on others come later.
 for _m in ("common", "models", "images", "db", "paths", "backups", "family", "grouping", "copies", "scan",
-           "export", "places", "stats", "evaluate", "search", "look", "web.app", "cli"):
+           "export", "places", "stats", "evaluate", "search", "look", "albums", "web.app", "cli"):
     globals().update({k: v for k, v in vars(_import("." + _m, __name__)).items() if not k.startswith("__")})
 del _m, _import

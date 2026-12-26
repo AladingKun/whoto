@@ -32,7 +32,8 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS photos(
   id INTEGER PRIMARY KEY, path TEXT UNIQUE NOT NULL, mtime REAL, size INTEGER,
   width INTEGER, height INTEGER, taken TEXT, nfaces INTEGER DEFAULT 0, error TEXT,
-  missing_since TEXT);                     -- its file wasn't there at a scan: hidden, but its faces and names are kept
+  missing_since TEXT,                      -- its file wasn't there at a scan: hidden, but its faces and names are kept
+  favorite INTEGER NOT NULL DEFAULT 0, favorited_at TEXT);  -- the star (albums.py). Older libraries get these two in upgrade.py
 CREATE TABLE IF NOT EXISTS persons(
   id INTEGER PRIMARY KEY, name TEXT, locked INTEGER DEFAULT 0);
 """ + FACES_DDL + """
@@ -162,6 +163,9 @@ def open_db(path):
     db.execute("INSERT OR IGNORE INTO meta VALUES('library_id', ?)", (os.urandom(8).hex(),))
     db.commit()
     upgrade.upgrade(db, path)
+    if "favorite" in {r["name"] for r in db.execute("PRAGMA table_info(photos)")}:  # (not when the update couldn't be done)
+        db.execute("CREATE INDEX IF NOT EXISTS photos_favorite ON photos(favorited_at) WHERE favorite=1")
+        db.commit()
     return db
 
 

@@ -210,9 +210,9 @@ def why_kept(keep, others):
     return [WHY[n] for n in sorted(out)] if len(out) == 1 else []
 
 
-def copy_sets(db):
+def copy_sets(db, protected=()):
     """[(the photo to keep, [(a copy of it, "same" | "small" | "again")])] of the photos that can be seen, most space first. Each copy
-    was compared with the one that's kept, not only with another copy."""
+    was compared with the one that's kept, not only with another copy. protected: of identical files, one of these is kept (your favourites)."""
     no = {tuple(r) for r in db.execute("SELECT a, b FROM not_copies")}
     pairs = [tuple(r) for r in db.execute("SELECT c.a, c.b FROM copy_pairs c JOIN photos p ON p.id=c.a AND p.missing_since IS NULL "
                                           "JOIN photos q ON q.id=c.b AND q.missing_since IS NULL WHERE c.same=0 AND c.mean<=? AND c.worst<=?", (MEAN, WORST))]
@@ -250,5 +250,9 @@ def copy_sets(db):
                     extra.append((j, "small" if small else "again"))
         if extra:
             used.update([i, *(j for j, _ in extra)])
+            star = next((j for j, how in extra if how == "same" and j in protected), None) if i not in protected else None
+            if star:  # the same file, so nothing is lost
+                extra = [(j, how) for j, how in extra if j != star] + [(i, "same")]
+                i = star
             out.append((rows[i], [(rows[j], how) for j, how in sorted(extra, key=lambda x: (("same", "again", "small").index(x[1]), x[0]))]))
     return sorted(out, key=lambda s: -sum(r["size"] or 0 for r, _ in s[1]))

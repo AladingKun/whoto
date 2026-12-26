@@ -50,7 +50,7 @@ def register(app, S):
                     f'<div class="bar"><button class="pri" onclick="missScan(this)">{ic("refresh", 16)}Scan again</button>'
                     f'<button class="danger" onclick="forgetMissing({len(rows)},null)">Remove all {len(rows):,} for good…</button></div>'
                     f'<details class="fsubs"{" open" if len(folders) <= 12 else ""}><summary>By folder</summary>{flist}</details>'
-                    f'<div class="photos">{cells}</div>' + pager(pg, len(rows), per, "/missing", "photos"), "folders")
+                    f'<div class="photos gone">{cells}</div>' + pager(pg, len(rows), per, "/missing", "photos"), "folders")
 
     @app.post("/api/missing/forget")
     def missing_forget():
@@ -63,6 +63,8 @@ def register(app, S):
                if folder is None or os.path.dirname(r[1]) == folder]
         if not ids or len(ids) != int(b.get("expect", -1)):
             return jsonify(error="The library changed since the page loaded. Reload the page.")
+        if ask := S.ask_first(d, ids, forever=True):
+            return ask
         try:
             make_backup(db_path, "missing")
         except Exception as e:

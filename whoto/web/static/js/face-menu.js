@@ -33,7 +33,9 @@ function dropEls(els){els=els.filter(e=>e&&e.isConnected);for(const e of els)e.c
   if(els.length&&g&&!g.querySelector('.face'))refresh();else if(INF)INF.check()},200)}
 async function selAct(url,body){const j=await apiq(url,body);if(!j)return;if(j.go){location.href=j.go;return}
  dropEls([...document.querySelectorAll('.face.sel')]);sel.clear();upd();setUndo(j.label);utoast(j.label||'Done')}
+// (ask: some of the photos are your favourites; the same again with sure when you say yes)
 async function apiq(url,body){let j;try{j=await(await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})})).json()}catch(e){j={error:'Whoto isn’t running'}}
+ if(j.ask)return await askGo(j.ask)?apiq(url,{...body,sure:true}):null;
  setStep(j);if(j.error){if(j.stale){ntoast(j.error,6000);refresh()}else toast(j.error);return null}PEOPLE=null;return j}
 // the newest change, as the server said: Undo sends it along, so it never takes back something done in another tab
 function setStep(j){const u=document.getElementById('undo');if(u&&j&&typeof j.step==='string')u.dataset.step=j.step}
@@ -53,5 +55,5 @@ function afterFace(msg){if(VI>=0){VDIRTY=true;VED.add(VL[VI].dataset.view);setUn
 function utoast(msg){const e=document.getElementById('toast');e.innerHTML=esc(msg)+' · <a href="#" onclick="undoQ();return false"><u>Undo</u></a>';
  e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>{e.style.display='none'},7000)}
 async function undoQ(){const j=await apiq('/api/undo',undoStep());if(!j)return;
- if(VI>=0){vboxes(VL[VI].dataset.view);const e=document.getElementById('toast');e.textContent=j.msg;clearTimeout(e._t);e._t=setTimeout(()=>{e.style.display='none'},3000)}
+ if(VI>=0){VMETA=true;vboxes(VL[VI].dataset.view);const e=document.getElementById('toast');e.textContent=j.msg;clearTimeout(e._t);e._t=setTimeout(()=>{e.style.display='none'},3000)}
  else refresh(j.msg,{back:true})}

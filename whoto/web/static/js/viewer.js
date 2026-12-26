@@ -1,12 +1,12 @@
-// ---- photo viewer: click a photo; arrow keys / swipe to move, F = faces, Esc = close
+// ---- photo viewer: click a photo; arrow keys / swipe to move, F = favourite, N = names on faces, Esc = close
 let VL=[],VI=-1,VFACES=true,VTX=null;
 function vel(id){return document.getElementById(id)}
 function vbuild(){if(vel('viewer'))return;const o=document.createElement('div');o.id='viewer';
  o.innerHTML='<div class="vtop"><span id="vcount"></span><span id="vdate"></span><span id="vfile" class="vfile"></span><span class="sp"></span>'+
- '<span id="vzoom"></span><span id="vselbar" class="fselbar"></span><button id="vtrash" onclick="TRP()?trBack([VL[VI].dataset.view]):trAdd([VL[VI].dataset.view])"></button><button title="Change when and where it was taken, or add a caption (E)" onclick="metaEdit([VL[VI].dataset.view])">Edit</button><button id="vfbtn" title="Show names on faces (F)">Faces</button><a id="vopen" class="btn" title="Open the photo page">Details</a><details class="more vmore"><summary class="btn" title="More">⋯</summary><div class="menu"><button title="Look at this photo again, more closely, for faces the scan missed" onclick="findFaces(VL[VI].dataset.view,this)">Find faces</button><button title="Drag a box around a face Whoto missed (A)" onclick="drawFace(vel(\'vstage\'))">Add face</button><button id="vdel" class="danger" title="Click faces to pick some, or delete every face (for photos of people you don\'t know). The photo stays; Undo brings them back" onclick="fdel(VL[VI].dataset.view)">Delete all faces</button><button id="vreveal" title="Open the folder with this photo selected (O)" onclick="reveal(VL[VI].dataset.view,this)">Show in folder</button></div></details><button title="Close (Esc)" onclick="vclose()">✕</button></div>'+
+ '<span id="vzoom"></span><span id="vselbar" class="fselbar"></span><button id="vstar" class="vstar" onclick="favTog(this,VL[VI].dataset.view)">★</button><button id="vtrash" onclick="TRP()?trBack([VL[VI].dataset.view]):trAdd([VL[VI].dataset.view])"></button><button title="Change when and where it was taken, or add a caption (E)" onclick="metaEdit([VL[VI].dataset.view])">Edit</button><button id="vfbtn" title="Show names on faces (N)">Faces</button><a id="vopen" class="btn" title="Open the photo page">Details</a><details class="more vmore"><summary class="btn" title="More">⋯</summary><div class="menu"><button title="Look at this photo again, more closely, for faces the scan missed" onclick="findFaces(VL[VI].dataset.view,this)">Find faces</button><button title="Drag a box around a face Whoto missed (A)" onclick="drawFace(vel(\'vstage\'))">Add face</button><button id="vdel" class="danger" title="Click faces to pick some, or delete every face (for photos of people you don\'t know). The photo stays; Undo brings them back" onclick="fdel(VL[VI].dataset.view)">Delete all faces</button><button id="vreveal" title="Open the folder with this photo selected (O)" onclick="reveal(VL[VI].dataset.view,this)">Show in folder</button></div></details><button title="Close (Esc)" onclick="vclose()">✕</button></div>'+
  '<button class="varrow l" title="Previous (←)" onclick="vstep(-1)">‹</button><div class="vwrap"><div class="vstage" id="vstage" data-zoom><img id="vimg" alt="" draggable="false"><div id="vboxes"></div></div></div>'+
  '<button class="varrow r" title="Next (→)" onclick="vstep(1)">›</button>';
- document.body.appendChild(o);vel('vtrash').textContent=TRP()?'Restore':'Move to Trash';vel('vtrash').classList.toggle('danger',!TRP());vel('vtrash').title=TRP()?'Take it out of Trash':'Hide it from Whoto. The file stays until you delete it in Trash (Delete key)';vel('vfbtn').onclick=()=>{VFACES=!VFACES;vfaces()};
+ document.body.appendChild(o);vel('vstar').hidden=TRP();vel('vtrash').textContent=TRP()?'Restore':'Move to Trash';vel('vtrash').classList.toggle('danger',!TRP());vel('vtrash').title=TRP()?'Take it out of Trash':'Hide it from Whoto. The file stays until you delete it in Trash (Delete key)';vel('vfbtn').onclick=()=>{VFACES=!VFACES;vfaces()};
  o.addEventListener('click',e=>{if(e.target.classList.contains('vwrap'))vclose()});
  // the controls fade when nothing moves for a while, and come back at once
  let qt=0;const wake=()=>{o.classList.remove('quiet');clearTimeout(qt);qt=setTimeout(()=>o.classList.add('quiet'),3500)};for(const e of['pointermove','pointerdown','wheel'])o.addEventListener(e,wake,{passive:true});addEventListener('keydown',e=>{if(VI>=0&&e.key==='Tab')wake()});wake();
@@ -42,14 +42,14 @@ function vshow(){const id=VL[VI].dataset.view;const img=vel('vimg');
  img.onerror=()=>{if(VL[VI]&&VL[VI].dataset.view===id){vel('vstage').classList.remove('loading');vel('vstage').classList.add('failed')}};
  img.removeAttribute('src');img.src='/img/'+id+'.jpg';vel('vopen').href='/photo/'+id;
  vel('vcount').textContent=(VI+1)+' / '+VL.length;vel('vdate').textContent='';vel('vfile').textContent='';vel('vboxes').innerHTML='';vfaces();
- vel('vdel').style.display='none';fselUpd();vboxes(id);
+ vel('vdel').style.display='none';fselUpd();favBtn(vel('vstar'),!!VL[VI].querySelector('.pstar.on'));vboxes(id);
  for(const k of [VI+1,VI-1,VI+2])if(VL[k])new Image().src='/img/'+VL[k].dataset.view+'.jpg'}  // ready before you get there
 // the face boxes: click = open that person, right-click = name / confirm / remove / delete the face
 // a face box's colour: named and confirmed (green), named by a guess (amber), a group without a name (white),
 // in no group (white, dashed)
 function boxKind(pid,named,conf){return !pid?'none':!named?'unnamed':conf?'named':'guess'}
 const BOXTIP={named:'Named, confirmed by you',guess:'Named by Whoto’s guess: confirm it if it’s right',unnamed:'A group without a name',none:'Not in any group yet'};
-function vboxes(id){fetch('/api/photo/'+id).then(r=>r.json()).then(j=>{if(VL[VI]&&VL[VI].dataset.view!==id)return;
+function vboxes(id){fetch('/api/photo/'+id).then(r=>r.json()).then(j=>{if(VL[VI]&&VL[VI].dataset.view!==id)return;favBtn(vel('vstar'),!!j.favorite);
   vel('vdate').textContent=[j.about?txt(j.about):j.taken||'',j.place,j.caption&&'“'+j.caption+'”'].filter(Boolean).join(' · ');vel('vdate').title=j.caption||'';vel('vfile').textContent=j.file;vel('vfile').title=j.path;
   const del=vel('vdel');del.style.display=j.faces.length?'':'none';
   del.textContent=j.faces.length>1?'Delete all '+j.faces.length+' faces':'Delete the face';
@@ -70,7 +70,7 @@ document.addEventListener('keydown',e=>{if(VI<0||/INPUT|TEXTAREA|SELECT/.test(e.
  if(e.key==='ArrowRight'){vstep(1);e.preventDefault()}else if(e.key==='ArrowLeft'){vstep(-1);e.preventDefault()}
  else if(e.key==='Escape'){if(FSEL||fselIds(vel('vstage')).length)fselMode(false);else vclose()}
  else if((e.key==='e'||e.key==='E')&&!e.ctrlKey&&!e.metaKey){e.preventDefault();metaEdit([VL[VI].dataset.view])}
- else if(e.key==='f'||e.key==='F'){VFACES=!VFACES;vfaces()}
+ else if((e.key==='n'||e.key==='N')&&!e.ctrlKey&&!e.metaKey){VFACES=!VFACES;vfaces()}
  else if((e.key==='a'||e.key==='A')&&!e.ctrlKey&&!e.metaKey)drawFace(vel('vstage'))
  else if((e.key==='o'||e.key==='O')&&!e.ctrlKey&&!e.metaKey)reveal(VL[VI].dataset.view,vel('vreveal'))
  else if(e.key==='Delete'&&fselIds(vel('vstage')).length)fselDel(false)

@@ -68,6 +68,8 @@ def register(app, S):
                f'(small or far away). Faces already here and their names are kept">{ic("scan", 16)}Find more faces</button>'
                f'<button onclick="drawFace(document.querySelector(\'.stage[data-zoom]\'))" title="Drag a box around a face Whoto '
                f'didn\'t find, then say who it is">{ic("addbox", 16)}Add a face</button>'
+               + (f'<button id="pstarb" class="favb{" on" if ph["favorite"] else ""}" data-id="{phid}" onclick="favTog(this,{phid})" aria-pressed="{"true" if ph["favorite"] else "false"}" '
+                  f'title="{"Remove from Favourites (F)" if ph["favorite"] else "Add to Favourites (F)"}">★</button>' if not ph["missing_since"] else "") +
                f'<button onclick="metaEdit([{phid}])" title="Change when and where it was taken, or add a caption">{ic("pen", 16)}Edit</button>'
                + (f'<button id="ptrash" class="danger" onclick="trAdd([{phid}])" title="Hide it from Whoto. The file stays until you delete it in Trash (Delete key)">{ic("trash", 16)}<span>Move to Trash</span></button>'
                   if not ph["missing_since"] else "") + more +
@@ -179,7 +181,11 @@ def register(app, S):
         if f.view != "grid":
             return S.map_page(f) if f.view == "map" else S.calendar_page(f)
         n, body = S.photo_list(f)
-        return page("Photos", S.photo_head(f, n) + body, "photos")
+        fav = "favorite" in f.now
+        if fav and not n and len(f.parts) == 1:
+            body = (f'<div class="svend"><div class="trnone">{ic("star", 30)}</div><h2>No favourites yet</h2><p>Point at a photo and click its star, or press F when it’s open. '
+                    'Favourites are never cleaned up on their own.</p><a class="btn pri" href="/photos">Go to your photos</a></div>')
+        return page("Favourites" if fav else "Photos", S.photo_head(f, n) + body, "favs" if fav else "photos")
 
     @app.route("/unreadable")
     def unreadable():
@@ -345,7 +351,7 @@ def register(app, S):
     def photo_info(phid):
         """For the photo viewer: date, file and the people in the photo."""
         d = db()
-        ph = d.execute("SELECT path, taken FROM photos WHERE id=?", (phid,)).fetchone()
+        ph = d.execute("SELECT path, taken, favorite FROM photos WHERE id=?", (phid,)).fetchone()
         if not ph:
             abort(404)
         faces = [{"id": f["id"], "x1": f["x1"], "y1": f["y1"], "x2": f["x2"], "y2": f["y2"], "pid": f["person_id"],
@@ -354,7 +360,7 @@ def register(app, S):
                                     "LEFT JOIN persons p ON p.id=f.person_id WHERE photo_id=?", (phid,))]
         pl = d.execute("SELECT place FROM photo_gps WHERE photo_id=?", (phid,)).fetchone()
         e = metadata.edit_of(d, phid) or {}
-        return jsonify(path=ph["path"], file=os.path.basename(ph["path"]), taken=ph["taken"], faces=faces,
+        return jsonify(favorite=bool(ph["favorite"]), path=ph["path"], file=os.path.basename(ph["path"]), taken=ph["taken"], faces=faces,
                        place=pl[0] if pl else None, about=S.about(ph["taken"], e["prec"]) if e.get("prec") else "", caption=e.get("caption") or "")
 
     @app.route("/face/<int:fid>.jpg")

@@ -49,8 +49,8 @@ def picture(view, size, ratio=1.0):
     return "?s=s" if need <= SMALL else "?s=l" if need > USUAL * 1.2 else ""
 
 
-def make(db, _in, pager, months, month_of):
-    """(photo_grid, photo_cells, photo_bar): what the pages use. months: their names."""
+def make(db, _in, pager, months, month_of, star):
+    """(photo_grid, photo_cells, photo_bar): what the pages use. months: their names. star: (library, photo) -> its star, if it has one."""
     from ..places import nice_date
     from .icons import ic
     plural = lambda n: f'{n:,} photo{"s" if n != 1 else ""}'
@@ -78,7 +78,7 @@ def make(db, _in, pager, months, month_of):
         size = size_now(view)
         shape, where, who = details(rows, view)
         rowed = view in ("whole", "timeline")
-        out, last, last_day, ys = [], None, None, set()
+        out, last, last_day, ys, d = [], None, None, set(), db()
         days = {}
         if view == "timeline":
             for r in rows:
@@ -117,7 +117,7 @@ def make(db, _in, pager, months, month_of):
                 bits = [f"<span>{escape(nice_date(taken))}</span>"] if m or taken[:4].isdigit() else []
                 bits += [f'<span class="notr">{escape(x)}</span>' for x in (where.get(i), ", ".join(who.get(i, ()))) if x]
                 cap = f'<span class="cap">{" · ".join(bits)}</span>'
-            out.append(f'<a href="/photo/{i}" data-view="{i}"{style} title="{escape(taken or "No date")}"><img loading="lazy" src="{src}">{cap}</a>')
+            out.append(f'<a href="/photo/{i}" data-view="{i}"{style} title="{escape(taken or "No date")}"><img loading="lazy" src="{src}">{cap}{star(d, i)}</a>')
         if rowed and rows:
             out.append('<i class="fill"></i>')
         style = f' style="--gs:{size}px"' if size else ""

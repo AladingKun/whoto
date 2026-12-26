@@ -150,12 +150,12 @@ def test_moving_copies_to_trash(lib):
     c = client_for(path)
     keep, extra = sets(db)[0][0], [i for i, _ in sets(db)[0][1]]
     html = get(c, "/cleanup/copies").get_data(as_text=True)
-    assert html.count('class="clset"') == 1 and html.count('class="clc out"') == 2 and "Move all 2 to Trash" in html
-    assert get(c, "/cleanup/copies?show=small").get_data(as_text=True).count('class="clc out"') == 1
+    assert html.count('class="clset"') == 1 and html.count('class="clc out"') == 1 and "Move 1 identical file to Trash" in html, "only the identical file is marked"
+    assert get(c, "/cleanup/copies?show=small").get_data(as_text=True).count('class="clc out"') == 0
     bad = lambda b: "error" in post(c, "/api/cleanup/trash", b).get_json()
-    assert bad({"sets": [[[], extra]]}) and bad({"sets": [[[keep], [ids["c"]]]]}) and bad({"sets": [[[keep], [keep]]]}) and bad({"how": "all", "expect": 5}) and bad({"sets": []})
+    assert bad({"sets": [[[], extra]]}) and bad({"sets": [[[keep], [ids["c"]]]]}) and bad({"sets": [[[keep], [keep]]]}) and bad({"how": "all", "expect": 2}) and bad({"how": "small", "expect": 1}) and bad({"how": "same", "expect": 5}) and bad({"sets": []})
     before = [tuple(r) for r in db.execute("SELECT id, person_id, pinned FROM faces ORDER BY id")]
-    r = post(c, "/api/cleanup/trash", {"how": "all", "expect": 2, "sets": []}).get_json()
+    r = post(c, "/api/cleanup/trash", {"sets": [[[keep], extra]]}).get_json()
     assert r["label"] == "Moved 2 photos to Trash" and r["lost"] == 0
     gone = {x[0] for x in db.execute("SELECT id FROM photos WHERE trashed IS NOT NULL AND missing_since IS NOT NULL")}
     assert gone == set(extra) and all((f / f"{n}.jpg").exists() for n in ("a", "a2", "a3"))
@@ -174,9 +174,9 @@ def test_the_kept_file_must_be_there(lib):
     c = client_for(path)
     keep = sets(db)[0][0]
     (f / ("a.jpg" if keep == ids["a"] else "a2.jpg")).unlink()
-    assert "can’t be found" in post(c, "/api/cleanup/trash", {"how": "all", "expect": 2, "sets": []}).get_json()["error"]
+    assert "can’t be found" in post(c, "/api/cleanup/trash", {"how": "same", "expect": 1}).get_json()["error"]
     (f / ("a.jpg" if keep == ids["a"] else "a2.jpg")).write_bytes(b"something else")  # there, but not that photo any more
-    assert "changed" in post(c, "/api/cleanup/trash", {"how": "all", "expect": 2, "sets": []}).get_json()["error"]
+    assert "changed" in post(c, "/api/cleanup/trash", {"how": "same", "expect": 1}).get_json()["error"]
     assert not db.execute("SELECT 1 FROM photos WHERE trashed IS NOT NULL").fetchone()
 
 
@@ -185,11 +185,14 @@ def test_what_you_chose_counts(lib):
     C.find_copies(db, path)
     c = client_for(path)
     a, a2, a3 = ids["a"], ids["a2"], ids["a3"]
-    assert "ok" in post(c, "/api/cleanup/trash", {"how": "all", "expect": 2, "sets": [[[a3, a], [a2]]]}).get_json()
+    assert "ok" in post(c, "/api/cleanup/trash", {"how": "same", "expect": 1, "mine": {a: "keep", a2: "out"}}).get_json()
     assert [r[0] for r in db.execute("SELECT id FROM photos WHERE trashed IS NOT NULL")] == [a2]
     post(c, "/api/undo", {})
-    # everything kept on the page: that set is left alone
-    assert "error" in post(c, "/api/cleanup/trash", {"how": "all", "expect": 2, "sets": [[[a, a2, a3], []]]}).get_json()
+    # what you keep is kept, and never both of them go
+    assert "error" in post(c, "/api/cleanup/trash", {"how": "same", "expect": 1, "mine": {a: "keep", a2: "keep"}}).get_json()
+    assert post(c, "/api/cleanup/trash", {"how": "same", "expect": 1, "mine": {a: "out", a2: "out"}}).get_json()["label"] == "Moved 1 photo to Trash"
+    assert not db.execute("SELECT 1 FROM photos WHERE id=? AND trashed IS NOT NULL", (a3,)).fetchone(), "a smaller copy never goes on its own"
+    post(c, "/api/undo", {})
     assert "ok" in post(c, "/api/cleanup/apart", {"ids": [a, a2, a3]}).get_json() and not sets(db)
     post(c, "/api/undo", {})
     assert sets(db)

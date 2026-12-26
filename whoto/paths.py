@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 
 from .upgrade import check
+from .albums import hand_over
 from .db import bump_faces_version, bump_photos_version
 
 
@@ -89,6 +90,7 @@ def relocate(db, old, new):
                                                  "WHERE f.pinned=1 OR (f.auto=0 AND p.name IS NOT NULL)")}
         kept = {p for p in twins if ids[p] in sorted_there}
         drop = [(ids[p],) for p in twins if p not in kept]
+        hand_over(db, [(twins[p], ids[p]) if p in kept else (ids[p], twins[p]) for p in twins])  # stars go to the one you see from now on
         if drop:
             bump_faces_version(db, photos=True)
             db.executemany("DELETE FROM photos WHERE id=?", drop)

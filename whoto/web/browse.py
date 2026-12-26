@@ -413,7 +413,8 @@ def register(app, S):
             return page("Places", head + job + ("" if running else
                         '<p class="muted">None of these photos have a location. Phones save one when location is on '
                         'for the camera; most cameras don\'t.</p>'), "places")
-        data = json.dumps({"pts": pts, "box": f.box, "focus": at.get(int(focus)) if focus.isdigit() else None}).replace("</", "<\\/")
+        starred = S.starred(d)
+        data = json.dumps({"pts": pts, "favs": [p[0] for p in pts if p[0] in starred], "box": f.box, "focus": at.get(int(focus)) if focus.isdigit() else None}).replace("</", "<\\/")
         body = (head + job + f'{LEAFLET}{LEAFLET_CLUSTER}<div id="map" class="map"></div>'
                 '<div class="mhead"><div class="month" id="mvis"></div><a class="btn" id="mgo" hidden>' + ic("grid", 16) + '<span>Open these in Photos</span></a></div>'
                 '<div class="photos" id="mphotos"></div><p><button id="mmore" style="display:none">Show more</button></p>'

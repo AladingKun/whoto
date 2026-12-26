@@ -50,6 +50,8 @@ def register(app, S):
         ids = [r[0] for r in _in(d, "SELECT id FROM photos WHERE missing_since IS NULL AND id IN (?)", sorted({int(i) for i in body().get("ids", [])}))]
         if not ids:
             return jsonify(error="These photos aren’t in the library any more. Reload the page.")
+        if ask := S.ask_first(d, ids):
+            return ask
         return move(d, ids, time.strftime("%Y-%m-%d %H:%M:%S"), f"Moved {photos(len(ids))} to Trash")
 
     @app.post("/api/trash/restore")
@@ -76,7 +78,7 @@ def register(app, S):
         fav = {}
         for name, i in _in(d, "SELECT DISTINCT p.name, f.photo_id FROM faces f JOIN persons p ON p.id=f.person_id WHERE p.fav=1 AND f.photo_id IN (?)", [r["id"] for r in rows]):
             fav.setdefault(name, set()).add(i)
-        return jsonify(n=len(rows), bytes=sum(r["size"] or 0 for r in rows), nobin=nobin[0], drives=sorted(nobin[1])[:4],
+        return jsonify(n=len(rows), stars=len({r["id"] for r in rows} & S.starred(d)), bytes=sum(r["size"] or 0 for r in rows), nobin=nobin[0], drives=sorted(nobin[1])[:4],
                        favs=len(set().union(*fav.values())) if fav else 0, who=sorted(fav, key=lambda k: -len(fav[k]))[:4])
 
     def delete_files(ids, forever):
@@ -177,7 +179,7 @@ def register(app, S):
             return page("Trash", f'<h1>Trash</h1>{job}<div class="svend"><div class="trnone">{ic("trash", 30)}</div><h2>Trash is empty</h2>'
                         '<p>Photos you want to delete wait here first. Select photos and press Delete, or right-click one.</p></div><script>trPoll()</script>', "trash")
         size = sum(r["size"] or 0 for r in rows)
-        cells = "".join(f'<a href="/photo/{r["id"]}" data-view="{r["id"]}" title="{escape(shown_path(r["path"]))}"><img loading="lazy" src="/thumb/{r["id"]}.jpg" alt="">'
+        cells = "".join(f'<a href="/photo/{r["id"]}" data-view="{r["id"]}" title="{escape(shown_path(r["path"]))}"><img loading="lazy" src="/thumb/{r["id"]}.jpg" alt="">{'<i class="pfav" title="In your Favourites">★</i>' if r["id"] in S.starred(d) else ""}'
                         f'<button type="button" class="trb" title="Restore" aria-label="Restore" onclick="event.preventDefault();event.stopPropagation();trBack([{r["id"]}])">{ic("undo", 16)}</button></a>'
                         for r in rows[:2000])
         more = f'<p class="muted">The newest 2,000 of {len(rows):,} are shown.</p>' if len(rows) > 2000 else ""

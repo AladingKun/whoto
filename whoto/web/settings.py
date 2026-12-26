@@ -126,12 +126,14 @@ def register(app, S):
         n = d.execute("SELECT COUNT(*) FROM photos WHERE path LIKE ? ESCAPE '\\'", (like,)).fetchone()[0]
         if n != int(b.get("expect", -1)):
             return jsonify(error="The folder changed since the page loaded. Reload the page.")
+        ids = [r[0] for r in d.execute("SELECT id FROM photos WHERE path LIKE ? ESCAPE '\\'", (like,))]
+        if ask := S.ask_first(d, ids, forever=True):
+            return ask
         try:  # Undo can't bring a folder back: keep a backup from right before
             make_backup(db_path, "folder")
         except Exception as e:
             return jsonify(error=f"Couldn't save a backup first, so nothing was changed: {e}")
         bump_faces_version(d, photos=True)
-        ids = [r[0] for r in d.execute("SELECT id FROM photos WHERE path LIKE ? ESCAPE '\\'", (like,))]
         d.execute("DELETE FROM photos WHERE path LIKE ? ESCAPE '\\'", (like,))
         del roots[p]
         save_roots(d, roots)

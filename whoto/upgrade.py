@@ -67,7 +67,17 @@ def _settled(db):
         db.execute("DELETE FROM meta WHERE k='autoscan_new'")
 
 
-STEPS = [(2, _unused, False), (3, _every_file, False), (4, _everyone, True), (5, _settled, True)]  # (number, what it does, does this version need it?). 1: everything before the steps had numbers
+def _favourites(db):
+    """Photos can have a star. It only adds something, but it's a step so that the library is backed up first, and so that an older
+    version, which knows nothing of protected photos, doesn't clean up in it."""
+    have = {r[1] for r in db.execute("PRAGMA table_info(photos)")}
+    if "favorite" not in have:
+        db.execute("ALTER TABLE photos ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0")
+    if "favorited_at" not in have:
+        db.execute("ALTER TABLE photos ADD COLUMN favorited_at TEXT")
+
+
+STEPS = [(2, _unused, False), (3, _every_file, False), (4, _everyone, True), (5, _settled, True), (6, _favourites, True)]  # (number, what it does, does this version need it?). 1: everything before the steps had numbers
 NOW = STEPS[-1][0]
 SAY = [lambda text: print(text, flush=True)]  # who's told that an update runs (the window shows it: desktop.py)
 

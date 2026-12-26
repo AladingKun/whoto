@@ -1,6 +1,6 @@
 """The filter of Photos, in the address. The list, the calendar, the map, a person's page and the search all use this one:
 
-who (people, all in the photo), alone, faces | at (places), box (a part of the map), place | when, date | caption, kind (only from Clean up: it needs the numbers of every photo) | show
+who (people, all in the photo), alone, faces | at (places), box (a part of the map), place | when, date | favorite, caption, kind (only from Clean up: it needs the numbers of every photo) | show
 (what the photo shows: this orders the photos, it doesn't take any out). as: calendar or map (else the list).
 """
 
@@ -21,9 +21,9 @@ from .kind import NAMES as KIND_NAMES
 FILTERS = {"faces": {"named": "People you named", "unnamed": "Only people without a name", "any": "Any face", "none": "No faces"},
            "place": {"yes": "With a location", "no": "Without a location"},
            "date": {"yes": "With its own date", "no": "Only the file’s date", "none": "No date"},
-           "caption": {"yes": "With a caption", "no": "Without a caption"}, "kind": KIND_NAMES}
+           "favorite": {"1": "Favourites"}, "caption": {"yes": "With a caption", "no": "Without a caption"}, "kind": KIND_NAMES}
 # the four parts, and what in the address belongs to each
-PARTS = {"people": ("who", "alone", "faces"), "places": ("at", "box", "place"), "dates": ("when", "date"), "more": ("kind", "caption")}
+PARTS = {"people": ("who", "alone", "faces"), "places": ("at", "box", "place"), "dates": ("when", "date"), "more": ("favorite", "kind", "caption")}
 CHIPS = {"people": ("people", "People"), "places": ("map", "Places"), "dates": ("calendar", "Date"), "more": ("sliders", "Filters")}
 VIEWS = (("grid", "grid", "Grid"), ("calendar", "calendar", "Calendar"), ("map", "map", "Map"))
 BEST = 200  # what a photo shows: this many count when they aren't listed best first (by date, on the calendar or the map)
@@ -68,7 +68,7 @@ def register(app, S):
             wait = d.execute("SELECT COUNT(*) FROM photos WHERE own_date IS NULL AND missing_since IS NULL AND error IS NULL").fetchone()[0]
             return ids, {("faces", "named"): who, ("faces", "unnamed"): face & ~who, ("faces", "any"): face, ("faces", "none"): ~face,
                          ("place", "yes"): place, ("place", "no"): ~place, ("date", "yes"): ~guess & ~none, ("date", "no"): guess, ("date", "none"): none,
-                         ("caption", "yes"): cap, ("caption", "no"): ~cap}, wait
+                         ("favorite", "1"): np.isin(ids, np.array(sorted(S.starred(d)), np.int64)), ("caption", "yes"): cap, ("caption", "no"): ~cap}, wait
         return memo(("photofacts", len(phs)), make)
 
     def spots(d):
@@ -103,9 +103,18 @@ def register(app, S):
             self.text = " ".join((args.get("show") or "").split())[:200]
             if self.text:
                 self.parts.append(("show", self.text, f'<span class="notr">{escape(self.text)}</span>'))
-            self.sort = args.get("sort") if args.get("sort") in ("old", "new") else ""
+            self.sort = args.get("sort") if args.get("sort") in ("old", "new", *self.sorts()) else ""
             self.base = np.isin(self.ids, face_data(d)["photo"][S.state(d)[0] == of]) if of else np.ones(len(self.ids), bool)
             self.masks = {p: self.part(p) for p in PARTS}
+
+        def sorts(self):
+            """The orders this list has besides newest and oldest first: {in the address: what it says}."""
+            return {"starred": "Recently favourited"} if "favorite" in self.now else {}
+
+        def ordered(self, rows):
+            """The photos in one of those orders."""
+            at = {r[0]: n for n, r in enumerate(self.d.execute("SELECT id FROM photos WHERE favorite=1 ORDER BY favorited_at DESC, id DESC"))}
+            return sorted(rows, key=lambda r: at.get(r["id"], len(at)))
 
         def fit(self, k, v):
             """Which photos fit one choice of FILTERS. (The kinds only when they're asked for: they need the numbers of every photo.)"""
@@ -196,6 +205,8 @@ def register(app, S):
         rows = f.rows()
         if not f.text:
             return rows, "", False
+        if f.sort in f.sorts():
+            f.sort = ""  # what it shows has its own orders
         ids, note, ranked = S.by_text(f, [r["id"] for r in rows])
         if ranked and (f.sort or f.view != "grid"):
             ids, ranked = set(ids[:BEST]), False
@@ -244,14 +255,16 @@ def register(app, S):
         if not rows:
             return 0, f'<div class="pbar">{f.chips()}</div>{notes}' + (f.nofit() if len(f.parts) > (f.text != "") or not note else "")
         pg, per, base = S.pg_arg(), S.per_arg("photos"), f.url()
-        sort = None
-        if f.text and (ranked or f.sort):
+        sort, own = None, {} if f.text else f.sorts()
+        if f.text and (ranked or f.sort) or own:
             j = "&" if "?" in base else "?"
-            now = {"": "Best match", "new": "Newest", "old": "Oldest"}
+            now = {"": "Newest", "old": "Oldest", **own} if own else {"": "Best match", "new": "Newest", "old": "Oldest"}
             sort = (f'<details class="more psort"><summary class="btn" title="Sort">{ic("sort", 16)}<span>{now[f.sort]}</span></summary><div class="menu smenu">' + "".join(
                 f'<a href="{escape(base + (f"{j}sort={k}" if k else ""))}" class="{"on" if k == f.sort else ""}">{t}</a>' for k, t in now.items()) + "</div></details>")
             if f.sort == "new":
                 base += f"{j}sort=new"
+        if f.sort in own:
+            rows, ranked, base = f.ordered(rows), True, f"{base}{j}sort={f.sort}"
         if ranked:
             return len(rows), (S.photo_bar(f.chips(), sort, timeline=False) + notes + S.photo_cells(rows[(pg - 1) * per: pg * per]) + S.pager(pg, len(rows), per, base, "photos"))
         rows, old = S.by_time(rows)
@@ -270,7 +283,7 @@ def register(app, S):
                 + (line("/unreadable", "Files that can’t be opened", f"{all_ - every:,}") if all_ > every else "")
                 + (line("/trash", "In Trash", f"{len(S.in_trash(f.d)):,}") if S.in_trash(f.d) else "") + "</div></details>")
         views = "".join(f'<a href="{escape(f.url(view=k))}" class="{"on" if k == f.view else ""}">{ic(i, 16)}<span>{t}</span></a>' for k, i, t in VIEWS)
-        return (f'<div class="phead"><h1>Photos</h1><span class="pcount"><b>{n:,}</b>' + (f' <span>of {every:,}</span>' if f else "")
+        return (f'<div class="phead"><h1>{"Favourites" if "favorite" in f.now else "Photos"}</h1><span class="pcount"><b>{n:,}</b>' + (f' <span>of {every:,}</span>' if f else "")
                 + f'</span>{info}<span class="seg2 pviews">{views}</span></div>')
 
     S.Filter, S.spots, S.fitting, S.photo_list, S.photo_head = Filter, spots, fitting, photo_list, photo_head
@@ -281,6 +294,7 @@ def register(app, S):
         d, of = db(), request.args.get("of", "")
         f = Filter(d, request.args, int(of) if of.isdigit() else None)
         count = lambda k, p, m=True: {v: int((f.rest(p) & f.fits[k, v] & m).sum()) for v in FILTERS[k]}
+        others = lambda k: np.logical_and.reduce([np.ones(len(f.ids), bool)] + [f.fit(o, f.now[o]) for o in PARTS["more"] if o != k and o in f.now])
         # people: with those picked already
         fd, person, q = face_data(d), S.state(d)[0], Query()
         q.people = f.q.people
@@ -306,4 +320,4 @@ def register(app, S):
         return jsonify(total=int(f.rest().sum()), who=who, picked=picked, alone=f.q.only, faces=count("faces", "people"),
                        places=sorted(np_.items(), key=lambda x: (-x[1], x[0])), at=f.q.places, place=count("place", "places"),
                        years=sorted(years.items(), reverse=True), date=count("date", "dates"), now=f.now,
-                       caption=count("caption", "more", f.fit("kind", f.now["kind"]) if "kind" in f.now else True))
+                       caption=count("caption", "more", others("caption")), favorite=count("favorite", "more", others("favorite")))

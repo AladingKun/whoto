@@ -60,7 +60,7 @@ def register(app, S):
         for y, ph, f, (x, z), n, who, places in reversed(rows):
             cards.append(
                 f'<div class="lcard" id="life{y}"><a class="lpic" href="/photo/{ph}" data-view="{ph}"><img loading="lazy" src="/thumb/{ph}.jpg" alt="" '
-                f'style="object-position:{100 * x:.0f}% {100 * z:.0f}%"></a><div class="ltext"><h2>{y}</h2>'
+                f'style="object-position:{100 * x:.0f}% {100 * z:.0f}%">{S.star(d, ph)}</a><div class="ltext"><h2>{y}</h2>'
                 f'<a class="plink" href="/photos?who={pid}&when={y}">{n:,} photo{"s" if n != 1 else ""}</a>'
                 + (f'<p>{ic("people", 16)}' + " ".join(f'<a class="notr" href="/photos?who={pid}&who={i}">{escape(nm)}</a>' for i, nm in who) + '</p>' if who else "")
                 + (f'<p class="muted">{ic("map", 16)}<span class="notr">{escape(" · ".join(places))}</span></p>' if places else "") + '</div></div>')
