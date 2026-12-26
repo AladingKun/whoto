@@ -240,7 +240,7 @@ header nav a,header button{white-space:nowrap}
 body{-webkit-font-smoothing:antialiased}
 header{background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);padding:10px 24px}
 header .logo{display:inline-flex;align-items:center;gap:8px;letter-spacing:-.2px}
-header .lg{width:22px;height:22px;border-radius:50%;background:conic-gradient(from 210deg,#ff8a5b,#f5c34b,#4fc58a,#4da3ff,#a57bff,#ff8a5b);box-shadow:inset 0 0 0 4px var(--bg)}
+header .lg{width:14px;height:14px;margin:4px;border-radius:50%;background:conic-gradient(from 210deg,#ff8a5b,#f5c34b,#4fc58a,#4da3ff,#a57bff,#ff8a5b)}
 header nav{display:flex;gap:2px}header nav a{margin:0;padding:6px 11px;border-radius:999px;font-size:14px;transition:background .15s,color .15s}
 header nav a:hover{background:var(--card2);color:var(--ink)}header nav a.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow);font-weight:600}
 #find{font:inherit;font-size:14px;color:var(--ink);border:1px solid var(--line);outline:none;border-radius:999px;padding:6px 12px 6px 32px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23888' stroke-width='2'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 4 4'/%3E%3C/svg%3E") no-repeat 11px 50%}
@@ -308,7 +308,7 @@ html:lang(ko) body{font-family:"Segoe UI Variable Text","Segoe UI","Malgun Gothi
 /* sidebar: quiet, and narrow if you like (navMini in page.js), or in a narrow window */
 .side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:20px;padding:18px 12px 14px;background:var(--side);border-right:1px solid var(--line);z-index:6;box-sizing:border-box}
 .side .logo{display:flex;align-items:center;gap:10px;font-size:21px;letter-spacing:-.4px;padding:2px 10px;color:var(--ink)}.side .logo b{font-weight:700}
-.side .lg{width:24px;height:24px;flex:none;border-radius:8px;background:conic-gradient(from 210deg,#ff8a5b,#f5c34b,#4fc58a,#4da3ff,#a57bff,#ff8a5b);box-shadow:inset 0 0 0 5px var(--side)}
+.side .lg{width:14px;height:14px;margin:5px;flex:none;border-radius:3px;background:conic-gradient(from 210deg,#ff8a5b,#f5c34b,#4fc58a,#4da3ff,#a57bff,#ff8a5b)}
 .side nav{display:flex;flex-direction:column;gap:2px;flex:1;align-self:stretch}.side nav a.low{margin-top:auto}
 .side nav a{display:flex;align-items:center;gap:12px;height:42px;padding:0 12px;border-radius:10px;color:var(--mute);font-weight:500;font-size:14.5px;transition:background .12s,color .12s;box-sizing:border-box}.side nav a.sub{height:36px}
 .side nav a:hover{background:var(--card2);color:var(--ink)}.side nav a.on{background:var(--acc2);color:var(--acc);font-weight:600}
@@ -491,7 +491,7 @@ button.sm{height:28px;padding:0 9px;font-size:12.5px}.pok{font-size:12.5px;color
 .ybt b{display:block;font-size:19px}.ybt span{color:var(--mute);font-size:13.5px}.ybp{display:flex;gap:6px}.ybp img{width:96px;height:72px;object-fit:cover;border-radius:8px;background:var(--line)}
 /* About */
 .about{max-width:620px;margin:22px auto 0}.abhead{text-align:center;margin-bottom:24px}.abhead h1{margin:10px 0 4px}.abhead p{margin:0 auto;max-width:460px}
-.about .lg{display:inline-block;width:56px;height:56px;border-radius:19px;background:conic-gradient(from 210deg,#ff8a5b,#f5c34b,#4fc58a,#4da3ff,#a57bff,#ff8a5b);box-shadow:inset 0 0 0 11px var(--bg)}
+.about .lg{display:inline-block;width:34px;height:34px;margin:11px;border-radius:8px;background:conic-gradient(from 210deg,#ff8a5b,#f5c34b,#4fc58a,#4da3ff,#a57bff,#ff8a5b)}
 .abcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:0 0 14px}.abcard h2{margin:0 0 10px;font-size:18px}
 .abme h2{font-size:24px;margin:2px 0 12px}.abme .bar{margin:0;flex-wrap:wrap}
 .abrows>div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid var(--line)}.abrows>div:first-child{border:0}.abrows>div>span:last-child{text-align:right}.abrows a{color:var(--acc)}
