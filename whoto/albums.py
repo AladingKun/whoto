@@ -4,6 +4,7 @@ changes a file, and a photo keeps its number, so scanning again, moving a folder
 Photos with a star and photos in an album are protected: Clean up never marks them on its own, and nothing moves them out of sight or
 out of the library without asking first (web/albums.py)."""
 
+import json
 import time
 
 NAME, ABOUT = 120, 2000  # the longest name and description
@@ -137,6 +138,41 @@ def delete(db, album):
     step = {"rows": [row(db, album)], "out": [list(r) for r in db.execute("SELECT album_id, photo_id, added_at FROM album_photos WHERE album_id=?", (album,))]}
     db.execute("DELETE FROM albums WHERE id=?", (album,))
     return step
+
+
+# ---- smart albums: what their photos have in common, as the filter of Photos says it (web/filters.py): {"version": 1, "people":
+# [their numbers, which stay when a name changes], "match": [[name in the address, value]]}
+def conditions(parts):
+    """parts of a filter ([(name, value)]) as they're kept."""
+    return json.dumps({"version": 1, "people": [int(v) for k, v in parts if k == "who"], "match": [[k, v] for k, v in parts if k != "who"]}, ensure_ascii=False)
+
+
+def parts_of(filter_json):
+    """The other way round. [] when it can't be read (a newer Whoto wrote it, or it's damaged)."""
+    try:
+        f = json.loads(filter_json)
+        if f["version"] != 1:
+            return []
+        return [("who", str(int(p))) for p in f["people"]] + [(str(k), str(v)) for k, v in f["match"]]
+    except (ValueError, TypeError, KeyError):
+        return []
+
+
+def about_people(db, persons):
+    """The conditions of the smart albums about these people: [[album, conditions]] (for Undo)."""
+    persons = {str(p) for p in persons}
+    return [[a, f] for a, f in db.execute("SELECT id, filter_json FROM albums WHERE kind='smart'") if any(k == "who" and v in persons for k, v in parts_of(f))]
+
+
+def person_became(db, src, dst):
+    """Two people are one now: the smart albums about the first are about the other."""
+    for a, f in about_people(db, [src]):
+        parts = [(k, str(dst) if (k, v) == ("who", str(src)) else v) for k, v in parts_of(f)]
+        db.execute("UPDATE albums SET filter_json=? WHERE id=?", (conditions(dict.fromkeys(parts)), a))
+
+
+def put_conditions(db, rows):
+    db.executemany("UPDATE albums SET filter_json=? WHERE id=?", [(f, a) for a, f in rows])
 
 
 def undo(db, s):

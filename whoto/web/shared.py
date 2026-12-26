@@ -15,6 +15,7 @@ import numpy as np
 
 from .. import device
 from ..backups import backup_conf, BACKUP_EVERY, backup_if_old
+from ..albums import about_people
 from ..common import APP_DIR, SIDE_TURN
 from ..db import connect_db, face_data, face_state, get_settings, open_db
 from ..family import all_relations, REL_GEN, rel_problems, rel_role, relations_of, ROLE_LABEL, role_name, ROLE_ORDER
@@ -763,6 +764,7 @@ def build(app, db_path, models_dir):
                 "faces": list(fr.values()), "not_same": sorted(ns),
                 "relations": sorted({tuple(r) for q in ("a", "b") for r in _in(d, f"SELECT a, b, base FROM relations WHERE {q} IN (?)", ps)}),
                 "relation_no": sorted({tuple(r) for q in ("a", "b") for r in _in(d, f"SELECT a, b, base FROM relation_no WHERE {q} IN (?)", ps)}),
+                "smart": about_people(d, ps) if ps else [],
                 "max_pid": d.execute("SELECT IFNULL(MAX(id), 0) FROM persons").fetchone()[0]}
 
     def done(d, snap, label, **resp):

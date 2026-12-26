@@ -194,7 +194,9 @@ def register(app, S):
                         f'✨<span class="ft notr">{escape(self.text)}</span></button><a class="x" title="Clear" href="{escape(self.url(("show",)))}">×</a></span>')
             n = sum(any(k in keys for k, *_ in self.parts) for keys in [*PARTS.values(), ("show",)])
             clear = f"/p/{self.of}" if self.of else escape(self.url([k for k, *_ in self.parts]))
-            return f'<span class="fchips{" many" if n > 1 else ""}"{f" data-of={self.of}" if self.of else ""}{f" data-album={self.album['id']}" if self.album else ""}>{out}</span>' + (f'<a class="nclr" href="{clear}">Clear all</a>' if n > 1 else "")
+            return f'<span class="fchips{" many" if n > 1 else ""}"{f" data-of={self.of}" if self.of else ""}{f" data-album={self.album['id']}" if self.album else ""}>{out}</span>' + (f'<a class="nclr" href="{clear}">Clear all</a>' if n > 1 else "") + (
+                '<button type="button" class="nsave" onclick="smartSave()" title="An album that keeps itself up to date with these filters">Save as smart album…</button>'
+                if (self.parts or self.of) and not self.text and not self.album else "")
 
         def nofit(self):
             """Nothing fits all of it: what does without one part, most photos first."""

@@ -1751,6 +1751,26 @@
   "In Trash they’re hidden from their albums.": "在废纸篓里时，它们不会显示在相册中。",
   "Favourites and albums lose them too.": "收藏和相册里也不再有它们。",
   "Move this photo to Trash?": "把这张照片移到废纸篓？",
-  "Recently added": "最近添加"
+  "Recently added": "最近添加",
+  "Save as smart album…": "保存为智能相册…",
+  "Save as smart album": "保存为智能相册",
+  "An album that keeps itself up to date with these filters": "按这些筛选条件自动更新的相册",
+  "Smart album": "智能相册",
+  "Smart album:": "智能相册：",
+  "{n} photo now.": "现在有 {n} 张照片。",
+  "{n} photos now.": "现在有 {n} 张照片。",
+  "New photos that fit come in by themselves.": "符合条件的新照片会自动加入。",
+  "Change conditions…": "更改条件…",
+  "Turn into a regular album": "转为普通相册",
+  "Turned a smart album into a regular one": "已把智能相册转为普通相册",
+  "Changed a smart album": "已更改智能相册",
+  "Choose filters for “{x}”": "为“{x}”选择筛选条件",
+  "Its person or place isn’t in the library any more.": "它的人物或地点已不在图库中。",
+  "Choose others with Change conditions.": "请用“更改条件”选择其他条件。",
+  "Nothing fits it now.": "现在没有符合的照片。",
+  "Photos that do come by themselves.": "符合的照片会自动出现。",
+  "Choose what its photos have in common first.": "请先选择这些照片的共同点。",
+  "What a photo shows can’t be a condition: it’s only a best guess.": "照片内容不能作为条件：那只是推测。",
+  "Give this person a name first.": "请先给这个人起名。"
  }
 }

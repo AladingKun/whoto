@@ -2,6 +2,7 @@
 
 import calendar
 import re
+from urllib.parse import urlencode
 
 from .. import albums as A
 from .icons import ic
@@ -56,11 +57,34 @@ def register(app, S):
         """All albums: number, name, description, kind, pinned, updated, how many photos, from when to when, and their picture."""
         def make():
             have, out = A.summary(d), []
+            starry = starred(d)
             for r in d.execute(f"SELECT {A.COLS} FROM albums ORDER BY updated_at DESC, id DESC"):
                 s = have.get(r["id"]) or {"n": 0, "first": None, "last": None, "cover": None}
+                if r["kind"] == "smart":
+                    f = rule(d, r["filter_json"])
+                    s |= {"parts": f.parts if f else [], "lost": not f, "ids": [x["id"] for x in f.rows()] if f else []}
+                    when = [x["taken"] for x in f.rows() if x["taken"] and x["taken"][:4].isdigit()] if f else []
+                    s |= {"n": len(s["ids"]), "first": when[-1] if when else None, "last": when[0] if when else None, "cover": smart_cover(d, s["ids"], r["cover_photo_id"], starry)}
                 out.append({"id": r["id"], "name": r["name"], "about": r["description"], "kind": r["kind"], "pinned": r["pinned"], "updated": r["updated_at"], **s})
             return out
         return memo("albums", make)
+
+    def rule(d, filter_json):
+        """The filter of a smart album; None when it can't be asked any more (its person is gone, or nothing is from that place):
+        then nothing fits, rather than everything."""
+        parts = A.parts_of(filter_json)
+        f = S.Filter(d, parts) if parts else None
+        return f if f and len(f.parts) == len(parts) else None
+
+    def smart_cover(d, ids, chosen, starry):
+        if not ids:
+            return None
+        there = set(ids)
+        if chosen in there:
+            return chosen
+        few = sorted(there & starry)[:300] or sorted(ids)[:300]  # the ones that came first: the picture doesn't change with every scan
+        info = {r[0]: ((r[1] or 0) not in range(1, 9), (r[2] or 0) < (r[3] or 0), r[0]) for r in _in(d, "SELECT id, nfaces, width, height FROM photos WHERE id IN (?)", few)}
+        return min(info, key=info.get)
 
     def album(d, i):
         """One of them, or None."""
@@ -68,6 +92,9 @@ def register(app, S):
 
     def album_ids(d, i):
         """The photos of an album (also those that can't be seen now)."""
+        a = album(d, i)
+        if a and a["kind"] == "smart":
+            return a["ids"]
         return memo(("album", i), lambda: [r[0] for r in d.execute("SELECT photo_id FROM album_photos WHERE album_id=? ORDER BY added_at DESC, photo_id DESC", (i,))])
 
     def pinned_albums(d):
@@ -117,16 +144,43 @@ def register(app, S):
     # ---- albums: what changes them
     @app.get("/api/albums")
     def api_albums():
-        return jsonify(every_album(db()))
+        return jsonify([{k: v for k, v in a.items() if k not in ("ids", "parts")} for a in every_album(db())])
+
+    def asked(d, b):
+        """The conditions the page sent ([[name, value]], as in the address of Photos): (as they're kept, the filter) or (None, what's wrong)."""
+        raw = b.get("conditions")
+        if not isinstance(raw, list) or not all(isinstance(x, list) and len(x) == 2 and all(isinstance(y, str) for y in x) for x in raw):
+            return None, "Choose what its photos have in common first."
+        f = S.Filter(d, [(k, v) for k, v in raw if k not in ("album", "as", "sort")])
+        if f.text:
+            return None, "What a photo shows can’t be a condition: it’s only a best guess."
+        if not f.parts:
+            return None, "Choose what its photos have in common first."
+        for i in f.q.people:
+            if not d.execute("SELECT name FROM persons WHERE id=?", (i,)).fetchone()[0]:
+                return None, "Give this person a name first."
+        return A.conditions([(k, v) for k, v, _ in f.parts]), f
+
+    @app.post("/api/albums/conditions")
+    def albums_conditions():
+        """What a new smart album would have: its conditions in words, and how many photos fit."""
+        d = db()
+        js, f = asked(d, body())
+        return jsonify(ok=True, words=[w for *_, w in f.parts], n=len(f.rows())) if js else jsonify(error=f)
 
     @app.post("/api/albums/create")
     def albums_create():
-        """name, description, pinned, ids (photos to start with)."""
+        """name, description, pinned, ids (photos to start with), or conditions: then it's a smart album."""
         d, b = db(), body()
         name, about = A.clean(b.get("name"), b.get("description"))
         if not name:
             return jsonify(error=about)
-        a, step = A.create(d, name, about, b.get("pinned") is True, numbers(b) or ())
+        js = None
+        if "conditions" in b:
+            js, why = asked(d, b)
+            if not js:
+                return jsonify(error=why)
+        a, step = A.create(d, name, about, b.get("pinned") is True, () if js else numbers(b) or (), "smart" if js else "manual", js)
         return finish(d, step, "Created an album", id=a, name=name, n=len(album_ids(d, a)))
 
     @app.post("/api/albums/add")
@@ -145,7 +199,8 @@ def register(app, S):
 
     @app.post("/api/albums/<int:a>/<what>")
     def albums_change(a, what):
-        """rename (name, description), pin (pinned), cover (photo, or null: Whoto chooses), remove (ids), delete."""
+        """rename (name, description), pin (pinned), cover (photo, or null: Whoto chooses), remove (ids), delete;
+        of a smart album: conditions, regular (it keeps the photos it has now, and doesn't change by itself any more)."""
         d, b = db(), body()
         r = A.row(d, a)
         if not r:
@@ -165,7 +220,15 @@ def register(app, S):
             if i is not None and i not in album_ids(d, a):
                 return jsonify(error=GONE)
             return finish(d, A.change(d, a, cover_photo_id=i), "Changed an album’s cover")
-        if what == "remove":
+        if r[7] == "smart" and what == "conditions":
+            js, why = asked(d, b)
+            return finish(d, A.change(d, a, filter_json=js), "Changed a smart album") if js else jsonify(error=why)
+        if r[7] == "smart" and what == "regular":
+            ids = album_ids(d, a)
+            step = A.change(d, a, kind="manual", filter_json=None)
+            step["in"] = A.add(d, [a], ids)["in"]
+            return finish(d, step, "Turned a smart album into a regular one")
+        if r[7] == "manual" and what == "remove":
             step = A.remove(d, a, numbers(b) or ())
             if not step["out"]:
                 return jsonify(error=GONE)
@@ -193,7 +256,8 @@ def register(app, S):
         pic = f'<img loading="lazy" src="/thumb/{a["cover"]}.jpg?s=l" alt="">' if a["cover"] else f'<span class="albno">{ic("albums", 34)}</span>'
         about = f'<span>{photos(a["n"])}</span>' + (f' · <span class="notr">{years(a)}</span>' if years(a) else "")
         name = escape(a["name"])
-        return (f'<div class="alb" data-album="{a["id"]}" data-name="{name}" data-kind="{a["kind"]}" data-pinned="{a["pinned"]}" data-n="{a["n"]}"><a href="/album/{a["id"]}"><span class="albc">{pic}</span>'
+        smart = f'<i class="albs_" title="Smart album">{ic("sliders", 15)}</i>' if a["kind"] == "smart" else ""
+        return (f'<div class="alb" data-album="{a["id"]}" data-name="{name}" data-kind="{a["kind"]}" data-pinned="{a["pinned"]}" data-n="{a["n"]}"><a href="/album/{a["id"]}"><span class="albc">{pic}{smart}</span>'
                 f'<b class="notr">{name}</b><span class="muted">{about}</span></a>'
                 f'<button type="button" class="albm" title="More" aria-label="More" aria-haspopup="menu" onclick="albMenu(this)">{ic("more", 18)}</button></div>')
 
@@ -218,6 +282,10 @@ def register(app, S):
                     f'<div class="bar"><input type="search" id="albq" placeholder="Search albums" aria-label="Search albums" autocomplete="off" spellcheck="false" oninput="albFind()">{sort}</div>'
                     + some("Pinned", pinned) + some("All albums" if pinned else "", rest) + '<p class="muted" id="albnone" hidden>No album with that name.</p>', "albums")
 
+    def where(a):
+        """Photos, with the conditions of a smart album as its filter."""
+        return "/photos?" + urlencode([(k, v) for k, v, _ in a.get("parts", [])]) if a.get("parts") else "/photos"
+
     def album_head(f, n):
         """The top of an album's page: its name, what's in it, and what can be done with it."""
         a = f.album
@@ -225,11 +293,17 @@ def register(app, S):
         first, last = (f"{calendar.month_name[int(t[5:7])]} {t[:4]}" if re.match(r"\d{4}-(0[1-9]|1[0-2])", t or "") else "" for t in (a["first"], a["last"]))
         when = f' · <span>{first}</span>' + (f' – <span>{last}</span>' if last != first else "") if first and last else ""
         add = f'<button onclick="albFill({a["id"]},this.closest(\'.phead\').dataset.name)">{ic("plus", 16)}<span>Add photos</span></button>' if a["kind"] == "manual" else ""
-        return (f'<a class="crumb" href="/albums">‹ Albums</a><div class="phead albh" data-album="{a["id"]}" data-name="{name}" data-kind="{a["kind"]}" data-pinned="{a["pinned"]}" data-n="{a["n"]}" '
+        return (f'<a class="crumb" href="/albums">‹ Albums</a><div class="phead albh" data-album="{a["id"]}" data-name="{name}" data-kind="{a["kind"]}" data-pinned="{a["pinned"]}" data-n="{a["n"]}" data-where="{escape(where(a))}" '
                 f'data-about="{escape(a["about"])}"><h1 class="notr">{name}</h1>{S.view_links(f)}<div class="bar">{add}'
                 f'<button class="icb" title="More" aria-label="More" aria-haspopup="menu" onclick="albMenu(this)">{ic("more", 16)}</button></div></div>'
                 f'<p class="muted albi"><span>{photos(a["n"])}</span>{when}' + (f' · <span>{n:,} shown</span>' if f.parts else "") + "</p>"
-                + (f'<p class="albt notr">{escape(a["about"])}</p>' if a["about"] else ""))
+                + (f'<p class="albt notr">{escape(a["about"])}</p>' if a["about"] else "") + (rules(a) if a["kind"] == "smart" else ""))
+
+    def rules(a):
+        """What the photos of a smart album have in common."""
+        what = ('<b>Its person or place isn’t in the library any more.</b> <span>Choose others with Change conditions.</span>' if a["lost"] else "<span>Smart album:</span> "
+                + " · ".join(f"<b>{w}</b>" for *_, w in a["parts"]))
+        return f'<p class="albr">{ic("sliders", 15)}<span>{what}</span><button type="button" class="lnk" onclick="smartEdit(this)">Change conditions…</button></p>'
     S.album_head = album_head
 
     @app.route("/album/<int:a>")

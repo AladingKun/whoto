@@ -1760,6 +1760,26 @@
   "In Trash they’re hidden from their albums.": "휴지통에 있는 동안에는 앨범에 보이지 않습니다.",
   "Favourites and albums lose them too.": "즐겨찾기와 앨범에서도 사라집니다.",
   "Move this photo to Trash?": "이 사진을 휴지통으로 옮길까요?",
-  "Recently added": "최근 추가순"
+  "Recently added": "최근 추가순",
+  "Save as smart album…": "스마트 앨범으로 저장…",
+  "Save as smart album": "스마트 앨범으로 저장",
+  "An album that keeps itself up to date with these filters": "이 필터로 자동 업데이트되는 앨범",
+  "Smart album": "스마트 앨범",
+  "Smart album:": "스마트 앨범:",
+  "{n} photo now.": "지금 사진 {n}장.",
+  "{n} photos now.": "지금 사진 {n}장.",
+  "New photos that fit come in by themselves.": "조건에 맞는 새 사진은 자동으로 들어옵니다.",
+  "Change conditions…": "조건 변경…",
+  "Turn into a regular album": "일반 앨범으로 바꾸기",
+  "Turned a smart album into a regular one": "스마트 앨범을 일반 앨범으로 바꾸었습니다",
+  "Changed a smart album": "스마트 앨범을 변경했습니다",
+  "Choose filters for “{x}”": "“{x}”의 필터 선택",
+  "Its person or place isn’t in the library any more.": "조건의 인물이나 장소가 더 이상 라이브러리에 없습니다.",
+  "Choose others with Change conditions.": "조건 변경에서 다른 조건을 고르세요.",
+  "Nothing fits it now.": "지금은 맞는 사진이 없습니다.",
+  "Photos that do come by themselves.": "맞는 사진은 자동으로 들어옵니다.",
+  "Choose what its photos have in common first.": "먼저 사진들의 공통 조건을 고르세요.",
+  "What a photo shows can’t be a condition: it’s only a best guess.": "사진의 내용은 추측일 뿐이어서 조건으로 쓸 수 없습니다.",
+  "Give this person a name first.": "먼저 이 사람의 이름을 지어 주세요."
  }
 }

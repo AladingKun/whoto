@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PIL import Image
 
-VERSION = "1.4.0"  # shown on the About page and by the installer
+VERSION = "1.5.0"  # shown on the About page and by the installer
 
 
 # Big panoramas and scans (100-400 megapixels) are real photos, not "decompression bombs": Pillow's default

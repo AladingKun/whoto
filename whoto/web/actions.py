@@ -3,7 +3,7 @@
 import base64
 import json
 
-from ..albums import put_favourites, undo as undo_albums
+from ..albums import person_became, put_conditions, put_favourites, undo as undo_albums
 from ..backups import backup_if_old
 from ..common import SIDE_TURN
 from .. import metadata
@@ -68,6 +68,7 @@ def register(app, S):
         put_kinds(d, s.get("kinds", []))  # what kind of picture
         put_favourites(d, s.get("favs", []))
         undo_albums(d, s.get("albums"))
+        put_conditions(d, s.get("smart", []))
         d.executemany("DELETE FROM not_copies WHERE a=? AND b=?", s.get("apart", []))
         d.executemany("DELETE FROM kept_photos WHERE photo_id=?", [(i,) for i in s.get("kept", [])])
         d.executemany("UPDATE faces SET not_person=NULL WHERE not_person=?", [(p,) for p in created])
@@ -104,6 +105,7 @@ def register(app, S):
                 if r["base"] not in REL_GEN:
                     a, b = min(a, b), max(a, b)
                 d.execute("INSERT OR IGNORE INTO relations VALUES(?,?,?)", (a, b, r["base"]))
+        person_became(d, src, dst)
         d.execute("DELETE FROM persons WHERE id=?", (src,))  # its not_same and relations rows go with it
 
     @app.post("/api/suggest/answer")

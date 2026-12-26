@@ -143,6 +143,68 @@ def test_clean_up_never_takes_one(lib):  # noqa: F811
     assert "In an album</span>" not in get(c, "/cleanup/copies"), "out of the album: Clean up suggests as before"
 
 
+def kept(db, a):
+    return A.parts_of(A.row(db, a)[8])
+
+
+def test_a_smart_album(opened):
+    path, db, c = opened
+    r = do(c, "conditions", conditions=[["when", "2012"]])
+    n = r["n"]
+    assert n and "2012" in r["words"][0]
+    a = new(c, "2012", conditions=[["when", "2012"], ["as", "grid"]])
+    assert kept(db, a) == [("when", "2012")] and not inside(db, a)
+    seen = lambda: next(x["n"] for x in c.get("/api/albums").get_json() if x["id"] == a)
+    assert seen() == n and "Smart album" in get(c, f"/album/{a}") and f'{n} photo' in get(c, "/albums")
+    ids = c.get(f"/api/albums/{a}/photos").get_json()
+    assert "ask" not in post(c, "/api/trash/add", {"ids": [ids[0]]}).get_json(), "a smart album protects nothing"
+    assert seen() == n - 1
+    post(c, "/api/undo", {})
+    # its cover, its filter on top, and turning it into a regular album
+    assert do(c, f"{a}/cover", photo=ids[-1])["ok"] and next(x["cover"] for x in c.get("/api/albums").get_json()) == ids[-1]
+    assert "error" in do(c, "add", albums=[a], ids=[1]) and do(c, f"{a}/conditions", conditions=[["favorite", "1"]])["ok"] and seen() == 0
+    star(c, [1, 3])
+    assert seen() == 2 and "No photos fit all" in get(c, f"/album/{a}?when=2012-06-01&caption=yes")
+    assert do(c, f"{a}/regular")["ok"] and inside(db, a) == [1, 3] and A.row(db, a)[7] == "manual"
+    post(c, "/api/undo", {})
+    assert A.row(db, a)[7] == "smart" and not inside(db, a) and kept(db, a) == [("favorite", "1")]
+
+
+def test_what_a_smart_album_refuses(opened):
+    path, db, c = opened
+    group = db.execute("INSERT INTO persons(name) VALUES(NULL)").lastrowid
+    db.commit()
+    for bad in ([], None, "when=2012", [["when"]], [["when", 5]], [["show", "beach"], ["when", "2012"]], [["nothing", "1"]], [["who", str(group)]], [["when", "x' OR 1=1"]]):
+        assert "error" in do(c, "create", name="x", conditions=bad), bad
+    assert not db.execute("SELECT 1 FROM albums").fetchone()
+    db.execute("INSERT INTO albums(name, created_at, updated_at, kind, filter_json) VALUES('later', '', '', 'smart', '{\"version\": 2}')")
+    db.commit()
+    assert "isn’t in the library any more" in get(c, "/album/1") and c.get("/api/albums").get_json()[0]["n"] == 0
+
+
+def test_a_smart_album_follows_its_people(opened):
+    path, db, c = opened
+    people = [r[0] for r in db.execute("SELECT person_id FROM faces WHERE person_id IS NOT NULL GROUP BY person_id ORDER BY COUNT(DISTINCT photo_id) DESC LIMIT 2")]
+    for p, name in zip(people, ("Anna", "Ben")):
+        post(c, f"/api/person/{p}/rename", {"name": name})
+    anna, ben = people
+    a = new(c, "Anna", conditions=[["who", str(anna)]])
+    n = lambda: next(x["n"] for x in c.get("/api/albums").get_json() if x["id"] == a)
+    before = n()
+    assert before and kept(db, a) == [("who", str(anna))]
+    post(c, f"/api/person/{anna}/rename", {"name": "Annabel"})
+    assert n() == before and "Annabel" in get(c, f"/album/{a}"), "a new name changes nothing"
+    r = post(c, f"/api/person/{anna}/merge", {"into": ben, "name": "Ben"}).get_json()
+    assert not db.execute("SELECT 1 FROM persons WHERE id=?", (anna,)).fetchone(), r
+    assert kept(db, a) == [("who", str(ben))] and n() >= before
+    post(c, "/api/undo", {})
+    assert kept(db, a) == [("who", str(anna))] and n() == before
+    db.execute("UPDATE faces SET person_id=NULL WHERE person_id=?", (anna,))
+    db.execute("DELETE FROM persons WHERE id=?", (anna,))
+    db.commit()
+    assert n() == 0 and "isn’t in the library any more" in get(c, f"/album/{a}"), "not every photo"
+
+
 def test_backup_and_search(opened, tmp_path):
     path, db, c = opened
     a = new(c, "Kyoto trip", ids=[1])

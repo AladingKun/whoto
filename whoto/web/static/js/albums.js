@@ -5,18 +5,22 @@ const NPH=n=>n.toLocaleString()+' photo'+(n===1?'':'s');
 const ALBP=()=>{const h=document.querySelector('.albh');return h?h.dataset:null},ALBM=()=>{const a=ALBP();return a&&a.kind==='manual'?a:null};
 const albGo=(a,label)=>{try{if(label)sessionStorage.setItem('toast',label)}catch(e){}location.href=a?'/album/'+a:'/albums'};
 // its name and description: a new one (ids: photos to start with), or to change one (a: its card or page)
-function albForm(a,ids){const[m,close]=fBox('<div class="ptitle">'+(a?'Name and description':'Create album')+'</div>'+(ids&&ids.length?'<p class="muted">With '+NPH(ids.length)+'</p>':'')+
+function albForm(a,ids,smart){const[m,close]=fBox('<div class="ptitle">'+(a?'Name and description':smart?'Save as smart album':'Create album')+'</div>'+(smart?'<p class="albr"><span>'+smart.words.map(w=>'<b>'+w+'</b>').join(' · ')+'</span></p><p class="muted">'+NPH(smart.n)+' now. New photos that fit come in by themselves.</p>':'')+(ids&&ids.length?'<p class="muted">With '+NPH(ids.length)+'</p>':'')+
   '<label>Name<input type="text" class="aname" maxlength="120" autocomplete="off" spellcheck="false" placeholder="For example “Family holidays”"></label><label>Description (optional)<textarea class="aabout" rows="3" maxlength="2000"></textarea></label>'+
   (a?'':'<label class="acheck"><input type="checkbox" class="apin"><span>Pin it to the menu</span></label>')+'<div class="bar" style="margin:14px 0 0;justify-content:flex-end"><button class="cno">Cancel</button><button class="pri ayes">'+(a?'Save':'Create')+'</button></div>','plain');
- const q=x=>m.querySelector(x),name=q('.aname'),yes=q('.ayes'),upd=()=>{yes.disabled=!name.value.trim()};if(a){name.value=a.name;q('.aabout').value=a.about||''}upd();name.oninput=upd;q('.cno').onclick=close;
+ const q=x=>m.querySelector(x),name=q('.aname'),yes=q('.ayes'),upd=()=>{yes.disabled=!name.value.trim()};if(a){name.value=a.name;q('.aabout').value=a.about||''}if(smart)name.value=[...m.querySelectorAll('.albr b')].map(x=>x.textContent).join(' · ').slice(0,120);upd();name.oninput=upd;q('.cno').onclick=close;
  name.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&!yes.disabled)yes.click()};
  yes.onclick=async()=>{yes.disabled=true;const b={name:name.value,description:q('.aabout').value};let j;
   if(a){j=await apiq('/api/albums/'+a.album+'/rename',b);if(!j)return upd();close();return refresh(j.label||'')}
-  j=await apiq('/api/albums/create',{...b,pinned:q('.apin').checked,...(ids&&ids.length?{ids}:{})});if(!j)return upd();close();
+  j=await apiq('/api/albums/create',{...b,pinned:q('.apin').checked,...(smart?{conditions:smart.c}:{}),...(ids&&ids.length?{ids}:{})});if(!j)return upd();close();
   if(!ids||!ids.length)return albGo(j.id);
   albDone(j,[{id:j.id,name:j.name}],ids.length)};
- setTimeout(()=>name.focus(),0)}
+ setTimeout(()=>{name.focus();if(smart)name.select()},0)}
 const albNew=()=>albForm();
+// a smart album: the filters that are on now, as conditions ([[name, value]], as in the address)
+const smartNow=()=>{const l=[...new URL(location.href).searchParams].filter(x=>!['as','sort','page','view','start','album','photo'].includes(x[0])),c=document.querySelector('.fchips'),of=c&&c.dataset.of;return of?[['who',of],...l.filter(x=>x[0]!=='who'||x[1]!==of)]:l};
+async function smartSave(){const c=smartNow(),j=await apiq('/api/albums/conditions',{conditions:c});if(!j)return;albForm(null,null,{c,...j})}
+function smartEdit(b){const a=b.closest('main').querySelector('.albh').dataset;try{sessionStorage.setItem('albadd',JSON.stringify({id:a.album,name:a.name,smart:1}))}catch(e){return}location.href=a.where}
 // photos are in: say where, with a link and Undo. to: [{id, name}]
 async function albDone(j,to,n){if(VI>=0){VMETA=true;setUndo(j.label);vboxes(VL[VI].dataset.view)}else{psClear();await refresh(null,{hold:true})}
  const e=document.getElementById('toast'),k=j.n||0,say=!k?(n===1?'It’s already there':'They’re all there already'):null,one=to.length===1?to[0]:null;
@@ -52,7 +56,7 @@ function albDelete(a){const n=+a.n,[m,close]=fBox('<div class="ptitle" data-t="D
 // the ⋯ of an album, on its card and on its page
 function albMenu(b){const a=b.closest('[data-album]').dataset,pin=a.pinned==='1',full=+a.n>0;
  fMenu(b,[['Name and description…',()=>albForm(a)],...(full?[['Change cover…',()=>albCovers(a)]]:[]),[pin?'Unpin from the menu':'Pin to the menu',async()=>{const j=await apiq('/api/albums/'+a.album+'/pin',{pinned:!pin});if(j){await refresh();utoast(j.label)}}],
-  ...(full?[['Copy to a folder…',async()=>{const l=await(await fetch('/api/albums/'+a.album+'/photos')).json();exportDlg(null,a.name,l)}]]:[]),0,['Delete album…',()=>albDelete(a),1]]);
+  ...(full?[['Copy to a folder…',async()=>{const l=await(await fetch('/api/albums/'+a.album+'/photos')).json();exportDlg(null,a.name,l)}]]:[]),...(a.kind==='smart'?[...(ALBP()?[['Change conditions…',()=>smartEdit(document.querySelector('.albh'))]]:[]),['Turn into a regular album',async()=>{const j=await apiq('/api/albums/'+a.album+'/regular',{});if(j){await refresh();utoast(j.label)}}]]:[]),0,['Delete album…',()=>albDelete(a),1]]);
  const m=document.getElementById('fmenu');if(m)m.firstChild.focus()}
 document.addEventListener('contextmenu',e=>{const c=e.target.closest('.alb');if(!c)return;e.preventDefault();albMenu({closest:()=>c,getBoundingClientRect:()=>({left:e.clientX,bottom:e.clientY,top:e.clientY})})});
 function albFind(){const q=document.getElementById('albq').value.trim().toLowerCase();let n=0;document.querySelectorAll('.albsec').forEach(s=>{let k=0;s.querySelectorAll('.alb').forEach(c=>{c.hidden=!c.dataset.name.toLowerCase().includes(q);k+=!c.hidden});s.hidden=!k;n+=k});document.getElementById('albnone').hidden=!!n}
@@ -60,12 +64,12 @@ onPage(()=>{const q=document.getElementById('albq');if(q&&q.value)albFind()});
 function navAlbums(){const on=document.documentElement.classList.toggle('albfold');try{localStorage.setItem('albfold',on?'1':'0')}catch(e){}}
 // choosing photos for an album (Add photos on its page): Photos opens, a click selects, and a bar at the bottom puts them in
 let ADDTO=null;try{ADDTO=JSON.parse(sessionStorage.getItem('albadd')||'null')}catch(e){}
-const albAdding=()=>!!ADDTO&&!ALBP()&&!TRP()&&!!document.querySelector(PCELL);
+const albAdding=()=>!!ADDTO&&!ADDTO.smart&&!ALBP()&&!TRP()&&!!document.querySelector(PCELL);
 function albFill(id,name){try{sessionStorage.setItem('albadd',JSON.stringify({id,name}))}catch(e){return}location.href='/photos'}
 function albAddEnd(go,label){const a=ADDTO;ADDTO=null;try{sessionStorage.removeItem('albadd')}catch(e){}psClear();if(go)albGo(a.id,label);else albAddBar()}
-function albAddBar(){let b=document.getElementById('addbar');const on=albAdding();document.body.classList.toggle('adding',on);if(!on){if(b)b.remove();return}
- if(!b){b=document.createElement('div');b.id='addbar';b.setAttribute('role','toolbar');b.innerHTML='<span class="abt"><span data-t="Choose photos for “{x}”" data-x="'+esc(ADDTO.name)+'">Choose photos for “'+esc(ADDTO.name)+'”</span></span><button class="pri ayes"></button><button class="cno">Cancel</button>';document.body.append(b);
+function albAddBar(){let b=document.getElementById('addbar');const sm=ADDTO&&ADDTO.smart,on=sm?location.pathname==='/photos'&&!!document.querySelector('.fchips'):albAdding();document.body.classList.toggle('adding',on);if(!on){if(b)b.remove();return}
+ if(!b){b=document.createElement('div');b.id='addbar';b.setAttribute('role','toolbar');if(sm){const t='Choose filters for “{x}”';b.innerHTML='<span class="abt"><span data-t="'+t+'" data-x="'+esc(ADDTO.name)+'">'+esc(t.replace('{x}',ADDTO.name))+'</span></span><button class="pri ayes">Save</button><button class="cno">Cancel</button>'}else b.innerHTML='<span class="abt"><span data-t="Choose photos for “{x}”" data-x="'+esc(ADDTO.name)+'">Choose photos for “'+esc(ADDTO.name)+'”</span></span><button class="pri ayes"></button><button class="cno">Cancel</button>';document.body.append(b);
   b.querySelector('.cno').onclick=()=>albAddEnd(true);
-  b.querySelector('.ayes').onclick=async()=>{const ids=[...PSEL].map(Number),j=await apiq('/api/albums/add',{albums:[ADDTO.id],ids});if(j)albAddEnd(true,j.n?j.label:'They’re all there already')}}
- const y=b.querySelector('.ayes');y.disabled=!PSEL.size;y.textContent=PSEL.size?'Add '+NPH(PSEL.size):'Add'}
+  b.querySelector('.ayes').onclick=sm?async()=>{const j=await apiq('/api/albums/'+ADDTO.id+'/conditions',{conditions:smartNow()});if(j)albAddEnd(true,j.label)}:async()=>{const ids=[...PSEL].map(Number),j=await apiq('/api/albums/add',{albums:[ADDTO.id],ids});if(j)albAddEnd(true,j.n?j.label:'They’re all there already')}}
+ if(sm)return;const y=b.querySelector('.ayes');y.disabled=!PSEL.size;y.textContent=PSEL.size?'Add '+NPH(PSEL.size):'Add'}
 onPage(albAddBar);

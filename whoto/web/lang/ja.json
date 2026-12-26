@@ -1760,6 +1760,26 @@
   "In Trash they’re hidden from their albums.": "ゴミ箱にある間は、アルバムに表示されません。",
   "Favourites and albums lose them too.": "お気に入りとアルバムからもなくなります。",
   "Move this photo to Trash?": "この写真をゴミ箱に移しますか？",
-  "Recently added": "最近追加した順"
+  "Recently added": "最近追加した順",
+  "Save as smart album…": "スマートアルバムとして保存…",
+  "Save as smart album": "スマートアルバムとして保存",
+  "An album that keeps itself up to date with these filters": "この条件で自動的に更新されるアルバム",
+  "Smart album": "スマートアルバム",
+  "Smart album:": "スマートアルバム：",
+  "{n} photo now.": "現在 {n} 枚です。",
+  "{n} photos now.": "現在 {n} 枚です。",
+  "New photos that fit come in by themselves.": "条件に合う新しい写真は自動的に入ります。",
+  "Change conditions…": "条件を変更…",
+  "Turn into a regular album": "通常のアルバムに変える",
+  "Turned a smart album into a regular one": "スマートアルバムを通常のアルバムに変えました",
+  "Changed a smart album": "スマートアルバムを変更しました",
+  "Choose filters for “{x}”": "「{x}」の条件を選択",
+  "Its person or place isn’t in the library any more.": "条件の人物または場所が、もうライブラリにありません。",
+  "Choose others with Change conditions.": "「条件を変更」で選び直してください。",
+  "Nothing fits it now.": "今は条件に合う写真がありません。",
+  "Photos that do come by themselves.": "合う写真は自動的に入ります。",
+  "Choose what its photos have in common first.": "先に写真の共通点を選んでください。",
+  "What a photo shows can’t be a condition: it’s only a best guess.": "写真の内容は推測にすぎないため、条件にできません。",
+  "Give this person a name first.": "先にこの人に名前を付けてください。"
  }
 }

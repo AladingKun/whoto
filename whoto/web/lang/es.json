@@ -1760,6 +1760,26 @@
   "In Trash they’re hidden from their albums.": "En la papelera no se ven en sus álbumes.",
   "Favourites and albums lose them too.": "También desaparecen de Favoritos y de los álbumes.",
   "Move this photo to Trash?": "¿Mover esta foto a la papelera?",
-  "Recently added": "Añadidas hace poco"
+  "Recently added": "Añadidas hace poco",
+  "Save as smart album…": "Guardar como álbum inteligente…",
+  "Save as smart album": "Guardar como álbum inteligente",
+  "An album that keeps itself up to date with these filters": "Un álbum que se mantiene al día con estos filtros",
+  "Smart album": "Álbum inteligente",
+  "Smart album:": "Álbum inteligente:",
+  "{n} photo now.": "{n} foto ahora.",
+  "{n} photos now.": "{n} fotos ahora.",
+  "New photos that fit come in by themselves.": "Las fotos nuevas que encajen entran solas.",
+  "Change conditions…": "Cambiar condiciones…",
+  "Turn into a regular album": "Convertir en álbum normal",
+  "Turned a smart album into a regular one": "Álbum inteligente convertido en normal",
+  "Changed a smart album": "Álbum inteligente modificado",
+  "Choose filters for “{x}”": "Elige filtros para «{x}»",
+  "Its person or place isn’t in the library any more.": "Su persona o lugar ya no está en la biblioteca.",
+  "Choose others with Change conditions.": "Elige otras con Cambiar condiciones.",
+  "Nothing fits it now.": "Ahora no encaja nada.",
+  "Photos that do come by themselves.": "Las que encajen llegarán solas.",
+  "Choose what its photos have in common first.": "Primero elige qué tienen en común sus fotos.",
+  "What a photo shows can’t be a condition: it’s only a best guess.": "Lo que muestra una foto no puede ser una condición: es solo una suposición.",
+  "Give this person a name first.": "Primero ponle nombre a esta persona."
  }
 }
