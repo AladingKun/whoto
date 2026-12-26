@@ -177,19 +177,6 @@ def register(app, S):
         d.executemany("INSERT OR IGNORE INTO not_copies(a, b) SELECT p.id, q.id FROM photos p, photos q WHERE p.id=? AND q.id=?", new)
         return done(d, snap, f"Not copies: {photos(len(ids))}")
 
-    @app.post("/api/cleanup/hidden")
-    def cleanup_hidden():
-        """Copies hidden in an older version become photos again with the next scan, so they can be cleaned up here."""
-        d = db()
-        n = d.execute("SELECT COUNT(*) FROM left_out").fetchone()[0]
-        if not n or n != int(body().get("expect", -1)):
-            return jsonify(error="These photos changed since the page loaded. Reload the page.")
-        if JOB["state"] == "running":
-            return jsonify(error="Wait for the scan to finish first.")
-        d.execute("DELETE FROM left_out")
-        d.commit()
-        return jsonify(ok=True)
-
     def job_box():
         return ('<div id="cljob" class="scanjob"><div class="sjtext">Looking for copies …</div><div class="prog"><i></i></div>'
                 '<button class="sjstop" onclick="apiq(\'/api/cleanup/stop\',{})">Stop</button></div>' if COPIES["state"] == "running" else "")
@@ -226,11 +213,8 @@ def register(app, S):
             what = (strip(ids) + f'<p><b>{len(ids):,}</b> <span class="muted notr">· {size(sum(sizes.get(i) or 0 for i in ids))}</span></p>'
                     f'<div class="bar"><a class="btn" href="/photos?kind={k}">Look through them</a></div>' if ids else '<p class="muted">None found.</p>')
             cards += f'<section class="clcard"><h2>{ic("image", 20)}<span>{name}</span></h2>{what}</section>'
-        hid = d.execute("SELECT COUNT(*) FROM left_out").fetchone()[0]
-        old = (f'<div class="tupd box">{ic("hidden", 20)}<div><b>Copies you hid earlier</b><div class="muted"><span>{hid:,} files are still on your disk, but not in Whoto.</span> '
-               f'<span>Bring them back to delete them here.</span></div></div><button onclick="clHidden({hid})">Bring them back…</button></div>' if hid else "")
         return page("Clean up", '<h1>Clean up</h1><p class="muted">Photos you may not need. You decide, and everything goes to Trash first. <a class="lnk" href="/trash">Open Trash</a></p>'
-                    f'<div class="clgrid">{cards}</div><p class="muted">Documents, cards and IDs are never suggested here, except when the same file is there twice.</p>{old}<script>clPoll()</script>', "cleanup")
+                    f'<div class="clgrid">{cards}</div><p class="muted">Documents, cards and IDs are never suggested here, except when the same file is there twice.</p><script>clPoll()</script>', "cleanup")
 
     @app.route("/cleanup/copies")
     def cleanup_copies():

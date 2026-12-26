@@ -39,13 +39,10 @@ def wsl_form(p):
 
 
 def change_paths(con, f):
-    """Every path in the library becomes f(path): photos, folders, left-out copies and saved undo steps. Returns how many
+    """Every path in the library becomes f(path): photos, folders and saved undo steps. Returns how many
     photos. (Not committed.)"""
     rows = [(f(p), i) for i, p in con.execute("SELECT id, path FROM photos").fetchall() if f(p) != p]
     con.executemany("UPDATE photos SET path=? WHERE id=?", rows)
-    lo = con.execute("SELECT path, kept, time FROM left_out").fetchall()
-    con.execute("DELETE FROM left_out")
-    con.executemany("INSERT OR REPLACE INTO left_out(path, kept, time) VALUES(?, ?, ?)", [(f(p), f(k) if k else k, t) for p, k, t in lo])
     fo = con.execute("SELECT v FROM meta WHERE k='folders'").fetchone()
     if fo:
         con.execute("UPDATE meta SET v=? WHERE k='folders'", (json.dumps({f(k): v for k, v in json.loads(fo[0]).items()}),))
@@ -113,7 +110,7 @@ def relocate(db, old, new):
 
 
 def paths_here(db_path, backup=True):
-    """A library used on the other system (WSL / Windows): its photo paths, folders and left-out copies are
+    """A library used on the other system (WSL / Windows): its photo paths and folders are
     converted to this system's form (a backup first). Nothing happens when they're already right."""
     from .backups import make_backup  # here, not at the top: backups uses this module
     if not Path(db_path).exists():

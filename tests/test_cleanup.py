@@ -159,14 +159,8 @@ def test_the_pages_and_the_job(lib):
         time.sleep(.05)
     assert j["state"] == "done" and j["text"] == "Found 2 extra copies"
     html = get(c, "/cleanup").get_data(as_text=True)
-    assert "Look through them" in html and "<span>Look again" not in html and "Copies you hid" not in html
+    assert "Look through them" in html and "<span>Look again" not in html
     post(c, "/api/kind", {"ids": [ids["c"]], "kind": "receipt"})
-    db.execute("INSERT INTO left_out VALUES('/x/1.jpg', '/x/2.jpg', '')")
-    db.commit()
-    html = get(c, "/cleanup").get_data(as_text=True)
-    assert "Copies you hid earlier" in html
-    assert "error" in post(c, "/api/cleanup/hidden", {"expect": 9}).get_json() and "ok" in post(c, "/api/cleanup/hidden", {"expect": 1}).get_json()
-    assert not db.execute("SELECT 1 FROM left_out").fetchone()
 
 
 def test_why_a_copy_is_kept():

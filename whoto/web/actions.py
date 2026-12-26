@@ -42,12 +42,6 @@ def register(app, S):
                 cover, fav, sex, no_year, mark = [*more, *(None, 0, None, 0, 0)[len(more):]]
                 d.execute("INSERT INTO persons(id, name, locked, hidden, cover, fav, sex, no_year, mark) VALUES(?,?,?,?,?,?,?,?,?)",
                           (pid, name, locked, hidden, cover, fav, sex, no_year, mark))
-        pc = s.get("photo_cols")
-        for row in s.get("photos", []):  # copies hidden in an older version come back (their faces below)
-            d.execute(f"INSERT OR IGNORE INTO photos({','.join(pc)}) VALUES({','.join('?' * len(pc))})", row)
-            d.execute("DELETE FROM left_out WHERE path=?", (row[pc.index("path")],))
-        if s.get("photos"):
-            bump_faces_version(d, photos=True)
         for f in s.get("deleted", []):  # deleted faces come back, with their thumbnails
             row = f["row"]
             if not d.execute("SELECT 1 FROM photos WHERE id=?", (row[1],)).fetchone():

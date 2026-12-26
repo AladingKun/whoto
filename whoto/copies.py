@@ -208,9 +208,3 @@ def copy_sets(db):
             used.update([i, *(j for j, _ in extra)])
             out.append((rows[i], [(rows[j], how) for j, how in sorted(extra, key=lambda x: (("same", "again", "small").index(x[1]), x[0]))]))
     return sorted(out, key=lambda s: -sum(r["size"] or 0 for r, _ in s[1]))
-
-
-def skip_left_out(db, files):
-    """Scans skip copies that were hidden in an older version."""
-    left = {r[0] for r in db.execute("SELECT path FROM left_out")}
-    return [f for f in files if f[0] not in left] if left else files

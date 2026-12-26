@@ -8,14 +8,13 @@ from conftest import get, post
 from whoto import look, upgrade
 from whoto.paths import paths_here
 
-KEPT = ("photos", "faces", "face_blobs", "persons", "removed_faces", "left_out", "not_same", "relations", "photo_gps", "photo_edits", "undo")
+KEPT = ("photos", "faces", "face_blobs", "persons", "removed_faces", "not_same", "relations", "photo_gps", "photo_edits", "undo")
 
 
 def old(db_path):
     """As an older version left it: no number, and tables nobody needs any more."""
     db = whoto.open_db(db_path)
     db.execute("UPDATE persons SET name='Anna', locked=1 WHERE id=(SELECT person_id FROM faces WHERE person_id IS NOT NULL LIMIT 1)")
-    db.execute("INSERT INTO left_out VALUES('/x/a.jpg', '/x/b.jpg', '')")
     db.execute("INSERT INTO photo_edits(photo_id, caption) VALUES(1, 'Hi')")
     db.execute("CREATE TABLE photo_sig(photo_id INTEGER PRIMARY KEY REFERENCES photos(id) ON DELETE CASCADE, sig BLOB)")
     db.executemany("INSERT INTO photo_sig VALUES(?,?)", [(r[0], b"x" * 200_000) for r in db.execute("SELECT id FROM photos").fetchall()])
