@@ -207,7 +207,8 @@ def test_the_pages_and_the_job(lib):
         time.sleep(.05)
     assert j["state"] == "done" and j["text"] == "Found 2 extra copies"
     html = get(c, "/cleanup").get_data(as_text=True)
-    assert "Look through them" in html and "<span>Look again" not in html
+    assert "Start reviewing" in html and "<span>Look again" not in html and "Look for copies" not in html
+    assert "<b>3</b> photos you may not need" in html, "two copies of a, and one of b and b2 (two shots of the same moment)"
     post(c, "/api/kind", {"ids": [ids["c"]], "kind": "receipt"})
 
 

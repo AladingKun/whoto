@@ -89,7 +89,9 @@ def test_you_decide(lib):
     html = get(c, "/cleanup/similar").get_data(as_text=True)
     assert html.count('class="clset near"') == 2 and html.count('class="clc keep"') == 5 and 'class="clc out"' not in html, "nothing is chosen for you"
     assert get(c, "/cleanup/similar?show=burst").get_data(as_text=True).count('class="clset near"') == 1
-    assert '<b>5</b> photos <span class="muted">in 2 groups' in get(c, "/cleanup").get_data(as_text=True)
+    home = get(c, "/cleanup").get_data(as_text=True)
+    assert '<span class="cln">Bursts</span><b>3</b>' in home and '<span class="cln">Similar photos</span><b>2</b>' in home
+    assert "<b>3</b> photos you may not need" in home, "one of each group stays, in the estimate too"
     go = lambda keep, trash: post(c, "/api/cleanup/similar", {"keep": keep, "trash": trash}).get_json()
     trashed = lambda: {r[0] for r in db.execute("SELECT id FROM photos WHERE trashed IS NOT NULL")}
     for keep, out in (([], [a1, a2, a3]), ([a1], [a2]), ([a1, a2], [a2, a3]), ([a1], [a2, a3, b1]), ([a1, a2, a3, b1], [b2]), ([ids["c"]], [a1])):
@@ -108,3 +110,15 @@ def test_you_decide(lib):
     assert post(c, "/api/undo", {}).get_json()["ok"] and post(c, "/api/undo", {}).get_json()["ok"]
     M.find_moments(db, path, {ids["d"]: "document"})
     assert not trashed() and len(groups(db)) == 2 and not db.execute("SELECT 1 FROM kept_photos").fetchone()
+
+
+def test_a_photo_counts_once(lib):
+    """In a group, and a screenshot too: it takes its space only once."""
+    path, db, ids, f = lib
+    before = get(client_for(path), "/cleanup").get_data(as_text=True)
+    for n in ("a1", "c"):
+        db.execute("INSERT INTO photo_kind VALUES(?, 'meme')", (ids[n],))
+    db.commit()
+    home = get(client_for(path), "/cleanup").get_data(as_text=True)
+    assert "<b>3</b> photos you may not need" in before and '<span class="cln">Memes and greeting cards</span><b>2</b>' in home
+    assert '<span class="cln">Bursts</span>' in home and "<b>4</b> photos you may not need" in home  # a2 or a3, b1 or b2, a1 and c
