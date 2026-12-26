@@ -33,14 +33,15 @@ def test_the_daily_look_never_stays_busy(library, monkeypatch):
         progress("Scanning photos: 25 of 90", 25, 90)
         raise RuntimeError("the drive went away")
     monkeypatch.setattr("whoto.web.shared.scan_folders", breaks)
-    naps = []
+    naps, sleep, t = [], time.sleep, threading.Thread(target=S.auto_scan)
 
     def nap(s):
+        if threading.current_thread() is not t:  # the daily backup sleeps too, and may be first
+            return sleep(s)
         naps.append(s)
         if len(naps) > 1:
             raise SystemExit
     monkeypatch.setattr("whoto.web.shared.time.sleep", nap)
-    t = threading.Thread(target=S.auto_scan)
     monkeypatch.setattr(threading, "excepthook", lambda a: None)
     t.start()
     t.join(10)
