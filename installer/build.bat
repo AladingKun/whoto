@@ -29,6 +29,11 @@ echo Installing the packages ...
 for /f %%V in ('call "%VPY%" -c "from whoto.common import VERSION; print(VERSION)"') do set "VERSION=%%V"
 if not defined VERSION goto :failed
 
+rem only Windows and its own Python from here on: PyInstaller also packs what it finds in other programs' folders, like an OpenSSL (from Git)
+rem that doesn't work with this Python, and 500 MB of NVIDIA's files
+set "PATH=%SystemRoot%\System32;%SystemRoot%"
+for /f "delims=" %%B in ('call "%VPY%" -c "import sys; print(sys.base_prefix)"') do if exist "%%B\Library\bin" set "PATH=%%B\Library\bin;%PATH%"
+
 echo Packing Whoto %VERSION% ...
 "%VPY%" installer\licences.py build\licences.txt || goto :failed
 "%VPY%" -m PyInstaller --noconfirm --log-level WARN --workpath build\work installer\whoto.spec || goto :failed
