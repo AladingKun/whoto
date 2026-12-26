@@ -90,6 +90,52 @@ def test_a_changed_file_is_not_the_same(lib):
     assert ids["a2"] not in {i for k, e in sets(db) for i in (k, *(x[0] for x in e))}
 
 
+def test_identical_means_all_of_the_file(lib, monkeypatch):
+    """Two files that only differ between the parts that are looked at first are never called identical."""
+    path, db, ids, f = lib
+    data = bytes(np.random.default_rng(5).integers(0, 256, 600_000, np.uint8))
+    other = bytearray(data)
+    other[150_000] ^= 1
+    new = []
+    for n, x in (("x", data), ("y", bytes(other)), ("z", data)):
+        (f / f"{n}.jpg").write_bytes(x)
+        st = (f / f"{n}.jpg").stat()
+        new.append(db.execute("INSERT INTO photos(path, mtime, size, width, height) VALUES(?,?,?,100,100)", (str(f / f"{n}.jpg"), st.st_mtime, st.st_size)).lastrowid)
+    db.commit()
+    x, y, z = new
+    assert C._file_mark(f / "x.jpg", len(data)) == C._file_mark(f / "y.jpg", len(data))
+    C.find_copies(db, path)
+    same = lambda: {(a, b) for a, b in db.execute(C.SAME) if a in new}
+    assert same() == {(x, z)}
+    # whole files are read once, and again only when they changed
+    read = []
+    monkeypatch.setattr(C, "_file_sum", lambda p, *a, was=C._file_sum: read.append(p) or was(p, *a))
+    C.find_copies(db, path)
+    assert not read and same() == {(x, z)}
+    (f / "z.jpg").write_bytes(bytes(other))
+    db.execute("UPDATE photos SET mtime=mtime+10 WHERE id=?", (z,))  # as a scan does
+    assert not same(), "what was known about the file before doesn't count any more"
+    st = (f / "z.jpg").stat()
+    db.execute("UPDATE photos SET mtime=? WHERE id=?", (st.st_mtime + 10, z))
+    C.find_copies(db, path)
+    assert read == [str(f / "z.jpg")] and not same(), "not the file that was scanned"
+    db.execute("UPDATE photos SET mtime=? WHERE id=?", (st.st_mtime, z))
+    C.find_copies(db, path)
+    assert same() == {(y, z)}
+
+
+def test_pairs_of_an_older_version_are_checked_first(lib):
+    """Older versions called files identical after looking at parts of them: those aren't suggested until they're compared whole."""
+    path, db, ids, _ = lib
+    db.execute("INSERT INTO copy_pairs VALUES(?,?,1,0,0)", (ids["b"], ids["b2"]))
+    db.execute("INSERT INTO meta VALUES('copies_seen', ?)", (f"6,{ids['c']}",))
+    db.commit()
+    assert not sets(db)
+    assert "<span>Look for copies" in get(client_for(path), "/cleanup").get_data(as_text=True)
+    C.find_copies(db, path)
+    assert ids["b"] not in {i for k, e in sets(db) for i in (k, *(x[0] for x in e))}
+
+
 def test_moving_copies_to_trash(lib):
     path, db, ids, f = lib
     for n, pid in (("a", 1), ("a2", 2), ("a3", 3)):
@@ -129,6 +175,8 @@ def test_the_kept_file_must_be_there(lib):
     keep = sets(db)[0][0]
     (f / ("a.jpg" if keep == ids["a"] else "a2.jpg")).unlink()
     assert "can’t be found" in post(c, "/api/cleanup/trash", {"how": "all", "expect": 2, "sets": []}).get_json()["error"]
+    (f / ("a.jpg" if keep == ids["a"] else "a2.jpg")).write_bytes(b"something else")  # there, but not that photo any more
+    assert "changed" in post(c, "/api/cleanup/trash", {"how": "all", "expect": 2, "sets": []}).get_json()["error"]
     assert not db.execute("SELECT 1 FROM photos WHERE trashed IS NOT NULL").fetchone()
 
 

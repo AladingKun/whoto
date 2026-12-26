@@ -1,6 +1,6 @@
 """Finding the same photo twice, for Clean up: the same file in two folders, or saved again (usually smaller).
 
-Three steps, each on what the one before left: files of the same size are compared (identical?); photos whose numbers in look.py are
+Three steps, each on what the one before left: files of the same size are compared, all of their contents (identical?); photos whose numbers in look.py are
 nearly the same become candidates, unless their own dates say they're two shots; and the candidates are read and compared bit by bit
 of the picture. Papers and screenshots only count when the files are identical: two pages of a letter look too much alike."""
 
@@ -22,7 +22,8 @@ CHUNK = 1 << 16
 
 
 def _file_mark(path, size):
-    """Tells files of the same size apart by their beginning, middle and end."""
+    """Tells most files of the same size apart quickly, by their beginning, middle and end. The same mark doesn't make them
+    identical: _file_sum says that."""
     h = hashlib.sha256()
     with open(path, "rb") as f:
         if os.fstat(f.fileno()).st_size != size:
@@ -31,6 +32,26 @@ def _file_mark(path, size):
             f.seek(at)
             h.update(f.read(CHUNK))
     return h.digest()
+
+
+def _file_sum(path, size, mtime):
+    """The SHA-256 of the whole file, or None when it isn't the file that was scanned (or changed while it was read)."""
+    h, n = hashlib.sha256(), 0
+    with open(path, "rb") as f:
+        while b := f.read(1 << 20):
+            h.update(b)
+            n += len(b)
+        return h.digest() if n == size and unchanged(os.fstat(f.fileno()), size, mtime) else None
+
+
+def unchanged(st, size, mtime):
+    """Is this (from os.stat) still the file the library knows?"""
+    return st.st_size == size and abs(st.st_mtime - (mtime or 0)) <= 2
+
+
+# identical files: only pairs whose whole contents were compared, and that didn't change since
+SAME = ("SELECT c.a, c.b FROM copy_pairs c JOIN photos p ON p.id=c.a JOIN photos q ON q.id=c.b JOIN file_sums s ON s.photo_id=c.a JOIN file_sums t ON t.photo_id=c.b "
+        "WHERE c.same=1 AND s.sum=t.sum AND s.size=p.size AND s.mtime=p.mtime AND t.size=q.size AND t.mtime=q.mtime")
 
 
 def small_picture(path):
@@ -81,14 +102,18 @@ def _alike(ids, V, tell, stop):
     return np.concatenate(out).tolist() if out else []
 
 
-def _in_threads(f, todo, tell, text, stop, workers=8):
+def _in_threads(f, todo, tell, text, stop, workers=8, step=200, each=None):
+    """each: gets the results of every step, to keep them."""
     out = {}
     with ThreadPoolExecutor(workers) as pool:
-        for s in range(0, len(todo), 200):
+        for s in range(0, len(todo), step):
             if stop():
                 break
-            out.update(zip(todo[s:s + 200], pool.map(f, todo[s:s + 200])))
-            tell(text.format(min(s + 200, len(todo)), len(todo)), min(s + 200, len(todo)), len(todo))
+            got = dict(zip(todo[s:s + step], pool.map(f, todo[s:s + step])))
+            out.update(got)
+            if each:
+                each(got)
+            tell(text.format(min(s + step, len(todo)), len(todo)), min(s + step, len(todo)), len(todo))
     return out
 
 
@@ -96,7 +121,7 @@ def find_copies(db, db_path, kinds=None, progress=None, stop=None):
     """Compare the photos and keep the pairs in copy_pairs. kinds: {photo id: kind} of the photos that aren't ordinary ones.
     Pairs compared before aren't read again. Returns False when it was stopped (what was found so far is kept)."""
     tell, stop = progress or (lambda *a: None), stop or (lambda: False)
-    ph = {r[0]: tuple(r)[1:] for r in db.execute("SELECT id, path, size, width, height, taken, own_date FROM photos WHERE missing_since IS NULL AND error IS NULL")}
+    ph = {r[0]: tuple(r)[1:] for r in db.execute("SELECT id, path, size, width, height, taken, own_date, mtime FROM photos WHERE missing_since IS NULL AND error IS NULL")}
     # 1. identical files
     groups = {}
     for i, (_, size, w, h, *_) in ph.items():
@@ -109,10 +134,30 @@ def find_copies(db, db_path, kinds=None, progress=None, stop=None):
             return _file_mark(ph[i][0], ph[i][1])
         except OSError:
             return None
-    marks, first, pairs = _in_threads(mark, todo, tell, "Comparing files: {:,} of {:,}", stop), {}, []
-    for i in sorted(marks):
-        if marks[i]:
-            k = first.setdefault((ph[i][1], marks[i]), i)
+    marks, alike = _in_threads(mark, todo, tell, "Comparing files: {:,} of {:,}", stop), {}
+    for i, m in marks.items():
+        if m:
+            alike.setdefault((ph[i][1], m), []).append(i)
+    # the beginning, middle and end are the same: now all of it. Files read before aren't read again until they change
+    alike = {i for g in alike.values() if len(g) > 1 for i in g}
+    sums = {i: s for i, size, mtime, s in db.execute("SELECT photo_id, size, mtime, sum FROM file_sums") if i in alike and (size, mtime) == (ph[i][1], ph[i][6])}
+
+    def whole(i):
+        try:
+            return _file_sum(ph[i][0], ph[i][1], ph[i][6])
+        except OSError:
+            return None
+
+    def keep(got):
+        db.executemany("INSERT OR REPLACE INTO file_sums(photo_id, size, mtime, sum) SELECT id, ?, ?, ? FROM photos WHERE id=?",
+                       [(ph[i][1], ph[i][6], s, i) for i, s in got.items() if s])
+        db.commit()
+    # few at a time: these are whole photos, and many at once are slow on a hard disk
+    sums.update(_in_threads(whole, sorted(alike - set(sums)), tell, "Checking whole files: {:,} of {:,}", stop, workers=3, step=24, each=keep))
+    first, pairs = {}, []
+    for i in sorted(sums):
+        if sums[i]:
+            k = first.setdefault((ph[i][1], sums[i]), i)
             if k != i:
                 pairs.append((k, i))
     same = {b: a for a, b in pairs}  # each to the first of its files
@@ -169,12 +214,12 @@ def copy_sets(db):
     """[(the photo to keep, [(a copy of it, "same" | "small" | "again")])] of the photos that can be seen, most space first. Each copy
     was compared with the one that's kept, not only with another copy."""
     no = {tuple(r) for r in db.execute("SELECT a, b FROM not_copies")}
-    pairs = [tuple(r) for r in db.execute("SELECT c.a, c.b, c.same FROM copy_pairs c JOIN photos p ON p.id=c.a AND p.missing_since IS NULL "
-                                          "JOIN photos q ON q.id=c.b AND q.missing_since IS NULL WHERE c.same=1 OR (c.mean<=? AND c.worst<=?)", (MEAN, WORST))]
+    pairs = [tuple(r) for r in db.execute("SELECT c.a, c.b FROM copy_pairs c JOIN photos p ON p.id=c.a AND p.missing_since IS NULL "
+                                          "JOIN photos q ON q.id=c.b AND q.missing_since IS NULL WHERE c.same=0 AND c.mean<=? AND c.worst<=?", (MEAN, WORST))]
     said = {i for i, k in said_kinds(db).items() if k not in ("photo", "meme")}  # you said it's a paper after it was compared
-    pairs = [p for p in pairs if p[2] or not said & {p[0], p[1]}]
+    pairs = [p for p in pairs if not said & {p[0], p[1]}]
     # identical files count as one here. (Through pairs with photos in Trash too: a and b are both the same as c)
-    top = {b: a for a, b in db.execute("SELECT a, b FROM copy_pairs WHERE same=1")}
+    top = {b: a for a, b in db.execute(SAME)}
     ids = sorted({i for p in pairs for i in p[:2]} | set(top) | set(top.values()))
     rows = {}
     for s in range(0, len(ids), 400):
@@ -186,12 +231,11 @@ def copy_sets(db):
     for i in rows:
         team.setdefault(top.get(i, i), []).append(i)
     near = {}
-    for a, b, one in pairs:
-        if not one:
-            x, y = top.get(a, a), top.get(b, b)
-            if x != y:
-                near.setdefault(x, set()).add(y)
-                near.setdefault(y, set()).add(x)
+    for a, b in pairs:
+        x, y = top.get(a, a), top.get(b, b)
+        if x != y:
+            near.setdefault(x, set()).add(y)
+            near.setdefault(y, set()).add(x)
     out, used = [], set()
     apart = lambda a, b: (min(a, b), max(a, b)) in no
     for i in sorted((i for i in rows if len(team[top.get(i, i)]) > 1 or top.get(i, i) in near), key=lambda i: _rank(rows[i]), reverse=True):

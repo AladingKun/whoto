@@ -5,7 +5,7 @@ import os
 import threading
 
 from .. import metadata
-from ..copies import copy_sets, find_copies, why_kept
+from ..copies import copy_sets, find_copies, unchanged, why_kept
 from ..db import bump_photos_version, connect_db
 from ..kinds import KINDS, guess_kinds
 from ..look import LookError
@@ -40,12 +40,13 @@ def register(app, S):
         return [s for s in out if s[1]]
 
     def looked(d):
-        """The photos when copies were last looked for: (how many, the newest)."""
+        """The photos when copies were last looked for: (how many, the newest, 1: whole files were compared)."""
         r = d.execute("SELECT v FROM meta WHERE k='copies_seen'").fetchone()
-        return tuple(int(x) for x in r[0].split(",")) if r else None
+        r = tuple(int(x) for x in r[0].split(",")) if r else ()
+        return r if len(r) == 3 else None  # older versions only compared parts of the files: that has to be done again
 
     def now(d):
-        return tuple(d.execute("SELECT COUNT(*), IFNULL(MAX(id), 0) FROM photos").fetchone())
+        return (*d.execute("SELECT COUNT(*), IFNULL(MAX(id), 0) FROM photos").fetchone(), 1)
 
     def run():
         d = connect_db(db_path)
@@ -65,7 +66,7 @@ def register(app, S):
                 pass
             whole = find_copies(d, db_path, kinds, tell, lambda: COPIES["stop"])
             if whole:
-                d.execute("INSERT OR REPLACE INTO meta VALUES('copies_seen', ?)", (f"{seen[0]},{seen[1]}",))
+                d.execute("INSERT OR REPLACE INTO meta VALUES('copies_seen', ?)", (",".join(map(str, seen)),))
                 d.commit()
             n = sum(len(e) for _, e in copy_sets(d))
             COPIES.update(state="done" if whole else "stopped", text=f"Found {n:,} extra {'copy' if n == 1 else 'copies'}" if whole else "Stopped looking for copies")
@@ -147,13 +148,21 @@ def register(app, S):
             if sum(len(e) for _, e in l) != int(b.get("expect", -1)):
                 return jsonify(error="These photos changed since the page loaded. Reload the page.")
             plan += [([k["id"]], [r["id"] for r, _ in e]) for k, e in l if k["id"] not in touched]
-        path = {r[0]: r[1] for r in _in(d, "SELECT id, path FROM photos WHERE id IN (?)", {i for k, _ in plan for i in k})}
-        there = [([i for i in k if os.path.isfile(path[i])], e) for k, e in plan]
-        ok = [(k[0], e) for k, e in there if k]  # never the last one: the photo that's kept must be on the disk now
+        files = {r[0]: tuple(r)[1:] for r in _in(d, "SELECT id, path, size, mtime FROM photos WHERE id IN (?)", {i for k, _ in plan for i in k})}
+
+        def is_there(i):
+            """The photo that's kept must be on the disk now, and still be the one that was compared."""
+            path, size, mtime = files[i]
+            try:
+                return os.path.isfile(path) and unchanged(os.stat(path), size, mtime)
+            except OSError:
+                return False
+        there = [([i for i in k if is_there(i)], e) for k, e in plan]
+        ok = [(k[0], e) for k, e in there if k]  # never the last one
         lost = len(there) - len(ok)
         ids = [i for _, e in ok for i in e]
         if not ids:
-            return jsonify(error="The files to keep can’t be found right now. Is their drive connected?" if lost else "Nothing is marked for Trash.")
+            return jsonify(error="The files to keep can’t be found right now, or they changed. Is their drive connected? If it is, scan again." if lost else "Nothing is marked for Trash.")
         names, change = carry(d, ok)
         snap = snapshot(d, (), [f for f, _ in names])
         snap["trash"] = [[i, None] for i in ids]
