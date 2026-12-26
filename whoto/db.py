@@ -64,6 +64,9 @@ CREATE TABLE IF NOT EXISTS moments(        -- shots of the same moment (moments.
   photo_id INTEGER PRIMARY KEY REFERENCES photos(id) ON DELETE CASCADE, grp INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS kept_photos(    -- similar photos you looked at and chose to keep: not asked about again
   photo_id INTEGER PRIMARY KEY REFERENCES photos(id) ON DELETE CASCADE);
+CREATE TABLE IF NOT EXISTS photo_quality(  -- how sharp and well lit similar photos are (quality.py), and the file it was measured in
+  photo_id INTEGER PRIMARY KEY REFERENCES photos(id) ON DELETE CASCADE, size INTEGER, mtime REAL,
+  sharp REAL, face REAL, rough REAL, rough_face REAL, light REAL);
 CREATE TABLE IF NOT EXISTS photo_gps(       -- where the photo was taken (lat NULL: it has no location)
   photo_id INTEGER PRIMARY KEY REFERENCES photos(id) ON DELETE CASCADE, lat REAL, lon REAL, place TEXT);
 CREATE TABLE IF NOT EXISTS photo_edits(     -- dates, places and captions you changed (metadata.py)

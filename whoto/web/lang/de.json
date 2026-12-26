@@ -1478,6 +1478,7 @@
   "Comparing files: {n} of {n}": "Dateien werden verglichen: {n} von {n}",
   "Checking whole files: {n} of {n}": "Ganze Dateien werden geprüft: {n} von {n}",
   "Looking for similar photos …": "Ähnliche Fotos werden gesucht …",
+  "Comparing similar photos: {n} of {n}": "Ähnliche Fotos werden verglichen: {n} von {n}",
   "Comparing photos: {n} of {n}": "Fotos werden verglichen: {n} von {n}",
   "Looking for photos that look the same …": "Gleich aussehende Fotos werden gesucht …",
   "Found {n} extra copies": "{n} überzählige Kopien gefunden",
@@ -1622,6 +1623,18 @@
   "Keep all": "Alle behalten",
   "Keeping {n}": "{n} bleiben",
   "Kept {n} photo": "{n} Foto behalten",
-  "Kept {n} photos": "{n} Fotos behalten"
+  "Kept {n} photos": "{n} Fotos behalten",
+  "Recommended": "Empfohlen",
+  "Sharpest faces": "Schärfste Gesichter",
+  "Sharpest": "Am schärfsten",
+  "Most faces": "Die meisten Gesichter",
+  "Best light": "Bestes Licht",
+  "Most pixels": "Die meisten Pixel",
+  "{x} isn’t in the recommended one": "{x} ist auf dem empfohlenen nicht zu sehen",
+  "Much blurrier than the sharpest one": "Viel unschärfer als das schärfste",
+  "Mark all but the recommended one": "Alle außer dem empfohlenen markieren",
+  "Mark all but the recommended ones": "Alle außer den empfohlenen markieren",
+  "Marks the others for Trash. Nothing is moved yet": "Markiert die anderen für den Papierkorb. Noch wird nichts verschoben",
+  "Much blurrier ones": "Viel unschärfere"
  }
 }

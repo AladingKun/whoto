@@ -1478,6 +1478,7 @@
   "Comparing files: {n} of {n}": "ファイルを比較中：{1} / {2}",
   "Checking whole files: {n} of {n}": "ファイル全体を確認しています: {n} / {n}",
   "Looking for similar photos …": "似た写真を探しています …",
+  "Comparing similar photos: {n} of {n}": "似た写真を比べています: {n} / {n}",
   "Comparing photos: {n} of {n}": "写真を比較中：{1} / {2}",
   "Looking for photos that look the same …": "同じに見える写真を探しています…",
   "Found {n} extra copies": "余分なコピーが {n} 枚見つかりました",
@@ -1622,6 +1623,18 @@
   "Keep all": "すべて保持",
   "Keeping {n}": "{n} 枚を残します",
   "Kept {n} photo": "{n} 枚の写真を残しました",
-  "Kept {n} photos": "{n} 枚の写真を残しました"
+  "Kept {n} photos": "{n} 枚の写真を残しました",
+  "Recommended": "おすすめ",
+  "Sharpest faces": "顔が最も鮮明",
+  "Sharpest": "最も鮮明",
+  "Most faces": "顔が最も多い",
+  "Best light": "明るさが最も良い",
+  "Most pixels": "画素数が最も多い",
+  "{x} isn’t in the recommended one": "{x} はおすすめの写真に写っていません",
+  "Much blurrier than the sharpest one": "最も鮮明な写真よりかなりぼやけています",
+  "Mark all but the recommended one": "おすすめ以外を選ぶ",
+  "Mark all but the recommended ones": "おすすめ以外を選ぶ",
+  "Marks the others for Trash. Nothing is moved yet": "ほかの写真にゴミ箱の印を付けます。まだ移動しません",
+  "Much blurrier ones": "かなりぼやけたもの"
  }
 }

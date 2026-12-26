@@ -15,6 +15,8 @@ function clAll(how,n){const[m,close]=fBox('<div class="ptitle">Move all '+clN(n)
  '<div class="bar" style="margin:14px 0 0;justify-content:flex-end"><button class="cno">Cancel</button><button class="pri dyes">Move to Trash</button></div>');m.querySelector('.cno').onclick=close;
  m.querySelector('.dyes').onclick=async()=>{const sets=[...document.querySelectorAll('.clset')].map(s=>[clIds(s,'keep'),clIds(s,'out')]);close();await clSend({how,expect:n,sets,top:true})};m.querySelector('.cno').focus()}
 async function clApart(b){const s=b.closest('.clset'),j=await apiq('/api/cleanup/apart',{ids:[...clIds(s,'keep'),...clIds(s,'out')]});if(!j)return;dropEls([s]);await new Promise(r=>setTimeout(r,MOTION()?220:0));await refresh();utoast(j.label)}
+// marks every photo but the recommended ones; you still press the button that moves them
+function clPick(b){b.closest('.clset').querySelectorAll('.clc').forEach(c=>clMark(c,!!c.dataset.pick));clCount()}
 // Similar photos: one group at a time, all of it. (all: keep every one, whatever is marked)
 async function clSim(b,all){const s=b.closest('.clset'),out=all?[]:clIds(s,'out'),keep=[...s.querySelectorAll('.clc')].map(x=>+x.dataset.id).filter(i=>!out.includes(i));
  const j=await apiq('/api/cleanup/similar',{keep,trash:out});if(!j)return;dropEls([s]);await new Promise(r=>setTimeout(r,MOTION()?220:0));await refresh();utoast(j.label)}
