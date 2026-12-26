@@ -34,7 +34,7 @@ async function offlineBase(map){const el=map.getContainer(),th=document.document
 function miniMap(lat,lon,id){const el=document.getElementById('mini');if(!window.L){el.remove();return}
  const m=L.map(el,{maxZoom:19,zoomControl:false,dragging:false,scrollWheelZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false,touchZoom:false}).setView([lat,lon],12);
  mapBase(m,()=>m.setView([lat,lon],5));
- L.circleMarker([lat,lon],{radius:8,color:'#fff',weight:3,fillColor:'#6555d5',fillOpacity:1}).addTo(m);
+ L.circleMarker([lat,lon],{radius:8,color:'#fff',weight:3,fillColor:getComputedStyle(el).getPropertyValue('--acc').trim(),fillOpacity:1}).addTo(m);
  m.on('click',()=>{location.href='/photos?as=map&photo='+id})}
 // the photos of the filter on a map (browse.py). Runs again when the filter changed: the same map then gets the new photos
 let PMAP=null;
