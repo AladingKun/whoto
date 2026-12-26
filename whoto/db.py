@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from . import upgrade
+from .albums import SCHEMA as ALBUMS
 from .common import DEFAULTS, SIDE_TURN
 
 
@@ -109,7 +110,7 @@ def open_db(path):
     db.execute("PRAGMA synchronous=NORMAL")
     if not db.execute("SELECT 1 FROM sqlite_master WHERE name='photos'").fetchone():
         db.execute(f"PRAGMA user_version={upgrade.NOW}")  # a new library has nothing to bring up to date
-    db.executescript(SCHEMA)
+    db.executescript(SCHEMA + ALBUMS)
     cols = {r["name"] for r in db.execute("PRAGMA table_info(faces)")}
     if "auto" not in cols:  # library from an older version
         db.execute("ALTER TABLE faces ADD COLUMN auto INTEGER DEFAULT 0")
@@ -201,7 +202,7 @@ def _move_blobs(db):
         raise
     finally:
         db.execute("PRAGMA foreign_keys=ON")
-    db.executescript(SCHEMA)
+    db.executescript(SCHEMA + ALBUMS)
     db.execute("CREATE INDEX IF NOT EXISTS faces_state3 ON faces(person_id, pinned, auto, not_person)")
     db.commit()
     print(f"  moved in {time.time() - t0:.0f}s; compacting the library file ...", flush=True)

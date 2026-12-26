@@ -278,7 +278,7 @@ def register(app, S):
     def by_text(f, ids):
         """What a photo shows. ids: the photos that fit the rest of the filter, newest first. Returns (photos, a note, are they
         best first?). Captions you wrote come before what Whoto sees in the photos."""
-        d, others = f.d, bool(f.of) or len(f.parts) > 1
+        d, others = f.d, bool(f.of or f.album) or len(f.parts) > 1
         like = "%" + re.sub(r"([%_!])", r"!\1", f.text) + "%"
         said = {r[0] for r in d.execute("SELECT photo_id FROM photo_edits WHERE caption LIKE ? ESCAPE '!'", (like,))}
         caps, err = [i for i in ids if i in said], ""

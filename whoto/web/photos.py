@@ -19,7 +19,7 @@ from .icons import ic
 
 def register(app, S):
     """Add these pages to the app. S: what the pages share (shared.build)."""
-    from flask import abort, jsonify, request, Response
+    from flask import abort, jsonify, redirect, request, Response
     from markupsafe import escape
     import threading
     from collections import OrderedDict
@@ -69,7 +69,7 @@ def register(app, S):
                f'<button onclick="drawFace(document.querySelector(\'.stage[data-zoom]\'))" title="Drag a box around a face Whoto '
                f'didn\'t find, then say who it is">{ic("addbox", 16)}Add a face</button>'
                + (f'<button id="pstarb" class="favb{" on" if ph["favorite"] else ""}" data-id="{phid}" onclick="favTog(this,{phid})" aria-pressed="{"true" if ph["favorite"] else "false"}" '
-                  f'title="{"Remove from Favourites (F)" if ph["favorite"] else "Add to Favourites (F)"}">★</button>' if not ph["missing_since"] else "") +
+                  f'title="{"Remove from Favourites (F)" if ph["favorite"] else "Add to Favourites (F)"}">★</button><button onclick="albPick([{phid}])">{ic("albums", 16)}<span>Add to album…</span></button>' if not ph["missing_since"] else "") +
                f'<button onclick="metaEdit([{phid}])" title="Change when and where it was taken, or add a caption">{ic("pen", 16)}Edit</button>'
                + (f'<button id="ptrash" class="danger" onclick="trAdd([{phid}])" title="Hide it from Whoto. The file stays until you delete it in Trash (Delete key)">{ic("trash", 16)}<span>Move to Trash</span></button>'
                   if not ph["missing_since"] else "") + more +
@@ -163,11 +163,13 @@ def register(app, S):
         elif ph["missing_since"] or not os.path.exists(ph["path"]):
             gone = ('<div class="newnote">' + ic("shield", 18) + '<span><b>This photo’s file can’t be found right now.</b> <span class="muted">Its faces and names '
                     'are kept. This is the small picture Whoto saved.</span></span><a class="btn" href="/missing">See what to do</a></div>')
+        mine = S.albums_of(d, phid)
+        albs = '<section><h3>Albums</h3><p class="palbs">' + "".join(f'<a href="/album/{a}">{ic("albums", 15)}<span class="notr">{escape(n)}</span></a>' for a, n in mine) + "</p></section>" if mine else ""
         body = (bar + gone + '<div class="pdet"><div class="pmain">'
                 f'<div class="zwrap"><div class="stage" data-zoom data-id="{phid}"><img src="/img/{phid}.jpg" draggable="false">{boxes}</div></div>'
                 + ('<div class="boxkey"><span><i class="k-named"></i>named</span><span><i class="k-guess"></i>guessed</span>'
                    '<span><i class="k-unnamed"></i>no name yet</span><span><i class="k-none"></i>no group</span></div>' if faces else '')
-                + f'{under}</div><aside class="pinfo">{people}{when}{where}{cam}{filesec}</aside></div>'
+                + f'{under}</div><aside class="pinfo">{people}{when}{where}{albs}{cam}{filesec}</aside></div>'
                 f'<script>photoNav({phid})</script>')
         return page(os.path.basename(ph["path"]), body)
 
@@ -178,6 +180,8 @@ def register(app, S):
         f = S.Filter(d, request.args)
         if not f.phs:
             return page("Photos", '<h1>Photos</h1><p class="muted">No photos yet: add a folder on <a href="/folders">Folders</a>.</p>', "photos")
+        if f.album and f.view == "grid":  # an album has its own page
+            return redirect(f.url())
         if f.view != "grid":
             return S.map_page(f) if f.view == "map" else S.calendar_page(f)
         n, body = S.photo_list(f)
@@ -360,7 +364,7 @@ def register(app, S):
                                     "LEFT JOIN persons p ON p.id=f.person_id WHERE photo_id=?", (phid,))]
         pl = d.execute("SELECT place FROM photo_gps WHERE photo_id=?", (phid,)).fetchone()
         e = metadata.edit_of(d, phid) or {}
-        return jsonify(favorite=bool(ph["favorite"]), path=ph["path"], file=os.path.basename(ph["path"]), taken=ph["taken"], faces=faces,
+        return jsonify(favorite=bool(ph["favorite"]), albums=S.albums_of(d, phid), path=ph["path"], file=os.path.basename(ph["path"]), taken=ph["taken"], faces=faces,
                        place=pl[0] if pl else None, about=S.about(ph["taken"], e["prec"]) if e.get("prec") else "", caption=e.get("caption") or "")
 
     @app.route("/face/<int:fid>.jpg")

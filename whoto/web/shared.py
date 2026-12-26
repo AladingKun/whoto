@@ -33,7 +33,7 @@ _STATIC = Path(__file__).resolve().parent / "static"
 I18N_JS, CSS = ((_STATIC / f).read_text(encoding="utf-8") for f in ("i18n.js", "whoto.css"))
 # the pages' script, put together from its parts. Page.js comes first (what the others use); photo-select.js must hear a click
 # before viewer.js, and face-menu.js closes an open menu before photo-select.js opens one
-JS_PARTS = ("idiomorph.min", "page", "motion", "people-cards", "page-parts", "family", "gallery", "scroll", "rail", "meta", "faces", "names", "face-menu", "photo-select", "favourites", "trash", "cleanup", "same-person",
+JS_PARTS = ("idiomorph.min", "page", "motion", "people-cards", "page-parts", "family", "gallery", "scroll", "rail", "meta", "faces", "names", "face-menu", "photo-select", "favourites", "albums", "trash", "cleanup", "same-person",
             "viewer", "pictures", "todo", "add-face", "folders", "strangers", "photo-page", "zoom", "chips", "filter", "places", "export", "progress")
 JS = "\n".join((_STATIC / "js" / f"{f}.js").read_text(encoding="utf-8") for f in JS_PARTS)
 
@@ -130,7 +130,7 @@ def build(app, db_path, models_dir):
         tabs = [("people", "/", "People", "people"), ("photos", "/photos", "Photos", "image"), ("favs", "/photos?favorite=1", "Favourites", "star"),
                 ("calendar", "/photos?as=calendar", "Calendar", "calendar"), ("places", "/photos?as=map", "Places", "map"),  # the same photos, looked at another way
                 *([("trash", "/trash", "Trash", "trash")] if nav == "trash" or S.in_trash(d) else []),
-                ("peoplemap", "/peoplemap", "Family", "network"), ("todo", "/todo", "Review", "todo"),
+                ("albums", "/albums", "Albums", "albums"), ("peoplemap", "/peoplemap", "Family", "network"), ("todo", "/todo", "Review", "todo"),
                 ("settings", "/settings", "Settings", "sliders")]
         SUB = ("favs", "calendar", "places", "trash")  # belong to Photos
         nav = {"folders": "settings"}.get(nav, nav)  # where they live now
@@ -140,7 +140,11 @@ def build(app, db_path, models_dir):
             nav = "todo"
             if 'class="svtop"' not in body:  # (Same person? has it in its own line)
                 body = '<a class="crumb" href="/todo">‹ Review</a>' + body
-        navh = "".join(f'<a href="{u}" class="{"sub" if k in SUB else "low" if k == "settings" else ""}{" on" if nav == k else ""}">{ic(i, 18 if k in SUB else 20)}<span>{t}</span></a>' for k, u, t, i in tabs)
+        mine, at = S.pinned_albums(d), request.view_args.get("a") if request.endpoint == "album_page" else None
+        pinned = ('<div class="navalb"><button type="button" onclick="albNew()" title="Create album" aria-label="Create album">＋</button>'
+                  + ('<button type="button" class="nfold" onclick="navAlbums()" title="Show or hide pinned albums" aria-label="Show or hide pinned albums"><i></i></button>' if mine else "")
+                  + "</div>" + "".join(f'<a href="/album/{a}" class="sub pinned{" on" if a == at else ""}" title="{escape(n)}">{ic("albums", 18)}<span class="notr">{escape(n)}</span></a>' for a, n in mine))
+        navh = "".join(f'<a href="{u}" class="{"sub" if k in SUB else "low" if k == "settings" else ""}{" on" if nav == k else ""}">{ic(i, 18 if k in SUB else 20)}<span>{t}</span></a>' + (pinned if k == "albums" else "") for k, u, t, i in tabs)
         people_js = memo("people_js", lambda: json.dumps(memo("named", lambda: named_people(d)), ensure_ascii=False).replace("</", "<\\/"))
         last = d.execute("SELECT id, label FROM undo ORDER BY id DESC LIMIT 1").fetchone()
         undo_btn = (f'<button id="undo" class="undo" data-step="{last["id"]}|{escape(last["label"])}" onclick="undo()" title="Undo: {escape(last["label"])} (Ctrl+Z)">'

@@ -78,7 +78,7 @@ def register(app, S):
         fav = {}
         for name, i in _in(d, "SELECT DISTINCT p.name, f.photo_id FROM faces f JOIN persons p ON p.id=f.person_id WHERE p.fav=1 AND f.photo_id IN (?)", [r["id"] for r in rows]):
             fav.setdefault(name, set()).add(i)
-        return jsonify(n=len(rows), stars=len({r["id"] for r in rows} & S.starred(d)), bytes=sum(r["size"] or 0 for r in rows), nobin=nobin[0], drives=sorted(nobin[1])[:4],
+        return jsonify(n=len(rows), stars=len({r["id"] for r in rows} & S.starred(d)), inalbums=len({r["id"] for r in rows} & S.in_albums(d)), bytes=sum(r["size"] or 0 for r in rows), nobin=nobin[0], drives=sorted(nobin[1])[:4],
                        favs=len(set().union(*fav.values())) if fav else 0, who=sorted(fav, key=lambda k: -len(fav[k]))[:4])
 
     def delete_files(ids, forever):

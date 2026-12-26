@@ -95,7 +95,9 @@ def register(app, S):
                 + '<button type="button" id="clreset" class="sm" onclick="clReset()" title="Forget what you marked on this page: Whoto’s suggestions come back" hidden>Reset selections</button></div>')
 
     def why_stays(d, i):
-        return '<div class="clprot">★ <span>In your Favourites</span></div>' if i in S.starred(d) else ""
+        n = len(S.albums_of(d, i)) if i in S.protected(d) else 0
+        return ('<div class="clprot">★ <span>In your Favourites</span></div>' if i in S.starred(d) else "") + (
+            f'<div class="clprot">{ic("albums", 14)}<span>In {f"{n} albums" if n > 1 else "an album"}</span></div>' if n else "")
 
     def looked(d):
         """The photos when copies were last looked for: (how many, the newest, 1: whole files were compared)."""
@@ -359,7 +361,7 @@ def register(app, S):
         first = next((r[2] for _, rows in l for r in rows if r[3]), None)
         if every:
             big = (f'<div class="clbig">{size(space(d, every))}</div><p><b>{len(every):,}</b> {"photos" if len(every) != 1 else "photo"} you may not need</p>'
-                   '<p class="muted">What could be freed if the best of each stays, and your favourites. Each photo counts once. Space is only free after you delete them from Trash.</p>')
+                   '<p class="muted">What could be freed if the best of each, your favourites and your albums stay. Each photo counts once. Space is only free after you delete them from Trash.</p>')
         elif ready:
             big = '<p class="muted">Nothing to clean up. 🎉</p>'
         else:

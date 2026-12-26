@@ -341,6 +341,9 @@ def register(app, S):
                     a[0] += n
             for key, (n, starts) in sorted(agg.items(), key=lambda kv: (not kv[1][1], -kv[1][0]))[:6]:
                 out.append(dict(kind="place", label=", ".join(key), n=n, url="/photos?" + urlencode([("at", x) for x in key[:3]], quote_via=quote)))
+        if len(ql) >= 2:
+            hit = sorted((a for a in S.every_album(d) if ql in a["name"].lower()), key=lambda a: not a["name"].lower().startswith(ql))
+            out = [dict(kind="album", label=a["name"], n=a["n"], url=f"/album/{a['id']}") for a in hit[:4]] + out
         return jsonify(out[:10])
 
     @app.route("/lib/<name>")

@@ -1,0 +1,165 @@
+"""Albums: lists of photos that never touch a file, what they protect, and that nothing loses them."""
+import shutil
+
+import pytest
+
+import whoto
+from conftest import client_for, get as load, post
+from test_cleanup import lib  # noqa: F401  (a fixture)
+from test_favourites import star
+from whoto import albums as A
+from whoto import copies as C
+from whoto.backups import make_backup
+
+
+def get(c, url):
+    return load(c, url).get_data(as_text=True)
+
+
+def do(c, what, **b):
+    return post(c, f"/api/albums/{what}", b).get_json()
+
+
+def new(c, name="Trip", **b):
+    return do(c, "create", name=name, **b)["id"]
+
+
+def inside(db, a):
+    return [r[0] for r in db.execute("SELECT photo_id FROM album_photos WHERE album_id=? ORDER BY photo_id", (a,))]
+
+
+@pytest.fixture
+def opened(library):
+    db = whoto.open_db(library[0])
+    yield library[0], db, client_for(library[0])
+    db.close()
+
+
+def test_making_and_filling_one(opened):
+    path, db, c = opened
+    before = db.execute("SELECT id, path, size, mtime FROM photos ORDER BY id").fetchall()
+    a = new(c, "  Family   <b>holidays</b> ", description="Our 旅行")
+    assert db.execute("SELECT name, description FROM albums").fetchone()[:] == ("Family <b>holidays</b>", "Our 旅行")
+    r = do(c, "add", albums=[a], ids=[1, 2, 2])
+    assert r["n"] == 2 and r["label"] == "Added 2 photos to an album" and inside(db, a) == [1, 2]
+    assert do(c, "add", albums=[a], ids=[1, 2])["n"] == 0, "a photo is in an album once"
+    more = [new(c, f"Album {i}") for i in range(4)]
+    assert do(c, "add", albums=[a, *more], ids=[1, 3])["label"] == "Added 2 photos to 5 albums"
+    assert inside(db, a) == [1, 2, 3] and all(inside(db, x) == [1, 3] for x in more)
+    post(c, "/api/undo", {})
+    assert inside(db, a) == [1, 2] and inside(db, more[0]) == [], "Undo takes out only what was put in"
+    assert do(c, f"{a}/remove", ids=[1, 3])["label"] == "Removed 1 photo from an album" and inside(db, a) == [2]
+    assert [tuple(r) for r in db.execute("SELECT id, path, size, mtime FROM photos ORDER BY id")] == [tuple(r) for r in before]
+    page = get(c, f"/album/{a}")
+    assert "Family &lt;b&gt;holidays&lt;/b&gt;" in page and "<b>holidays" not in page and 'data-view="2"' in page and 'data-view="1"' not in page
+    assert get(c, f"/photos?album={a}&as=calendar").count("‹ Albums") == 1 and "‹ Albums" in get(c, f"/photos?album={a}&as=map")
+    assert "‹ Albums" not in get(c, "/photos") and c.get("/album/999").status_code == 302 and c.get(f"/photos?album={a}").status_code == 302
+
+
+def test_what_it_refuses(opened):
+    path, db, c = opened
+    a = new(c)
+    for b in ({"name": "  "}, {}, {"name": 5}, {"name": "x" * 121}):
+        assert "error" in do(c, "create", **b) and "error" in do(c, f"{a}/rename", **b)
+    for b in ({"albums": [a], "ids": []}, {"albums": [a], "ids": ["1"]}, {"albums": [99], "ids": [1]}, {"ids": [1]}, {"albums": [a], "ids": [True]}):
+        assert "error" in do(c, "add", **b), b
+    assert do(c, "add", albums=[a], ids=[1, 9999])["n"] == 1 and inside(db, a) == [1], "a photo that isn't there is left out"
+    assert "error" in do(c, f"{a}/cover", photo=2) and "error" in do(c, "99/delete") and c.post(f"/api/albums/{a}/paint", json={}).status_code in (403, 404)
+
+
+def test_change_it_and_undo(opened):
+    path, db, c = opened
+    a = new(c, "Trip", ids=[1, 2, 3])
+    do(c, f"{a}/rename", name="Tour", description="x")
+    do(c, f"{a}/pin", pinned=True)
+    assert 'class="sub pinned"' in get(c, "/") and "Pinned" in get(c, "/albums")
+    do(c, f"{a}/cover", photo=3)
+    assert A.summary(db)[a]["cover"] == 3
+    r = do(c, f"{a}/remove", ids=[3])
+    assert A.summary(db)[a]["cover"] in (1, 2), "its cover went, so another photo is shown"
+    post(c, "/api/undo", {})
+    assert A.summary(db)[a]["cover"] == 3 and inside(db, a) == [1, 2, 3]
+    row = A.row(db, a)
+    assert do(c, f"{a}/delete")["label"] == "Deleted an album" and db.execute("SELECT COUNT(*) FROM photos").fetchone()[0] >= 3
+    assert not db.execute("SELECT 1 FROM albums").fetchone() and not db.execute("SELECT 1 FROM album_photos").fetchone()
+    post(c, "/api/undo", {})
+    assert A.row(db, a) == row and inside(db, a) == [1, 2, 3]
+    for _ in range(4):
+        post(c, "/api/undo", {})
+    assert not db.execute("SELECT 1 FROM albums").fetchone(), "all the way back"
+
+
+def test_trash_asks_and_brings_it_back(opened):
+    path, db, c = opened
+    a = new(c, "Wedding", ids=[1, 2])
+    do(c, f"{a}/cover", photo=1)
+    ask = post(c, "/api/trash/add", {"ids": [1]}).get_json()["ask"]
+    assert ask["albums"] == ["Wedding"] and ask["inalbums"] == 1 and ask["favs"] == 0
+    assert "ask" not in post(c, "/api/trash/add", {"ids": [3]}).get_json()
+    post(c, "/api/trash/add", {"ids": [1], "sure": True})
+    s = A.summary(db)[a]
+    assert s["n"] == 1 and s["cover"] == 2 and inside(db, a) == [1, 2] and 'data-view="1"' not in get(c, f"/album/{a}")
+    post(c, "/api/trash/restore", {"ids": [1]})
+    s = A.summary(db)[a]
+    assert s["n"] == 2 and s["cover"] == 1
+    db.execute("DELETE FROM photos WHERE id=1")  # as when it's deleted for good
+    db.commit()
+    assert inside(db, a) == [2] and A.summary(db)[a]["cover"] == 2 and A.row(db, a)[3] is None
+
+
+def test_the_cover_nobody_chose(opened):
+    path, db, c = opened
+    a = new(c, ids=[1, 2, 3])
+    first = A.summary(db)[a]["cover"]
+    other = next(i for i in (1, 2, 3) if i != first)
+    star(c, [other])
+    assert A.summary(db)[a]["cover"] == other, "a favourite comes first"
+    assert A.summary(db).get(new(c, "Empty")) is None and "This album is empty" in get(c, "/album/2") and "No picture" not in get(c, "/albums")
+
+
+def test_a_photo_that_is_moved_or_two_entries_become_one(opened):
+    path, db, c = opened
+    a, b = new(c, "A", ids=[1]), new(c, "B", ids=[1, 2])
+    do(c, f"{a}/cover", photo=1)
+    A.hand_over(db, [(1, 2)])
+    db.execute("DELETE FROM photos WHERE id=1")
+    db.commit()
+    assert inside(db, a) == [2] and inside(db, b) == [2] and A.row(db, a)[3] == 2
+
+
+def test_clean_up_never_takes_one(lib):  # noqa: F811
+    path, db, ids, f = lib
+    C.find_copies(db, path)
+    c = client_for(path)
+    keep = C.copy_sets(db)[0][0]["id"]
+    other = ids["a"] + ids["a2"] - keep
+    a = new(c, "Mine", ids=[ids["a3"]])
+    page = get(c, "/cleanup/copies")
+    assert page.count('class="clc out"') == 1 and "In an album</span>" in page and "<b>1</b> photo you may not need" in get(c, "/cleanup")
+    assert post(c, "/api/cleanup/trash", {"sets": [[[keep], [other, ids["a3"]]]]}).get_json()["ask"]["albums"] == ["Mine"]
+    do(c, "add", albums=[a], ids=[other])
+    assert C.copy_sets(db, A.protected(db))[0][0]["id"] == other, "of identical files, the one in the album stays"
+    do(c, f"{a}/remove", ids=[other, ids["a3"]])
+    assert "In an album</span>" not in get(c, "/cleanup/copies"), "out of the album: Clean up suggests as before"
+
+
+def test_backup_and_search(opened, tmp_path):
+    path, db, c = opened
+    a = new(c, "Kyoto trip", ids=[1])
+    found = c.get("/api/search?q=kyoto").get_json()
+    assert {"kind": "album", "label": "Kyoto trip", "n": 1, "url": f"/album/{a}"} in found
+    db.commit()
+    shutil.copy(make_backup(path, "test"), tmp_path / "b.db")
+    d = whoto.open_db(tmp_path / "b.db")
+    assert inside(d, a) == [1]
+    d.close()
+
+
+def test_facets_and_sort(opened):
+    path, db, c = opened
+    a = new(c, ids=[1, 2])
+    assert c.get(f"/api/photos/facets?album={a}").get_json()["total"] == 2
+    page = get(c, f"/album/{a}?sort=added")
+    assert "Recently added" in page and page.index('data-view="2"') < page.index('data-view="1"')
+    assert c.get(f"/api/albums/{a}/photos").get_json() and c.get("/api/photo/1").get_json()["albums"] == [[a, "Trip"]]
+    assert post(c, "/api/photos/marks", {"ids": [1, 2, 3]}).get_json()["albums"] == {str(a): 2}

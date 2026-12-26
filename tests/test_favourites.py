@@ -99,7 +99,7 @@ def test_going_away_asks_first(opened):
     db.execute("UPDATE photos SET missing_since='2025-01-01' WHERE id IN (1, 4)")
     db.commit()
     r = post(c, "/api/missing/forget", {"expect": 2, "folder": None}).get_json()
-    assert r["ask"] == {"n": 2, "favs": 1, "forever": True} and db.execute("SELECT 1 FROM photos WHERE id=1").fetchone()
+    assert r["ask"]["favs"] == 1 and r["ask"]["n"] == 2 and r["ask"]["forever"] and db.execute("SELECT 1 FROM photos WHERE id=1").fetchone()
     folder = str((path.parent / "photos").resolve())
     whoto.save_roots(db, {folder: {"scanned": None}})
     db.execute("UPDATE photos SET path=REPLACE(path, ?, ?)", (str(path.parent / "photos"), folder))

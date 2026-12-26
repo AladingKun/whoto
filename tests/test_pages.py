@@ -10,7 +10,7 @@ import pytest
 from conftest import client_for, get
 from whoto.web.langs import LANGS, ORDER
 
-PAGES = ["/", "/?sort=az", "/photos", "/photos?as=calendar", "/photos?as=calendar&when=2012", "/photos?as=calendar&when=2012-06", "/photos?as=map", "/photos?when=2012-06-01", "/calendar?y=2012&best=1", "/peoplemap",
+PAGES = ["/", "/?sort=az", "/photos", "/photos?favorite=1", "/albums", "/photos?as=calendar", "/photos?as=calendar&when=2012", "/photos?as=calendar&when=2012-06", "/photos?as=map", "/photos?when=2012-06-01", "/calendar?y=2012&best=1", "/peoplemap",
          "/peoplemap?view=family", "/peoplemap?view=problems", "/todo", "/settings", "/folders", "/suggest",
          "/suggest?view=pairs", "/unsorted", "/edits", "/edits?tab=written", "/strangers", "/strangers?tab=name", "/strangers?tab=all&pmin=2&pmax=9&dmin=1&sort=new",
          "/edits", "/edits?tab=written", "/about", "/unreadable", "/trash", "/cleanup", "/cleanup/copies", "/cleanup/similar", "/api/trash/status", "/api/photos/facets", "/api/running", "/check", "/missing", "/search", "/photos?show=beach&when=2011"]

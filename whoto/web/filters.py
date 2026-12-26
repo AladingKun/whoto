@@ -79,12 +79,15 @@ def register(app, S):
         return memo("spots", make)
 
     class Filter:
-        """args: the address (or [(name, value)]). of: only this person's photos (their page)."""
+        """args: the address (or [(name, value)]). of: only this person's photos (their page). album: only the photos of this one (its
+        page; as a calendar or map it's in the address)."""
 
-        def __init__(self, d, args, of=None):
+        def __init__(self, d, args, of=None, album=None):
             args = args if isinstance(args, MultiDict) else MultiDict(args)
             self.d, self.of, self.phs, q = d, of, everything(d), Query()
             self.ids, self.fits, self.wait = facts(d, self.phs)
+            raw = args.get("album") or ""
+            self.album = S.album(d, album or (int(raw) if raw.isdigit() else None))
             q.people = [of] if of else []
             self.view = args.get("as") if not of and args.get("as") in ("calendar", "map") else "grid"
             self.parts = S.add_filters(d, q, args)  # [(name, value, what it says)]
@@ -105,15 +108,20 @@ def register(app, S):
                 self.parts.append(("show", self.text, f'<span class="notr">{escape(self.text)}</span>'))
             self.sort = args.get("sort") if args.get("sort") in ("old", "new", *self.sorts()) else ""
             self.base = np.isin(self.ids, face_data(d)["photo"][S.state(d)[0] == of]) if of else np.ones(len(self.ids), bool)
+            if self.album:
+                self.base &= np.isin(self.ids, np.array(S.album_ids(d, self.album["id"]), np.int64))
             self.masks = {p: self.part(p) for p in PARTS}
 
         def sorts(self):
             """The orders this list has besides newest and oldest first: {in the address: what it says}."""
+            if self.album and self.album["kind"] == "manual":
+                return {"added": "Recently added"}
             return {"starred": "Recently favourited"} if "favorite" in self.now else {}
 
         def ordered(self, rows):
             """The photos in one of those orders."""
-            at = {r[0]: n for n, r in enumerate(self.d.execute("SELECT id FROM photos WHERE favorite=1 ORDER BY favorited_at DESC, id DESC"))}
+            ids = S.album_ids(self.d, self.album["id"]) if self.sort == "added" else [r[0] for r in self.d.execute("SELECT id FROM photos WHERE favorite=1 ORDER BY favorited_at DESC, id DESC")]
+            at = {i: n for n, i in enumerate(ids)}
             return sorted(rows, key=lambda r: at.get(r["id"], len(at)))
 
         def fit(self, k, v):
@@ -121,7 +129,7 @@ def register(app, S):
             return S.kinds(self.d, self.ids)[0] == KINDS.index(v) if k == "kind" else self.fits[k, v]
 
         def __bool__(self):
-            return bool(self.parts)
+            return bool(self.parts or self.album)
 
         def part(self, p):
             """Which photos one part of the filter lets through."""
@@ -149,19 +157,21 @@ def register(app, S):
 
         def but(self, *names):
             """The same filter without some of it."""
-            f = Filter(self.d, [(k, v) for k, v, _ in self.parts if k not in names], self.of)
+            f = Filter(self.d, [(k, v) for k, v, _ in self.parts if k not in names], self.of, self.album and self.album["id"])
             f.view, f.sort = self.view, self.sort
             return f
 
         def rows(self):
             """The photos that fit, newest first (without looking at what they show)."""
-            return [r for r, x in zip(self.phs, self.rest().tolist()) if x] if self.of or self.parts else self.phs
+            return [r for r, x in zip(self.phs, self.rest().tolist()) if x] if self.of or self else self.phs
 
         def url(self, drop=(), view=None, **put):
             """The address of this filter, without some of it and with something else put in. view: how it's shown (None: as now)."""
             view = view or self.view
             a = [(k, v) for k, v, _ in self.parts if k not in drop and k not in put] + [(k, v) for k, v in put.items() if v]
-            home = f"/p/{self.of}" if self.of and view == "grid" else "/photos"
+            home = f"/p/{self.of}" if self.of and view == "grid" else f"/album/{self.album['id']}" if self.album and view == "grid" else "/photos"
+            if self.album and view != "grid":
+                a.insert(0, ("album", self.album["id"]))
             if self.of and view != "grid":
                 a.insert(0, ("who", self.of))
             if view != "grid":
@@ -183,16 +193,16 @@ def register(app, S):
                 out += (f'<span class="fchip on ai" data-part="show"><button type="button" class="fb" title="What the photo shows: a best guess" data-v="{escape(self.text)}">'
                         f'✨<span class="ft notr">{escape(self.text)}</span></button><a class="x" title="Clear" href="{escape(self.url(("show",)))}">×</a></span>')
             n = sum(any(k in keys for k, *_ in self.parts) for keys in [*PARTS.values(), ("show",)])
-            clear = f"/p/{self.of}" if self.of else "/photos" + (f"?as={self.view}" if self.view != "grid" else "")
-            return f'<span class="fchips{" many" if n > 1 else ""}"{f" data-of={self.of}" if self.of else ""}>{out}</span>' + (f'<a class="nclr" href="{clear}">Clear all</a>' if n > 1 else "")
+            clear = f"/p/{self.of}" if self.of else escape(self.url([k for k, *_ in self.parts]))
+            return f'<span class="fchips{" many" if n > 1 else ""}"{f" data-of={self.of}" if self.of else ""}{f" data-album={self.album['id']}" if self.album else ""}>{out}</span>' + (f'<a class="nclr" href="{clear}">Clear all</a>' if n > 1 else "")
 
         def nofit(self):
             """Nothing fits all of it: what does without one part, most photos first."""
             tries = []
             for i in range(len(self.parts)):
-                f = Filter(self.d, [(k, v) for j, (k, v, _) in enumerate(self.parts) if j != i], self.of)
+                f = Filter(self.d, [(k, v) for j, (k, v, _) in enumerate(self.parts) if j != i], self.of, self.album and self.album["id"])
                 n = int(f.rest().sum())
-                if n and f and self.parts[i][0] != "show":
+                if n and f.parts and self.parts[i][0] != "show":
                     f.view = self.view
                     tries.append((n, f.url(), self.parts[i][2]))
             tries = sorted(tries, key=lambda t: -t[0])[:4]
@@ -270,8 +280,14 @@ def register(app, S):
         rows, old = S.by_time(rows)
         return len(rows), S.photo_grid(rows, pg, per, base, old, chips=f.chips(), sort=sort, notes=notes)
 
+    def view_links(f):
+        """The three ways to look at these photos."""
+        return '<span class="seg2 pviews">' + "".join(f'<a href="{escape(f.url(view=k))}" class="{"on" if k == f.view else ""}">{ic(i, 16)}<span>{t}</span></a>' for k, i, t in VIEWS) + "</span>"
+
     def photo_head(f, n):
         """The title line of Photos: how many, what else there is to know, and the three ways to look at them."""
+        if f.album:
+            return S.album_head(f, n)
         every, all_ = len(f.phs), len(photo_order(f.d)["ids"])
         c = lambda k, v: int(f.fits[k, v].sum())
         line = lambda href, name, val: f'<a href="{href}"><span>{name}</span><b>{val}</b></a>'
@@ -282,11 +298,10 @@ def register(app, S):
                 + (f'<p class="muted">Whoto is still checking the dates of {f.wait:,} photos.</p>' if f.wait else "")
                 + (line("/unreadable", "Files that can’t be opened", f"{all_ - every:,}") if all_ > every else "")
                 + (line("/trash", "In Trash", f"{len(S.in_trash(f.d)):,}") if S.in_trash(f.d) else "") + "</div></details>")
-        views = "".join(f'<a href="{escape(f.url(view=k))}" class="{"on" if k == f.view else ""}">{ic(i, 16)}<span>{t}</span></a>' for k, i, t in VIEWS)
         return (f'<div class="phead"><h1>{"Favourites" if "favorite" in f.now else "Photos"}</h1><span class="pcount"><b>{n:,}</b>' + (f' <span>of {every:,}</span>' if f else "")
-                + f'</span>{info}<span class="seg2 pviews">{views}</span></div>')
+                + f'</span>{info}{view_links(f)}</div>')
 
-    S.Filter, S.spots, S.fitting, S.photo_list, S.photo_head = Filter, spots, fitting, photo_list, photo_head
+    S.Filter, S.spots, S.fitting, S.photo_list, S.photo_head, S.view_links = Filter, spots, fitting, photo_list, photo_head, view_links
 
     @app.route("/api/photos/facets")
     def photo_facets():

@@ -20,8 +20,8 @@ function acAttach(inp,o){const box=document.createElement('div');box.className='
   if(o.extra&&raw)items.push({search:true,url:'/search?q='+encodeURIComponent(raw),q:raw});
   if(o.allowNew&&raw&&!all.some(p=>p.name.toLowerCase()===q))items.push({new:true,name:raw});
   hi=items.length&&q?0:-1;
-  box.innerHTML=items.map((p,i)=>p.search?`<div class="aci ext" data-i="${i}"><span class="acx">${SVG_FIND}</span><span class="acn"><span>Search photos for</span> <b class="notr">${esc(p.q)}</b></span></div>`:p.url?`<div class="aci ext" data-i="${i}"><span class="acx">${p.kind==='place'?SVG_PIN:SVG_CAL}</span>`+
-   `<span class="acn">${esc(p.label)}</span><span class="acc">${p.n.toLocaleString()} photo${p.n>1?'s':''}</span></div>`:p.new?`<div class="aci new" data-i="${i}"><span class="acn">＋ New person “${esc(p.name)}”</span></div>`:
+  box.innerHTML=items.map((p,i)=>p.search?`<div class="aci ext" data-i="${i}"><span class="acx">${SVG_FIND}</span><span class="acn"><span>Search photos for</span> <b class="notr">${esc(p.q)}</b></span></div>`:p.url?`<div class="aci ext" data-i="${i}"><span class="acx">${p.kind==='place'?SVG_PIN:p.kind==='album'?SVG_ALB:SVG_CAL}</span>`+
+   `<span class="acn${p.kind==='album'?' notr':''}">${esc(p.label)}</span><span class="acc">${p.n.toLocaleString()} photo${p.n>1?'s':''}</span></div>`:p.new?`<div class="aci new" data-i="${i}"><span class="acn">＋ New person “${esc(p.name)}”</span></div>`:
    `<div class="aci" data-i="${i}"><img src="/face/${p.cover}.jpg" alt=""><span class="acn">${acMark(p.name,q)}</span>`+
    `<span class="acc">${p.n.toLocaleString()} photo${p.n>1?'s':''}</span></div>`).join('')
    ||`<div class="acnone">${q?(o.extra?'Nothing found for “':'No one named “')+esc(raw)+'”':'No named people yet'}</div>`;
