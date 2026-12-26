@@ -60,6 +60,10 @@ CREATE TABLE IF NOT EXISTS file_sums(       -- the SHA-256 of whole files that m
 CREATE TABLE IF NOT EXISTS not_copies(     -- user said these two photos aren't copies (a < b)
   a INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
   b INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE, PRIMARY KEY(a, b));
+CREATE TABLE IF NOT EXISTS moments(        -- shots of the same moment (moments.py): photos with the same grp
+  photo_id INTEGER PRIMARY KEY REFERENCES photos(id) ON DELETE CASCADE, grp INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS kept_photos(    -- similar photos you looked at and chose to keep: not asked about again
+  photo_id INTEGER PRIMARY KEY REFERENCES photos(id) ON DELETE CASCADE);
 CREATE TABLE IF NOT EXISTS photo_gps(       -- where the photo was taken (lat NULL: it has no location)
   photo_id INTEGER PRIMARY KEY REFERENCES photos(id) ON DELETE CASCADE, lat REAL, lon REAL, place TEXT);
 CREATE TABLE IF NOT EXISTS photo_edits(     -- dates, places and captions you changed (metadata.py)

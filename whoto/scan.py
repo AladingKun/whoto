@@ -282,6 +282,7 @@ def _rescan_photo(db, pid, mtime, size, result, changed):
                "nfaces=(SELECT COUNT(*) FROM faces WHERE photo_id=?) WHERE id=?", (mtime, size, w, h, taken, int(is_date(taken)), pid, pid))
     if changed:  # the file itself changed
         db.execute("DELETE FROM copy_pairs WHERE a=? OR b=?", (pid, pid))
+        db.execute("DELETE FROM moments WHERE photo_id=?", (pid,))
         db.execute("DELETE FROM photo_gps WHERE photo_id=?", (pid,))
     if taken:
         after_scan(db, pid, taken)
@@ -416,6 +417,7 @@ def _process_photo(db, path, mtime, size, result):
                    (mtime, size, w, h, taken, own, len(boxes), err, pid))
         db.execute("DELETE FROM faces WHERE photo_id=?", (pid,))
         db.execute("DELETE FROM copy_pairs WHERE a=? OR b=?", (pid, pid))
+        db.execute("DELETE FROM moments WHERE photo_id=?", (pid,))
         db.execute("DELETE FROM photo_gps WHERE photo_id=?", (pid,))
         after_scan(db, pid, taken)  # a date or place you changed stays
     else:
