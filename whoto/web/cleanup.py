@@ -1,5 +1,5 @@
-"""Clean up: what you may not need twice, or not any more. The same photo twice (copies.py), and screenshots, receipts and memes
-(kinds.py). Everything goes to Trash, never straight off the disk, and names, dates and places move to the photo you keep."""
+"""Clean up: what you may not need twice, or not any more. The same photo twice (copies.py), several shots of one moment (moments.py),
+and screenshots, receipts and memes (kinds.py). Everything goes to Trash, never straight off the disk, and names, dates and places move to the photo you keep."""
 
 import os
 import threading
@@ -9,13 +9,16 @@ from ..copies import copy_sets, find_copies, unchanged, why_kept
 from ..db import bump_photos_version, connect_db
 from ..kinds import KINDS, guess_kinds
 from ..look import LookError
+from ..moments import find_moments, keep_photos, moments
 from ..paths import shown_path
+from ..places import nice_date
 from .icons import ic
 
 HOW = {"same": "Identical file", "small": "Smaller", "again": "Saved again"}
 TABS = {"all": "All", "same": "Identical files", "small": "Smaller", "again": "Saved again"}
 KIND_CARDS = (("screenshot", "Screenshots"), ("receipt", "Receipts and bills"), ("meme", "Memes and greeting cards"))
 PER = 40
+SHOW = {"all": "All", "burst": "Bursts", "near": "Similar photos"}  # the tabs of Similar photos
 
 
 def register(app, S):
@@ -33,6 +36,11 @@ def register(app, S):
 
     def sets(d):
         return memo("copy_sets", lambda: copy_sets(d))
+
+    def alike(d, show="all"):
+        """The groups of similar photos (all, or only one sort)."""
+        l = memo("moments", lambda: moments(d, sets(d)))
+        return l if show == "all" else [g for g in l if g["burst"] == (show == "burst")]
 
     def of_kind(d, how):
         """The sets with only the copies of one sort (all: every one)."""
@@ -66,7 +74,10 @@ def register(app, S):
                 pass
             whole = find_copies(d, db_path, kinds, tell, lambda: COPIES["stop"])
             if whole:
+                COPIES.update(text="Looking for similar photos …")
+                find_moments(d, db_path, kinds)
                 d.execute("INSERT OR REPLACE INTO meta VALUES('copies_seen', ?)", (",".join(map(str, seen)),))
+                d.execute("INSERT OR REPLACE INTO meta VALUES('moments_seen', '1')")
                 d.commit()
             n = sum(len(e) for _, e in copy_sets(d))
             COPIES.update(state="done" if whole else "stopped", text=f"Found {n:,} extra {'copy' if n == 1 else 'copies'}" if whole else "Stopped looking for copies")
@@ -125,6 +136,41 @@ def register(app, S):
                 change.append((k, kw))
         return list(names.items()), change
 
+    def on_disk(d, ids):
+        """Those of these photos whose file is there now, and still the one Whoto knows: only they can be the ones that stay."""
+        out = set()
+        for i, path, size, mtime in _in(d, "SELECT id, path, size, mtime FROM photos WHERE id IN (?)", ids):
+            try:
+                if os.path.isfile(path) and unchanged(os.stat(path), size, mtime):
+                    out.add(i)
+            except OSError:
+                pass
+        return out
+
+    def to_trash(d, ids):
+        when = time.strftime("%Y-%m-%d %H:%M:%S")
+        d.executemany("UPDATE photos SET trashed=?, missing_since=? WHERE id=?", [(when, when, i) for i in ids])
+
+    @app.post("/api/cleanup/similar")
+    def cleanup_similar():
+        """One group of similar photos, as you decided: keep, trash (their ids, together the whole group). Nothing is taken over from
+        one to the other: they're different photos."""
+        d, b = db(), body()
+        keep, out = ({int(i) for i in b.get(k, [])} for k in ("keep", "trash"))
+        if not keep:
+            return jsonify(error="One of them has to stay. Choose another one to keep first.")
+        if keep & out or not any({r["id"] for r in g["photos"]} == keep | out for g in alike(d)):
+            return jsonify(error="These photos changed since the page loaded. Reload the page.")
+        if out and not on_disk(d, keep):
+            return jsonify(error="The files to keep can’t be found right now, or they changed. Is their drive connected? If it is, scan again.")
+        snap = snapshot(d, (), with_faces=False)
+        snap["kept"] = keep_photos(d, sorted(keep))
+        if out:
+            snap["trash"] = [[i, None] for i in sorted(out)]
+            bump_photos_version(d)
+            to_trash(d, sorted(out))
+        return done(d, snap, f"Moved {photos(len(out))} to Trash" if out else f"Kept {photos(len(keep))}")
+
     @app.post("/api/cleanup/trash")
     def cleanup_trash():
         """sets: [[the photo to keep, …], [its copies for Trash, …]], as chosen on the page. how, expect: also every other set of this
@@ -148,16 +194,8 @@ def register(app, S):
             if sum(len(e) for _, e in l) != int(b.get("expect", -1)):
                 return jsonify(error="These photos changed since the page loaded. Reload the page.")
             plan += [([k["id"]], [r["id"] for r, _ in e]) for k, e in l if k["id"] not in touched]
-        files = {r[0]: tuple(r)[1:] for r in _in(d, "SELECT id, path, size, mtime FROM photos WHERE id IN (?)", {i for k, _ in plan for i in k})}
-
-        def is_there(i):
-            """The photo that's kept must be on the disk now, and still be the one that was compared."""
-            path, size, mtime = files[i]
-            try:
-                return os.path.isfile(path) and unchanged(os.stat(path), size, mtime)
-            except OSError:
-                return False
-        there = [([i for i in k if is_there(i)], e) for k, e in plan]
+        good = on_disk(d, {i for k, _ in plan for i in k})
+        there = [([i for i in k if i in good], e) for k, e in plan]
         ok = [(k[0], e) for k, e in there if k]  # never the last one
         lost = len(there) - len(ok)
         ids = [i for _, e in ok for i in e]
@@ -169,8 +207,7 @@ def register(app, S):
         d.executemany("UPDATE faces SET person_id=?, pinned=1, auto=0, not_person=NULL WHERE id=?", [(p, f) for f, p in names])
         snap["meta"] = [x for k, kw in change for x in metadata.change(d, [k], **kw)[0]]
         bump_photos_version(d)
-        when = time.strftime("%Y-%m-%d %H:%M:%S")
-        d.executemany("UPDATE photos SET trashed=?, missing_since=? WHERE id=?", [(when, when, i) for i in ids])
+        to_trash(d, ids)
         return done(d, snap, f"Moved {photos(len(ids))} to Trash", lost=lost)
 
     @app.post("/api/cleanup/apart")
@@ -193,6 +230,51 @@ def register(app, S):
     def strip(ids):
         return '<div class="clthumbs">' + "".join(f'<img loading="lazy" src="/thumb/{i}.jpg" alt="">' for i in ids[:5]) + "</div>"
 
+    def similar_card(d, busy, find):
+        """Similar photos, on Clean up."""
+        l = alike(d)
+        if l:
+            what = (strip([g["photos"][0]["id"] for g in l]) + f'<p><b>{sum(len(g["photos"]) for g in l):,}</b> photos <span class="muted">in {len(l):,} group{"s" if len(l) != 1 else ""}</span></p>'
+                    '<div class="bar"><a class="btn pri" href="/cleanup/similar">Look through them</a></div>')
+        elif not S.look_on(d):
+            what = '<p class="muted">Whoto finds these by what’s in a photo. <a href="/search">Turn it on</a></p>'
+        elif not d.execute("SELECT 1 FROM meta WHERE k='moments_seen'").fetchone():
+            what = '<p class="muted">Several shots of the same moment. You choose which ones to keep.</p>' + ("" if busy else f'<div class="bar">{find("Look for similar photos")}</div>')
+        else:
+            what = '<p class="muted">None found.</p>'
+        return f'<section class="clcard"><h2>{ic("image", 20)}<span>Similar photos</span></h2>{what}</section>'
+
+    @app.route("/cleanup/similar")
+    def cleanup_similar_page():
+        d = db()
+        show = request.args.get("show") if request.args.get("show") in SHOW else "all"
+        l = alike(d, show)
+        total, per = len(l), PER // 2
+        pg = min(max(1, request.args.get("page", 1, type=int)), max(1, -(-total // per)))
+        n = {t: len(alike(d, t)) for t in SHOW}
+        tabs = '<div class="tabs">' + "".join(f'<a href="/cleanup/similar{"" if t == "all" else f"?show={t}"}" class="{"on" if t == show else ""}">{name} <span class="muted">{n[t]:,}</span></a>'
+                                              for t, name in SHOW.items() if n[t] or t in ("all", show)) + "</div>"
+        head = (f'<h1>Similar photos</h1>{tabs}<p class="muted"><span>Several shots of the same moment. Click Keep or Trash on each photo, then decide about the group.</span> '
+                '<span>Whoto never moves any of them on its own.</span></p>')
+        if not l:
+            return page("Similar photos", head + '<p class="muted">Nothing to look through. 🎉</p>', "cleansimilar")
+
+        def cell(r):
+            dims = f'{r["width"]:,} × {r["height"]:,}' if r["width"] and r["height"] else ""
+            return (f'<div class="clc keep" data-id="{r["id"]}" data-size="{r["size"] or 0}"><a href="/photo/{r["id"]}" data-view="{r["id"]}"><img loading="lazy" src="/thumb/{r["id"]}.jpg" alt=""></a>'
+                    f'<button type="button" class="clt" onclick="clTog(this)" aria-pressed="false"><span class="k">{ic("shield", 14)}Keep</span><span class="o">{ic("trash", 14)}Trash</span></button>'
+                    f'<div class="clw"><span class="notr">{dims} · {(r["size"] or 0) / 1e6:.1f} MB</span></div></div>')
+
+        def when(g):
+            r, s, k = g["photos"][0], g["seconds"], len(g["photos"])
+            place = next((x["place"] for x in g["photos"] if x["lat"] is not None and x["place"]), "")
+            took = f"{k} photos in the same second" if not s else f"{k} photos in {s} second{'s' if s != 1 else ''}" if s < 120 else f"{k} photos in {round(s / 60)} minutes"
+            return (f'<div class="clh"><b>{escape(nice_date(r["taken"]))}</b>' + (f'<span class="muted notr">{escape(place)}</span>' if place else "") + f'<span class="muted">{took}</span></div>')
+        rows = "".join(f'<section class="clset near">{when(g)}<div class="clr">{"".join(cell(r) for r in g["photos"])}</div>'
+                       '<div class="cla"><button class="clgo danger" onclick="clSim(this)"></button><button onclick="clSim(this,1)" title="Whoto won’t ask about them again">Keep all</button>'
+                       '<span class="clsum muted"></span></div></section>' for g in l[(pg - 1) * per:pg * per])
+        return page("Similar photos", head + rows + S.pager(pg, total, per, "/cleanup/similar" + ("" if show == "all" else f"?show={show}")) + "<script>clCount()</script>", "cleansimilar")
+
     @app.route("/cleanup")
     def cleanup():
         d = db()
@@ -212,6 +294,7 @@ def register(app, S):
         err = f'<p class="lookerr">{escape(COPIES["text"])}</p>' if COPIES["state"] == "error" else ""
         off = "" if S.look_on(d) else ('<p class="muted">Without searching by what’s in a photo, only identical files are found. <a href="/search">Turn it on to find smaller copies too</a></p>')
         cards = f'<section class="clcard"><h2>{ic("copy", 20)}<span>The same photo twice</span></h2>{first}{err}{off}</section>'
+        cards += similar_card(d, busy, find)
         f = S.Filter(d, [])
         kinds, on = S.kinds(d, f.ids)
         sizes = memo("sizes", lambda: dict(d.execute("SELECT id, size FROM photos WHERE missing_since IS NULL").fetchall()))

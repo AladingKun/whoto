@@ -133,7 +133,7 @@ def build(app, db_path, models_dir):
                 ("peoplemap", "/peoplemap", "Family", "network"), ("todo", "/todo", "Review", "todo"),
                 ("settings", "/settings", "Settings", "sliders")]
         nav = {"folders": "settings"}.get(nav, nav)  # where they live now
-        if nav == "cleancopies":
+        if nav in ("cleancopies", "cleansimilar"):
             nav, body = "todo", '<a class="crumb" href="/cleanup">‹ Clean up</a>' + body
         if nav in ("suggest", "check", "unsorted", "strangers", "edits", "cleanup"):  # the jobs of Review: show where you came from
             nav = "todo"
