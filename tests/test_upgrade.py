@@ -182,3 +182,29 @@ def test_everyone_is_in_people_after_the_update(library):
     assert "ok" in post(c, "/api/undo", {}).get_json()
     assert tuple(db.execute("SELECT name, locked, mark FROM persons WHERE id=?", (a,)).fetchone()) == ("Ann", 1, 2)
     db.close()
+
+
+def test_what_only_older_versions_wrote_is_gone(library):
+    """An old undo step still brings deleted faces back, and the face finder that was chosen is the nearest one there is."""
+    path = library[0]
+    c = whoto.create_app(str(path)).test_client()
+    db = whoto.open_db(path)
+    face = tuple(db.execute("SELECT * FROM faces ORDER BY id LIMIT 1").fetchone())
+    assert "ok" in post(c, "/api/faces/delete", {"ids": [face[0]]}).get_json()
+    i, data = db.execute("SELECT id, data FROM undo ORDER BY id DESC LIMIT 1").fetchone()
+    s = json.loads(data)
+    s["deleted"][0]["row"].append(1)
+    db.execute("UPDATE undo SET data=? WHERE id=?", (json.dumps({**s, "ignored": [[face[0], 0]]}), i))
+    db.execute("ALTER TABLE faces ADD COLUMN ignored INTEGER DEFAULT 0")
+    db.execute("CREATE INDEX faces_ignored ON faces(id) WHERE ignored=1")
+    db.execute("INSERT OR REPLACE INTO meta VALUES('finder', 'both')")
+    db.execute("INSERT OR REPLACE INTO meta VALUES('autoscan_new', '{\"photos\": 0, \"faces\": 0, \"gone\": 3, \"time\": \"\"}')")
+    db.execute("PRAGMA user_version=4")
+    db.commit()
+    db.close()
+    db = whoto.open_db(path)
+    assert "ignored" not in {r[1] for r in db.execute("PRAGMA table_info(faces)")} and whoto.get_finder(db) == "accurate"
+    assert not db.execute("SELECT 1 FROM meta WHERE k='autoscan_new'").fetchone()
+    assert "ok" in post(c, "/api/undo", {}).get_json()
+    assert tuple(db.execute("SELECT * FROM faces WHERE id=?", (face[0],)).fetchone()) == face
+    db.close()

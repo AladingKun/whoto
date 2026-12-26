@@ -157,7 +157,7 @@ def register(app, S):
         names, change = carry(d, ok)
         snap = snapshot(d, (), [f for f, _ in names])
         snap["trash"] = [[i, None] for i in ids]
-        d.executemany("UPDATE faces SET person_id=?, pinned=1, auto=0, not_person=NULL, ignored=0 WHERE id=?", [(p, f) for f, p in names])
+        d.executemany("UPDATE faces SET person_id=?, pinned=1, auto=0, not_person=NULL WHERE id=?", [(p, f) for f, p in names])
         snap["meta"] = [x for k, kw in change for x in metadata.change(d, [k], **kw)[0]]
         bump_photos_version(d)
         when = time.strftime("%Y-%m-%d %H:%M:%S")

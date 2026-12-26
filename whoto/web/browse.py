@@ -26,23 +26,6 @@ def register(app, S):
 
     LEAFLET_CLUSTER = '<link rel="stylesheet" href="/lib/MarkerCluster.css"><script src="/lib/leaflet.markercluster.js"></script>'
 
-    def moved(view, **more):
-        """Pages that are part of Photos now: where their addresses go. ids or person: people; show: faces."""
-        a = request.args
-        ids = [x for x in (a.get("ids") or a.get("person") or "").split(",") if x.strip().isdigit()][:5]
-        q = [("who", x.strip()) for x in ids] + ([("alone", "1")] if a.get("only") == "1" else [])
-        q += [("faces", {"people": "any", "named": "named"}[a["show"]])] if a.get("show") in ("people", "named") and not ids else []
-        q += [(k, v) for k, v in more.items() if v] + ([("as", view)] if view else []) + ([("sort", "old")] if a.get("sort") == "old" else [])
-        return redirect("/photos" + ("?" + urlencode(q, quote_via=quote, safe=",") if q else ""))
-
-    @app.route("/together")
-    def together():
-        return moved("")
-
-    @app.route("/nopeople")
-    def nopeople():
-        return moved("", faces="none")
-
     WEEK = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
     DAY_RE = r"\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])"
 
@@ -141,13 +124,12 @@ def register(app, S):
         return random.Random(f"{CAL_SEED}/{ks[0]}/{len(ks)}").choice(sorted(p for x, p in sc if x >= top - 0.08))
 
     @app.route("/calendar")
-    def old_calendar():
-        """A year in photos (y=, best=1). The rest is the calendar of Photos."""
+    def year_calendar():
+        """A year in photos (y=, best=1)."""
         a = request.args
         y = a.get("y", "")
         if a.get("best") != "1" or not re.fullmatch(r"\d{4}", y):
-            day = a.get("d", "") if re.fullmatch(DAY_RE, a.get("d", "")) else ""
-            return moved("" if day else "calendar", when=day or a.get("m") or y)
+            return redirect("/photos?as=calendar")
         d = db()
         count = {}
         for k, v in cal_info(d)[0].items():
@@ -404,10 +386,6 @@ def register(app, S):
     def places_stop():
         PLACES["stop"] = True
         return jsonify(ok=True)
-
-    @app.route("/places")
-    def old_places():
-        return moved("map", box=request.args.get("box"), photo=request.args.get("photo"))
 
     def map_page(f):
         """The photos of the filter on a map. It starts at the area chosen (box) or at one photo (photo=)."""

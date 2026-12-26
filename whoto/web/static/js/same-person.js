@@ -25,7 +25,7 @@ const svGo=()=>{const id=SV.ids[SV.at];history.replaceState(null,'','/suggest'+(
 const onceUp=f=>document.readyState==='loading'?addEventListener('DOMContentLoaded',f,{once:true}):f();
 function svInit(){const el=document.getElementById('sv');if(!el)return;SVD=JSON.parse(document.getElementById('svd').textContent);SV=svLoad(SVD.lib);
  if(!SVLIVE&&SV.ended)svFresh(SV);
- // people there's a question about since the last time (or left out by an older version's short rounds)
+ // people there's a question about since the last time
  if(!SVLIVE&&SV.ids)SV.ids.push(...SVD.people.filter(i=>!SV.ids.includes(i)&&!SV.seen.includes(i)));SVLIVE=true;
  // answers taken back somewhere else (the Undo button, another tab): their choices are there again
  const steps=new Set(SVD.steps);for(let i=SV.hist.length-1;i>=0;i--){const h=SV.hist[i];if(h.epoch!==SVD.epoch)h.step=null;if(!h.step||steps.has(h.step)||SVD.steps.length&&parseInt(h.step)<parseInt(SVD.steps[0]))continue;

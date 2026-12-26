@@ -251,7 +251,7 @@ def register(app, S):
         snap = snapshot(d, pids, list(w))
         for p in pids:
             d.execute("UPDATE persons SET locked=1 WHERE id=?", (p,))
-        d.executemany("UPDATE faces SET person_id=?, pinned=1, auto=0, not_person=NULL, ignored=0 WHERE id=?",
+        d.executemany("UPDATE faces SET person_id=?, pinned=1, auto=0, not_person=NULL WHERE id=?",
                       [(p, f) for f, (p, _, _) in w.items()])
         who = list(dict.fromkeys(n for _, n, _ in w.values()))
         return done(d, snap, f"Confirmed {nfaces(list(w))}: " + ", ".join(who[:4]) + (" …" if len(who) > 4 else ""))

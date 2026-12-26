@@ -410,7 +410,7 @@ def _process_photo(db, path, mtime, size, result):
     if old:
         pid = old["id"]
         # keep the user's labels if the file was only edited/re-saved
-        prev = db.execute("SELECT b.emb, f.person_id, f.pinned, f.not_person, f.auto, f.ignored FROM faces f "
+        prev = db.execute("SELECT b.emb, f.person_id, f.pinned, f.not_person, f.auto FROM faces f "
                           "JOIN face_blobs b ON b.id=f.id WHERE f.photo_id=?", (pid,)).fetchall()
         db.execute("UPDATE photos SET mtime=?, size=?, width=?, height=?, taken=?, own_date=?, nfaces=?, error=? WHERE id=?",
                    (mtime, size, w, h, taken, own, len(boxes), err, pid))
@@ -443,7 +443,7 @@ def _process_photo(db, path, mtime, size, result):
         rows.append((pid, float(b[0] / w), float(b[1] / h), float(b[2] / w), float(b[3] / h), float(s),
                      int(min(b[2] - b[0], b[3] - b[1])), embs[i].astype(np.float16).tobytes(), thumbs[i][0],
                      c["person_id"] if c else None, c["pinned"] if c else 0, c["not_person"] if c else None,
-                     c["auto"] if c else 0, thumbs[i][1], c["ignored"] if c else 0))
+                     c["auto"] if c else 0, thumbs[i][1]))
     add_faces(db, rows)
     if len(rows) != len(boxes):
         db.execute("UPDATE photos SET nfaces=? WHERE id=?", (len(rows), pid))

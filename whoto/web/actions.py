@@ -59,7 +59,6 @@ def register(app, S):
         d.executemany("UPDATE faces SET person_id=NULL WHERE person_id=?", [(p,) for p in created])
         d.executemany("UPDATE faces SET person_id=?, pinned=?, not_person=?, auto=? WHERE id=?",
                       [(p, pin, notp, au, fid) for fid, p, pin, notp, au in s["faces"]])
-        d.executemany("UPDATE faces SET ignored=? WHERE id=?", [(v, fid) for fid, v in s.get("ignored", [])])
         for pid, when in s.get("trash", []):  # into or out of Whoto's Trash
             d.execute("UPDATE photos SET trashed=?, missing_since=? WHERE id=?", (when, when, pid))
         if s.get("trash"):
@@ -250,7 +249,7 @@ def register(app, S):
         b = body()
         snap = snapshot(d, (person_by_name(d, b["name"], create=False),), b["ids"])
         dst = person_by_name(d, b["name"])
-        d.executemany("UPDATE faces SET person_id=?, pinned=1, auto=0, not_person=NULL, ignored=0 WHERE id=?", [(dst, int(i)) for i in b["ids"]])
+        d.executemany("UPDATE faces SET person_id=?, pinned=1, auto=0, not_person=NULL WHERE id=?", [(dst, int(i)) for i in b["ids"]])
         return done(d, snap, f"Moved {nfaces(b['ids'])} to {b['name']}")
 
     @app.post("/api/faces/confirm")
@@ -264,7 +263,7 @@ def register(app, S):
         snap = snapshot(d, (pid,), b["ids"])
         d.execute("UPDATE persons SET locked=1 WHERE id=?", (pid,))
         if b.get("add"):
-            d.executemany("UPDATE faces SET person_id=?, pinned=1, auto=0, not_person=NULL, ignored=0 WHERE id=?",
+            d.executemany("UPDATE faces SET person_id=?, pinned=1, auto=0, not_person=NULL WHERE id=?",
                           [(pid, int(i)) for i in b["ids"]])
             return done(d, snap, f"Added {nfaces(b['ids'])} to {pname(d, pid)}")
         d.executemany("UPDATE faces SET pinned=1, auto=0 WHERE id=? AND person_id=?", [(int(i), pid) for i in b["ids"]])

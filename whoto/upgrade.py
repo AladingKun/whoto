@@ -49,7 +49,25 @@ def _everyone(db):
             db.execute("UPDATE undo SET data=? WHERE id=?", (json.dumps(s), i))
 
 
-STEPS = [(2, _unused, False), (3, _every_file, False), (4, _everyone, True)]  # (number, what it does, does this version need it?). 1: everything before the steps had numbers
+def _settled(db):
+    """What only older versions wrote: the mark "not important" of faces (saved undo steps have it too), a face finder that isn't
+    offered any more, and a note about new photos without any."""
+    if "ignored" in {r[1] for r in db.execute("PRAGMA table_info(faces)")}:
+        db.execute("DROP INDEX IF EXISTS faces_ignored")
+        db.execute("ALTER TABLE faces DROP COLUMN ignored")
+    for i, data in db.execute("SELECT id, data FROM undo WHERE data LIKE '%\"deleted\"%' OR data LIKE '%\"ignored\"%'").fetchall():
+        s = json.loads(data)
+        s.pop("ignored", None)
+        for f in s.get("deleted", []):
+            f["row"] = f["row"][:13]
+        db.execute("UPDATE undo SET data=? WHERE id=?", (json.dumps(s), i))
+    db.execute("UPDATE meta SET v='accurate' WHERE k='finder' AND v='both'")
+    note = db.execute("SELECT v FROM meta WHERE k='autoscan_new'").fetchone()
+    if note and not any(json.loads(note[0]).get(k) for k in ("photos", "faces")):
+        db.execute("DELETE FROM meta WHERE k='autoscan_new'")
+
+
+STEPS = [(2, _unused, False), (3, _every_file, False), (4, _everyone, True), (5, _settled, True)]  # (number, what it does, does this version need it?). 1: everything before the steps had numbers
 NOW = STEPS[-1][0]
 SAY = [lambda text: print(text, flush=True)]  # who's told that an update runs (the window shows it: desktop.py)
 

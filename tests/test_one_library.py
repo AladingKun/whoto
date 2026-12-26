@@ -89,16 +89,6 @@ def test_the_same_photos_everywhere(lib):
         assert n == len(shown(c, f"/p/{a}?who={i}"))
 
 
-def test_old_addresses_still_work(lib):
-    _, ids, phs, c = lib
-    a, b = str(ids["A"]), str(ids["B"])
-    for u, want in ((f"/together?ids={a},{b}&only=1&sort=old", [("who", a), ("who", b), ("alone", "1"), ("sort", "old")]), ("/together", []), ("/nopeople", [("faces", "none")]), ("/calendar", [("as", "calendar")]),
-                    ("/calendar?y=2012", [("when", "2012"), ("as", "calendar")]), (f"/calendar?m=2012-06&person={a}", [("who", a), ("when", "2012-06"), ("as", "calendar")]),
-                    ("/calendar?d=2012-06-01&show=people", [("faces", "any"), ("when", "2012-06-01")]), ("/calendar?y=1801&best=1", [("as", "calendar")]),
-                    (f"/places?person={a},{b}", [("who", a), ("who", b), ("as", "map")]), ("/places?photo=3", [("photo", "3"), ("as", "map")]), ("/places?box=1,2,3,4", [("box", "1,2,3,4"), ("as", "map")])):
-        assert goes(c, u) == want, u
-
-
 def test_filters_stay_when_the_view_changes(lib):
     _, ids, phs, c = lib
     a = ids["A"]

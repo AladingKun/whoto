@@ -252,8 +252,6 @@ FINDER_34G = ("scrfd_34g_gnkps.onnx", "https://huggingface.co/immich-app/scrfd_3
 
 def get_finder(db):
     r = db.execute("SELECT v FROM meta WHERE k='finder'").fetchone()
-    if r and r[0] == "both":  # an option there used to be: every face either finder found
-        return "accurate"
     return r[0] if r and r[0] in FINDERS else "standard"
 
 

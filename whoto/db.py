@@ -21,10 +21,9 @@ FACES_DDL = """CREATE TABLE IF NOT EXISTS faces(
   pinned INTEGER DEFAULT 0,                -- confirmed: the user put this face here or confirmed it
   not_person INTEGER,                      -- user removed it from this person
   auto INTEGER DEFAULT 0,                  -- Whoto added it to a named person on its own (never trusted)
-  turn REAL,                               -- how far the face is turned: 1 straight, below SIDE_TURN side-on (9: not known)
-  ignored INTEGER DEFAULT 0);              -- no longer used (was "not important")"""
+  turn REAL);                              -- how far the face is turned: 1 straight, below SIDE_TURN side-on (9: not known)"""
 FACES_COLS = "id, photo_id, x1, y1, x2, y2, score, px, person_id, pinned, not_person, auto"
-FACES_COLS_ALL = FACES_COLS + ", turn, ignored"  # what Undo saves of a deleted face (older undo steps: FACES_COLS)
+FACES_COLS_ALL = FACES_COLS + ", turn"  # what Undo saves of a deleted face (older undo steps: FACES_COLS)
 # a face's blobs go when the face goes (also when its photo is deleted)
 BLOBS_TRIGGER = ("CREATE TRIGGER IF NOT EXISTS faces_del AFTER DELETE ON faces "
                  "BEGIN DELETE FROM face_blobs WHERE id=old.id; END")
@@ -108,11 +107,7 @@ def open_db(path):
     if "turn" not in cols and "emb" not in cols:  # filled in from the face pictures at the next update
         db.execute("ALTER TABLE faces ADD COLUMN turn REAL")
         db.commit()
-    if "ignored" not in cols and "emb" not in cols:
-        db.execute("ALTER TABLE faces ADD COLUMN ignored INTEGER DEFAULT 0")
-        db.commit()
-    if "emb" not in cols:  # small indexes: pages ask "which faces are side-on / not important" often
-        db.execute("CREATE INDEX IF NOT EXISTS faces_ignored ON faces(id) WHERE ignored=1")
+    if "emb" not in cols:  # a small index: pages ask "which faces are side-on" often
         db.execute(f"CREATE INDEX IF NOT EXISTS faces_side ON faces(id) WHERE turn<{SIDE_TURN}")
         db.commit()
     if "missing_since" not in {r["name"] for r in db.execute("PRAGMA table_info(photos)")}:
@@ -203,12 +198,11 @@ def _move_blobs(db):
 
 def add_faces(db, rows):
     """Insert faces. rows: (photo_id, x1, y1, x2, y2, score, px, emb bytes, thumb bytes,
-    person_id, pinned, not_person, auto[, turn[, ignored]]). Returns the new face ids."""
+    person_id, pinned, not_person, auto[, turn]). Returns the new face ids."""
     out = []
     for r in rows:
-        fid = db.execute("INSERT INTO faces(photo_id,x1,y1,x2,y2,score,px,person_id,pinned,not_person,auto,turn,ignored) "
-                         "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)", r[:7] + tuple(r[9:13]) + (r[13] if len(r) > 13 else None,
-                                                                   r[14] if len(r) > 14 else 0)).lastrowid
+        fid = db.execute("INSERT INTO faces(photo_id,x1,y1,x2,y2,score,px,person_id,pinned,not_person,auto,turn) "
+                         "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", r[:7] + tuple(r[9:13]) + (r[13] if len(r) > 13 else None,)).lastrowid
         db.execute("INSERT OR REPLACE INTO face_blobs(id, emb, thumb) VALUES(?,?,?)", (fid, r[7], r[8]))
         out.append(fid)
     return out

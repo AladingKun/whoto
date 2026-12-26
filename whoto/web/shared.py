@@ -47,9 +47,6 @@ def build(app, db_path, models_dir):
 
     cache = APP_DIR / "cache"
     cache.mkdir(parents=True, exist_ok=True)
-    for old in cache.glob("*_*.jpg"):  # older versions named thumbnails by photo number: remove those
-        if old.stem.replace("_", "").isdigit():
-            old.unlink(missing_ok=True)
 
     with closing(open_db(db_path)) as con:
         device.load(con)
@@ -840,8 +837,6 @@ def build(app, db_path, models_dir):
         bits = [f"{n['photos']:,} new photo{'s' if n['photos'] != 1 else ''}"] if n["photos"] else []
         if n["faces"]:
             bits.append(f"{n['faces']:,} new face{'s' if n['faces'] != 1 else ''}")
-        if not bits:  # noted by an older version: only photos that were gone
-            return ""
         return (f'<div class="newnote">{ic("image", 18)}<span><b>Found {", ".join(bits)}</b> <span class="muted">(last looked {escape(n["time"])})</span>. '
                 + ('The new faces are sorted when you <a href="/todo">update groups</a>.' if n["faces"] else "")
                 + '</span><a class="btn" href="/photos">See the newest</a><button class="x" title="Close" onclick="newSeen(this)">×</button></div>')
