@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 import whoto
-from conftest import client_for, get, post
+from conftest import client_for, get, post, settled_app
 from whoto import export, grouping, look
 
 
@@ -47,8 +47,8 @@ def test_the_daily_look_never_stays_busy(library, monkeypatch):
     assert S.JOB["state"] == "error" and "the drive went away" in S.JOB["text"]
 
 
-def test_a_changed_photo_gets_its_place_read_again(library):
-    app = whoto.create_app(str(library[0]))
+def test_a_changed_photo_gets_its_place_read_again(library, monkeypatch):
+    app = settled_app(library[0], monkeypatch)
     S = app.whoto
     d = whoto.open_db(library[0])
     d.execute("INSERT OR REPLACE INTO photo_gps(photo_id) SELECT id FROM photos")
