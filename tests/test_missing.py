@@ -1,5 +1,6 @@
 """Names are never lost because files aren't where they were: missing photos are kept and come back, moved photos are
 recognised, a folder can be relocated, and only the user removes missing photos for good."""
+import json
 import os
 import shutil
 import sqlite3
@@ -209,16 +210,22 @@ def test_a_library_from_before_is_updated(lib):
     assert scan(db_path, photos)[3] == 1 and missing(db_path) == 1 and name_of(db_path, fid) == "Anna"
 
 
-def test_copies_hidden_in_an_older_version_stay_hidden(lib):
-    """The page that hid copies is gone; what was hidden with it doesn't come back as new photos."""
+def test_an_upgraded_library_finds_every_file_again(lib):
+    """Files the scans of version 1.0 passed over are photos like any other."""
     db_path, photos, _ = lib
     p = str(photos / "p0_0.jpg")
     db = whoto.open_db(db_path)
     db.execute("DELETE FROM photos WHERE path=?", (p,))
-    db.execute("INSERT INTO left_out(path, kept, time) VALUES(?,?,'2025-01-01')", (p, str(photos / "p0_1.jpg")))
+    db.execute("CREATE TABLE left_out(path TEXT PRIMARY KEY, kept TEXT, time TEXT)")
+    db.execute("INSERT INTO left_out VALUES(?,?,'2025-01-01')", (p, str(photos / "p0_1.jpg")))
+    db.execute("INSERT INTO undo(time, label, data) VALUES('', 'Hid 1 copy', ?)", (json.dumps({"photo_cols": ["id", "path"], "photos": [[1, p]]}),))
+    db.execute("INSERT INTO undo(time, label, data) VALUES('', 'Named Anna', '{}')")
+    db.execute("PRAGMA user_version=2")
     db.commit()
     db.close()
+    db = whoto.open_db(db_path)
+    assert not db.execute("SELECT 1 FROM sqlite_master WHERE name='left_out'").fetchone()
+    assert [r[0] for r in db.execute("SELECT label FROM undo WHERE time=''")] == ["Named Anna"]
+    db.close()
     scan(db_path, photos)
-    assert not rows(db_path, "SELECT 1 FROM photos WHERE path=?", p)
-    c = client_for(db_path)
-    assert get(c, "/copies").status_code == 404 and "1 copies you hid earlier" in get(c, "/photos").get_data(as_text=True)
+    assert rows(db_path, "SELECT 1 FROM photos WHERE path=? AND missing_since IS NULL", p)

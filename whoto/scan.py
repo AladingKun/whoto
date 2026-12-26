@@ -11,7 +11,6 @@ import numpy as np
 
 from . import device, models
 from .common import MIN_FACE_PX
-from .copies import skip_left_out
 from .db import _FACE_CACHE, add_faces, bump_faces_version, bump_photos_version, emb_matrix, open_db
 from .grouping import recluster
 from .images import face_thumb, face_turn, list_images, load_for_scan, load_for_scan_fast
@@ -131,7 +130,7 @@ def scan_folders(db, roots, models_dir, workers=None, det_size=640, provider="au
     workers = workers or min(32, os.cpu_count() or 4)
     progress("Listing photos …", 0, 0)
     unread = []
-    files = skip_left_out(db, list_images(roots, workers, unread))
+    files = list_images(roots, workers, unread)
     info = {} if info is None else info
     known = _sort_out(db, files, roots, unread, info)
     trash = {r[0] for r in db.execute("SELECT path FROM photos WHERE trashed IS NOT NULL")}  # not read again, even if changed

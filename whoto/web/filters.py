@@ -259,7 +259,6 @@ def register(app, S):
 
     def photo_head(f, n):
         """The title line of Photos: how many, what else there is to know, and the three ways to look at them."""
-        hid = memo("hidden_copies", lambda: f.d.execute("SELECT COUNT(*) FROM left_out").fetchone()[0])  # by Duplicate photos, in an older version
         every, all_ = len(f.phs), len(photo_order(f.d)["ids"])
         c = lambda k, v: int(f.fits[k, v].sum())
         line = lambda href, name, val: f'<a href="{href}"><span>{name}</span><b>{val}</b></a>'
@@ -269,8 +268,7 @@ def register(app, S):
                 + (line("/photos?date=no", "Only the file’s date", f'{c("date", "no"):,}') if c("date", "no") else "")
                 + (f'<p class="muted">Whoto is still checking the dates of {f.wait:,} photos.</p>' if f.wait else "")
                 + (line("/unreadable", "Files that can’t be opened", f"{all_ - every:,}") if all_ > every else "")
-                + (line("/trash", "In Trash", f"{len(S.in_trash(f.d)):,}") if S.in_trash(f.d) else "")
-                + (f'<p class="muted">{hid:,} copies you hid earlier aren’t counted.</p>' if hid else "") + "</div></details>")
+                + (line("/trash", "In Trash", f"{len(S.in_trash(f.d)):,}") if S.in_trash(f.d) else "") + "</div></details>")
         views = "".join(f'<a href="{escape(f.url(view=k))}" class="{"on" if k == f.view else ""}">{ic(i, 16)}<span>{t}</span></a>' for k, i, t in VIEWS)
         return (f'<div class="phead"><h1>Photos</h1><span class="pcount"><b>{n:,}</b>' + (f' <span>of {every:,}</span>' if f else "")
                 + f'</span>{info}<span class="seg2 pviews">{views}</span></div>')

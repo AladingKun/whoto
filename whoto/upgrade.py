@@ -27,7 +27,13 @@ def _unused(db):
     db.execute("INSERT OR REPLACE INTO meta VALUES('pack', '1')")  # give the space back: see _pack
 
 
-STEPS = [(2, _unused, False)]  # (number, what it does, does this version need it?). 1: everything before the steps had numbers
+def _every_file(db):
+    """Scans read every photo in the folders: no list of files to pass over, and no undo steps that need it."""
+    db.execute("DROP TABLE IF EXISTS left_out")
+    db.execute("DELETE FROM undo WHERE data LIKE '%\"photo_cols\"%'")
+
+
+STEPS = [(2, _unused, False), (3, _every_file, False)]  # (number, what it does, does this version need it?). 1: everything before the steps had numbers
 NOW = STEPS[-1][0]
 SAY = [lambda text: print(text, flush=True)]  # who's told that an update runs (the window shows it: desktop.py)
 

@@ -52,8 +52,6 @@ CREATE TABLE IF NOT EXISTS undo(           -- what the user's last actions chang
 CREATE TABLE IF NOT EXISTS removed_faces(  -- faces the user deleted: not found again when the photo is rescanned
   id INTEGER PRIMARY KEY, photo_id INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE, emb BLOB NOT NULL);
 CREATE INDEX IF NOT EXISTS removed_faces_photo ON removed_faces(photo_id);
-CREATE TABLE IF NOT EXISTS left_out(       -- copies hidden in an older version: scans skip them
-  path TEXT PRIMARY KEY, kept TEXT, time TEXT);
 CREATE TABLE IF NOT EXISTS copy_pairs(      -- photos that were compared (copies.py): identical files, or how much the pictures differ
   a INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
   b INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE, same INTEGER NOT NULL, mean REAL, worst REAL, PRIMARY KEY(a, b));
