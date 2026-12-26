@@ -198,7 +198,7 @@ def register(app, S):
         lst = "".join(f'<div class="erow"><div class="echg"><b class="notr">{escape(os.path.basename(r["path"]))}</b>'
                       f'<div class="muted notr">{escape(shown_path(os.path.dirname(r["path"])))} · {(r["size"] or 0) / 1024:,.0f} KB</div><div>{why(r["error"], r["size"])}</div></div>'
                       f'<button onclick="reveal({r["id"]},this)">Show in folder</button></div>' for r in rows)
-        return page("Files that can’t be opened", '<a class="crumb" href="/photos">← Photos</a><h1>Files that can’t be opened</h1>'
+        return page("Files that can’t be opened", '<a class="crumb" href="/photos">‹ Photos</a><h1>Files that can’t be opened</h1>'
                     '<p class="muted">Try opening one in another program. If it opens there, save it again as a JPEG. If you have a good copy, put it in the same place: '
                     'the next scan reads it.</p>' + (f'<div class="elist">{lst}</div>' if rows else '<p class="muted">Every photo can be opened. 🎉</p>'), "photos")
 

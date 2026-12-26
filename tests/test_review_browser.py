@@ -325,3 +325,32 @@ def test_review_says_when_it_could_not_count(site):
     pg.wait_for_selector("#t-q .tnum[data-n]")
     assert pg.inner_text("#t-q .tnum") == "3 groups" or "group" in pg.inner_text("#t-q .tnum")
     assert pg.locator(".tsec:visible h2").count() >= 1 and "0 " not in pg.inner_text(".tsec >> nth=0")
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_no_page_is_wider_than_its_window(site, theme):
+    s = site(theme=theme)
+    for w in (1280, 900, 390):
+        s.pg.set_viewport_size({"width": w, "height": 720})
+        for u in ("/", "/photos", "/photos?as=calendar", "/todo", "/settings", "/folders", "/cleanup", "/strangers", f"/p/{s.who[0]}", f"/p/{s.who[0]}?tab=faces"):
+            s.open(u)
+            assert s.pg.evaluate("document.documentElement.scrollWidth") <= w, (u, w)
+
+
+def test_the_narrow_menu_is_kept(site):
+    s = site()
+    pg, wide = s.open("/todo"), "document.querySelector('.side').offsetWidth"
+    assert pg.evaluate(wide) > 200
+    pg.click(".navm")
+    s.open("/photos")
+    assert pg.evaluate(wide) == 64 and pg.locator(".side nav a").first.is_visible()
+
+
+def test_the_rare_tools_of_the_viewer(site):
+    s = site()
+    pg = s.open("/photos")
+    pg.locator("[data-view]").first.click()
+    pg.click(".vmore summary")
+    assert pg.locator("#vdel").is_visible() and pg.locator("#vreveal").is_visible()
+    pg.click(".vmore >> text=Add face")
+    assert pg.locator(".drawlayer").count() == 1 and pg.locator(".vmore[open]").count() == 0

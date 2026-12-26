@@ -105,7 +105,7 @@ function todoDone(){const box=document.getElementById('tdone');if(!box)return;co
  const n=l.children.length;box.hidden=!n;box.querySelector('summary').textContent='Completed tasks ('+n+')';document.querySelectorAll('.tsec').forEach(s=>s.hidden=!s.querySelector('.task'))}
 // the one thing to do now: what you stopped in the middle of, else the first with work left. j: null if the counts didn't come
 function todoNext(j){const el=document.getElementById('tnext');if(!el)return;const D=JSON.parse(document.getElementById('todod').textContent),n=k=>+((document.querySelector('#t-'+k+' .tnum')||{dataset:{}}).dataset.n||0),v=svLoad(D.lib),open=j&&j.ask&&svOpen(v);
- const card=(t,p,f,b,h)=>{el.innerHTML='<div class="tnt"><h2>'+t+'</h2><p class="muted">'+p+'</p><a class="btn pri" href="'+h+'">'+b+' <span aria-hidden="true">→</span></a></div><div class="tfaces">'+(f||[]).slice(0,5).map(x=>'<img src="/face/'+x+'.jpg" alt="">').join('')+'</div>'};
+ const card=(t,p,f,b,h)=>{el.innerHTML='<div class="tnt"><h2>'+t+'</h2><p class="muted">'+p+'</p><a class="btn pri" href="'+h+'">'+b+' <span aria-hidden="true">→</span></a></div><div class="tfaces">'+(f||[]).slice(0,3).map(x=>'<img src="/face/'+x+'.jpg" alt="">').join('')+'</div>'};
  if(open)return card('Carry on where you stopped','Person '+(v.at+1)+' of '+v.ids.length,j.faces.q,'Continue reviewing','/suggest');
  const go={name:()=>card('Who do you recognize?','Naming familiar people helps Whoto find more photos.',D.name,'Start naming','/strangers?tab=name'),
   q:()=>card('Is it the same person?','Your answers bring one person’s photos together.',j.faces.q,'Check matches','/suggest'),

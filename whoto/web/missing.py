@@ -22,7 +22,7 @@ def register(app, S):
         d = db()
         rows = d.execute("SELECT id, path, taken, missing_since, nfaces FROM photos WHERE missing_since IS NOT NULL AND trashed IS NULL "
                          "ORDER BY taken IS NULL, taken DESC, id DESC").fetchall()
-        crumb = '<a class="crumb" href="/folders">← Folders</a><h1>Missing photos</h1>'
+        crumb = '<a class="crumb" href="/folders">‹ Folders</a><h1>Missing photos</h1>'
         if not rows:
             return page("Missing photos", crumb + '<p class="muted">No photos are missing.</p>', "folders")
         named = d.execute("SELECT COUNT(*) FROM faces f JOIN photos h ON h.id=f.photo_id JOIN persons p ON p.id=f.person_id "

@@ -129,9 +129,9 @@ def register(app, S):
                          + "".join(f'<button type="button" data-d="{k}" aria-pressed="false"><i>{i}</i>{t}</button>' for k, i, t in (("same", "✓", "Same"), ("diff", "✕", "Different"), ("", "?", "Not sure")) if k or not one)
                          + "</div></div>")
         more = (f'<p class="muted">The {ASK} likeliest of {len(cands)} groups. The others come another time.</p>' if len(cands) > ASK else "")
-        bar = ('<div class="bar gbar svbar"><button id="svback" onclick="svUndo()" hidden>' + ic("undo", 16) + '<span>Undo last answer</span></button>'
+        bar = ('<div class="bar gbar svbar"><button id="svback" class="ghost" onclick="svUndo()" hidden>' + ic("undo", 16) + '<span>Undo last answer</span></button>'
                '<span class="svsum muted" role="status" aria-live="polite"></span><span class="sp"></span>'
-               f'<button id="svskip" onclick="svSkip()"><span>{"Skip for now" if one else "Skip"}</span> <kbd class="kb">S</kbd></button>'
+               f'<button id="svskip" class="ghost" onclick="svSkip()"><span>{"Skip for now" if one else "Skip"}</span> <kbd class="kb">S</kbd></button>'
                '<button class="pri" id="svgo" onclick="svApply()" disabled><span>Apply & next</span> <kbd class="kb notr">Enter</kbd></button></div>')
         n = len(groups)
         grid = f'<div class="svgrid {"g1" if one else "g2" if n == 2 else "g3" if n < 7 else "g4"}">{"".join(cards)}</div>'

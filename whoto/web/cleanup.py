@@ -229,7 +229,7 @@ def register(app, S):
         hid = d.execute("SELECT COUNT(*) FROM left_out").fetchone()[0]
         old = (f'<div class="tupd box">{ic("hidden", 20)}<div><b>Copies you hid earlier</b><div class="muted"><span>{hid:,} files are still on your disk, but not in Whoto.</span> '
                f'<span>Bring them back to delete them here.</span></div></div><button onclick="clHidden({hid})">Bring them back…</button></div>' if hid else "")
-        return page("Clean up", '<h1>Clean up</h1><p class="muted">Photos you may not need. You decide, and everything goes to Trash first. <a href="/trash">Open Trash</a></p>'
+        return page("Clean up", '<h1>Clean up</h1><p class="muted">Photos you may not need. You decide, and everything goes to Trash first. <a class="lnk" href="/trash">Open Trash</a></p>'
                     f'<div class="clgrid">{cards}</div><p class="muted">Documents, cards and IDs are never suggested here, except when the same file is there twice.</p>{old}<script>clPoll()</script>', "cleanup")
 
     @app.route("/cleanup/copies")

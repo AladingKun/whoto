@@ -39,7 +39,7 @@ def register(app, S):
             people.sort(key=lambda r: r["last"], reverse=True)
         people.sort(key=lambda r: (r["name"] is None, not (r["name"] and r["fav"])))  # favourites, then named, then the rest
         sec = lambda r: "fav" if r["name"] and r["fav"] else "named" if r["name"] else "unnamed"
-        SECS = {"fav": "★ Favourites", "named": "Named", "unnamed": "Not named yet"}
+        SECS = {"fav": "Favourites", "named": "Named", "unnamed": "Not named yet"}
         cnt = {}
         for r in people:
             cnt[sec(r)] = cnt.get(sec(r), 0) + 1
@@ -108,8 +108,8 @@ def register(app, S):
             for k, t, tip in (("most", "Most photos", "The people in the most photos first"),
                               ("az", "Name", "By name"),
                               ("recent", "Recently seen", "The people in your newest photos first")))
-            + '<span class="muted gsub">★ on a person makes them a favourite: always first</span></div>')
-        body = f'<div class="hrow"><h1>{head}</h1>{exp}</div>{"" if hidden else S.year_note(db()) + new_photos_note(db())}{htabs if nhid or hidden else ""}{sortsw if people else ""}<div class="grid">{cards}</div>{pager(pg, total, per, "/?hidden=1" if hidden else "/", "people")}'
+            + "</div>")
+        body = f'<div class="hrow"><h1>{head}</h1>{sortsw if people else ""}{exp}</div>{"" if hidden else S.year_note(db()) + new_photos_note(db())}{htabs if nhid or hidden else ""}<div class="grid">{cards}</div>{pager(pg, total, per, "/?hidden=1" if hidden else "/", "people")}'
         return page(head, body, "hidden" if hidden else "people")
 
     def welcome_html():

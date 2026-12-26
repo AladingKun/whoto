@@ -203,7 +203,7 @@ def register(app, S):
                 f'</div></details></div></div>'
                 + (f'<details class="fsubs"><summary>{len(subs):,} folder{"s" if len(subs) != 1 else ""} inside</summary>{sub_rows}</details>' if subs else "")
                 + '</div>')
-        body = ('<a class="crumb" href="/settings">← Settings</a><h1>Folders</h1><p class="muted">The folders Whoto looks in for photos. Your photos are never moved or deleted, '
+        body = ('<a class="crumb" href="/settings">‹ Settings</a><h1>Folders</h1><p class="muted">The folders Whoto looks in for photos. Your photos are never moved or deleted, '
                 'and a file only changes when you write a date, place or caption into it.</p>'
                 '<div id="scanjob" class="scanjob" style="display:none"><div class="sjtext"></div><div class="prog"><i></i></div>'
                 '<button class="sjstop" onclick="stopScan()">Stop</button></div>'
@@ -235,15 +235,22 @@ def register(app, S):
         bs = list_backups(db_path)
         roots = scan_roots(db())
         nfo = len(roots)
-        body = ('<h1>Settings</h1>'
+        body = ('<div class="sets"><h1>Settings</h1>'
+                + '<h2 class="fh2">General</h2>'
+                + card("eye", "Appearance", "Light or dark pages. Same as system follows your computer’s setting.",
+                       seg("theme", theme(), (("light", "Light"), ("dark", "Dark"), ("auto", "Same as system"))))
+                + card("people", "Language", "The language of Whoto’s pages. Place names, file names and camera details stay as they are.",
+                       seg("lang", lang(), NAMES.items()))
+                + '<h2 class="fh2">Photos</h2>'
                 + card("folder", "Photo folders", (f"Whoto looks for photos in {nfo:,} folder{'s' if nfo != 1 else ''}: "
                                                    + ", ".join(escape(shown_path(r)) for r in list(roots)[:3]) + (" …" if nfo > 3 else "") + "."
                                                    if nfo else "No folders yet."),
                        f'<a class="btn pri" href="/folders">{ic("folder", 16)}Folders and scanning</a>')
-                + card("people", "Language", "The language of Whoto’s pages. Place names, file names and camera details stay as they are.",
-                       seg("lang", lang(), NAMES.items()))
-                + card("eye", "Appearance", "Light or dark pages. Same as system follows your computer’s setting.",
-                       seg("theme", theme(), (("light", "Light"), ("dark", "Dark"), ("auto", "Same as system"))))
+                + card("scan", "New photos", "Whoto can look in your folders for new photos by itself: a minute after it starts, "
+                       "then once a day. Their faces are sorted at the next Update groups.",
+                       seg("autoscan", "off" if (db().execute("SELECT v FROM meta WHERE k='autoscan'").fetchone() or [""])[0] == "off" else "on",
+                           (("on", "Look every day"), ("off", "Only when I press Scan"))))
+                + '<h2 class="fh2">Finding faces</h2>'
                 + card("scan", "Face finder", "Finds the faces in your photos (who they are is worked out the same way with either). "
                        "New photos are scanned with it; a Full rescan on Folders reads the photos you have again.",
                        seg("finder", get_finder(db()), [(k, v[0]) for k, v in FINDERS.items()])
@@ -253,10 +260,7 @@ def register(app, S):
                        "otherwise the processor. A change counts from the next scan.",
                        seg("device", device.check_choice(db()), (("auto", "Automatic"), ("cpu", "Processor only")))
                        + '<div id="devst" class="devst"><span class="muted">Checking your graphics card …</span></div><script>devCheck()</script>')
-                + card("scan", "New photos", "Whoto can look in your folders for new photos by itself: a minute after it starts, "
-                       "then once a day. Their faces are sorted at the next Update groups.",
-                       seg("autoscan", "off" if (db().execute("SELECT v FROM meta WHERE k='autoscan'").fetchone() or [""])[0] == "off" else "on",
-                           (("on", "Look every day"), ("off", "Only when I press Scan"))))
+                + '<h2 class="fh2">Search and map</h2>'
                 + card("eye", "Search by what’s in the photo", "Finds photos by what they show, like “beach at sunset”, from the search box at the top. "
                        "It all happens on this computer.", S.look_box(db()))
                 + card("map", "Map", "The map on Places and on each photo’s page.",
@@ -265,6 +269,7 @@ def register(app, S):
                          'Your photos and their locations stay on this computer, but the map server sees which part of the map you look at.</span></div>'
                          '<div><b>Offline only</b> <span class="muted">A plainer map (countries, regions, towns) drawn on this computer. '
                          'Nothing goes over the internet.</span></div></div>')
+                + '<h2 class="fh2">Storage</h2>'
                 + card("shield", "Backups", "A copy of the library (names, confirmations, everything you sorted; not your photos). "
                        "A backup is also saved before big steps: taking a folder out, deleting photos, deleting faces of groups, updating groups."
                        + (f' Each one is about {bs[0]["size"] / 1e9:.1f} GB.' if bs else ""),
@@ -274,7 +279,7 @@ def register(app, S):
                        + seg("backup_keep", str(keep), [(str(k), f"Newest {k}") for k in BACKUP_KEEPS]) + '</div>'
                        '<p class="muted setnote">Backups you make with Back up now are always kept. Keeping fewer removes '
                        'the older ones at the next backup. <a href="/folders">See the backups</a></p>')
-                + '<p class="muted"><a href="/about">About Whoto</a></p>')
+                + '<p class="muted"><a href="/about">About Whoto</a></p></div>')
         return page("Settings", body, "settings")
 
     @app.post("/api/autoscan/seen")

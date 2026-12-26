@@ -1,7 +1,7 @@
 // ---- People cards: ★, name, hide right on the card, without reloading (the card moves or goes)
 function undoShow(label){const b=document.getElementById('undo');if(!b||!label)return;b.hidden=false;b.title='Undo: '+label+' (Ctrl+Z)';
  const l=b.querySelector('.ulbl');if(l)l.textContent=label}
-const SECN={fav:'★ Favourites',named:'Named',unnamed:'Not named yet'};
+const SECN={fav:'Favourites',named:'Named',unnamed:'Not named yet'};
 function secCount(grid,sec,d){const h=grid.querySelector(':scope>.gsec[data-sec="'+sec+'"] .gn');
  if(h)h.textContent=Math.max(0,+h.textContent.replace(/[^0-9]/g,'')+d).toLocaleString()}
 function secTidy(grid,sec){const h=grid.querySelector(':scope>.gsec[data-sec="'+sec+'"]');if(!h)return;const n=h.nextElementSibling;
@@ -30,7 +30,7 @@ async function favToggle(id,b){const on=!b.classList.contains('on');if(!await ap
   ntoast(on?'Added to favourites: shown first on People':'Removed from favourites',2500);return}
  b.title=on?'Favourite: shown first. Click to remove':'Make a favourite: shown first';
  const card=b.closest('.pcw[data-pid]');if(card)cardMove(card,on?'fav':'named',on?'end':'start');
- ntoast(on?'Added to favourites: now under ★ Favourites':'Removed from favourites',2500)}
+ ntoast(on?'Added to favourites: now under Favourites':'Removed from favourites',2500)}
 async function cardHide(id,b,h){const card=b.closest('.pcw[data-pid]');const j=await apiq('/api/person/'+id+'/hide',{hidden:h});if(!j)return;
  undoShow(j.label);ntoast(j.label+(h?': it’s under Hidden now':': it’s in People again')+'. Ctrl+Z undoes it.',3500);if(card)cardGone(card)}
 function cardRename(id,b){const card=b.closest('.pcw[data-pid]'),a=card.querySelector('.pcard'),n=a.querySelector('.n');

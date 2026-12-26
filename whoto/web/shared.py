@@ -130,7 +130,6 @@ def build(app, db_path, models_dir):
     def page(title, body, nav=""):
         d = db()
         nphotos = len(photo_order(d)["ids"])
-        nfaces = memo("nfaces", lambda: d.execute("SELECT COUNT(*) FROM faces").fetchone()[0])
         tabs = [("people", "/", "People", "people"), ("photos", "/photos", "Photos", "image"),
                 ("calendar", "/photos?as=calendar", "Calendar", "calendar"), ("places", "/photos?as=map", "Places", "map"),  # the same photos, looked at another way
                 *([("trash", "/trash", "Trash", "trash")] if nav == "trash" or S.in_trash(d) else []),
@@ -143,7 +142,7 @@ def build(app, db_path, models_dir):
             nav = "todo"
             if 'class="svtop"' not in body:  # (Same person? has it in its own line)
                 body = '<a class="crumb" href="/todo">‹ Review</a>' + body
-        navh = "".join(f'<a href="{u}" class="{"sub" if "?as=" in u or k == "trash" else ""}{" on" if nav == k else ""}">{ic(i, 18 if "?as=" in u or k == "trash" else 20)}<span>{t}</span></a>' for k, u, t, i in tabs)
+        navh = "".join(f'<a href="{u}" class="{"sub" if "?as=" in u or k == "trash" else "low" if k == "settings" else ""}{" on" if nav == k else ""}">{ic(i, 18 if "?as=" in u or k == "trash" else 20)}<span>{t}</span></a>' for k, u, t, i in tabs)
         people_js = memo("people_js", lambda: json.dumps(memo("named", lambda: named_people(d)), ensure_ascii=False).replace("</", "<\\/"))
         last = d.execute("SELECT id, label FROM undo ORDER BY id DESC LIMIT 1").fetchone()
         undo_btn = (f'<button id="undo" class="undo" data-step="{last["id"]}|{escape(last["label"])}" onclick="undo()" title="Undo: {escape(last["label"])} (Ctrl+Z)">'
@@ -155,8 +154,9 @@ def build(app, db_path, models_dir):
                 + f'<title>{escape(title)} · Whoto</title><link rel="icon" type="image/png" href="/icon.png"><style>{CSS_T[th]}</style><script>{JS}</script>'
                 + ('<script>MAPOFF=1</script>' if memo("mapoff", lambda: map_offline(d)) else "")
                 + '</head><body>'
-                f'<aside class="side"><a class="logo" href="/"><span class="lg"></span>Whoto</a><nav>{navh}</nav>'
-                f'<div class="sfoot">{nphotos:,} photos<br>{nfaces:,} faces<br><span>Your photos stay on this computer</span><a href="/about">About Whoto</a></div></aside>'
+                f'<aside class="side"><a class="logo" href="/"><span class="lg"></span><b class="notr">Whoto</b></a><nav>{navh}</nav>'
+                f'<div class="sfoot"><a href="/about" title="Your photos stay on this computer">{ic("lock", 16)}<span>Local library<small>{nphotos:,} photos</small></span></a>'
+                f'<button class="navm" onclick="navMini()" title="Narrow menu" aria-label="Narrow menu">{ic("side", 16)}</button></div></aside>'
                 f'<div class="app"><header>'
                 + ('<button class="hback" onclick="history.back()" title="Back" aria-label="Back">←</button><script>ownWindow()</script>' if OWN_WINDOW["up"] else "") +
                 f'<input id="find" type="search" placeholder="Find a person, date or place…" title="A name, a year (2015), a month (March 2015, 2015-03, 2015年3月), a day, or a place" autocomplete="off" spellcheck="false"><kbd class="fk">/</kbd>'
@@ -443,6 +443,8 @@ def build(app, db_path, models_dir):
         nf, phs = memo(("photos", pid), make)
         np_ = len(phs)
         name = escape(p["name"] or "")
+        ys = [x["taken"][:4] for x in phs if x["taken"] and x["taken"][:4].isdigit() and x["taken"][:4] > "1000"]
+        span = f"{min(ys)}–{max(ys)}" if ys and min(ys) != max(ys) else ys[0] if ys else ""
         hide_lbl = "Unhide" if p["hidden"] else "Hide person"
         npl = d.execute("SELECT COUNT(DISTINCT f.photo_id) FROM faces f JOIN photo_gps g ON g.photo_id=f.photo_id "
                         "WHERE f.person_id=? AND g.lat IS NOT NULL", (pid,)).fetchone()[0]
@@ -455,11 +457,11 @@ def build(app, db_path, models_dir):
                 + (f'<button class="favb fstar{" on" if p["fav"] else ""}" onclick="favToggle({pid},this)" '
                    f'title="{"Favourite: shown first on the People page. Click to remove" if p["fav"] else "Make a favourite: shown first on the People page"}">★</button>'
                    if p["name"] else "") + '</div>'
-                f'<div class="muted">{np_:,} photos · {nf:,} faces{" · not confirmed yet — give it a name to keep it" if not p["locked"] else ""}</div></div></div>'
+                f'<div class="muted">{np_:,} photos{f" · {span}" if span else ""} · {nf:,} faces{" · not confirmed yet — give it a name to keep it" if not p["locked"] else ""}</div></div>'
                 + f'<div class="bar"><div class="btngroup"><a class="btn" href="/photos?who={pid}" title="Search and filter all photos, starting with this person">{ic("image", 16)}Open in Photos</a>'
-                + (f'<a class="btn" href="/photos?who={pid}&as=map" title="Where the {npl:,} photos of {name or "this person"} with a location were taken">'
-                   f'{ic("map", 16)}Places</a>' if npl else "")
-                + f'<a class="btn" href="/photos?who={pid}&as=calendar" title="The days {name or "this person"} is in photos">{ic("calendar", 16)}Calendar</a></div>'
+                + (f'<a class="btn icb" href="/photos?who={pid}&as=map" title="Where the {npl:,} photos of {name or "this person"} with a location were taken" aria-label="Places">'
+                   f'{ic("map", 16)}</a>' if npl else "")
+                + f'<a class="btn icb" href="/photos?who={pid}&as=calendar" title="The days {name or "this person"} is in photos" aria-label="Calendar">{ic("calendar", 16)}</a></div>'
                 + f'<details class="more"><summary class="btn" title="More: merge, hide, break up, delete">{ic("more", 16)}More</summary><div class="menu">'
                 + (f'<button data-who="{name}" onclick="exportDlg([{pid}],this.dataset.who)"><b>Export their photos…</b>'
                    f'<span>Copy every photo of {name} into a folder (or just make a list).</span></button><hr>' if p["name"] else "")
@@ -474,14 +476,14 @@ def build(app, db_path, models_dir):
                 f'<b>Break up group</b><span>Not one person? Its faces go back to Individual faces.</span></button>'
                 f'<button class="mdanger" data-who="{name or "this group"}" onclick="delGroup({pid},this.dataset.who,{nf})">'
                 f'<b>Delete all faces…</b><span>For strangers: removes every face here from Whoto. Asks first.</span></button>'
-                f'</div></details></div>'
+                f'</div></details></div></div>'
                 f'<div class="tabs"><a href="/p/{pid}" class="{"on" if tab == "photos" else ""}">Photos</a>'
                 + f'<a href="/p/{pid}?tab=life" class="{"on" if tab == "life" else ""}" title="Their best photo of every year">Through the years</a>'
                 + (f'<a href="/p/{pid}?tab=family" class="{"on" if tab == "family" else ""}" title="Parents, children, siblings …">Family</a>'
                    if p["name"] else "")
                 + f'<a href="/p/{pid}?tab=faces" class="{"on" if tab == "faces" else ""}">Review faces</a>'
                 + (f'<a href="/p/{pid}?tab=maybe" class="{"on" if tab == "maybe" else ""}" title="Faces that look like {name or "this person"} but aren\'t in this group (some Whoto gave to someone else): pick the ones that are them">Look-alikes</a>'
-                   if p["locked"] else "") + '</div><br>')
+                   if p["locked"] else "") + '</div>')
         who = name or "this person"
         note = ""
         lr = d.execute("SELECT v FROM meta WHERE k='last_regroup'").fetchone()
@@ -634,7 +636,7 @@ def build(app, db_path, models_dir):
 
         def task(key, num, unit, title, text, href):
             n = '<i class="wait"></i>' if num is None else f'{num:,} {unit}{"s" if num != 1 else ""}' if unit else ""
-            return (f'<div class="task" id="t-{key}"><span class="ticon">{ic(TICON[key], 20)}</span>'
+            return (f'<div class="task" id="t-{key}"><span class="ticon k-{key}">{ic(TICON[key], 20)}</span>'
                     f'<div class="ttext"><a class="tgo" href="{href}">{title}</a><div class="muted">{text}</div></div>'
                     f'<span class="tnum"{"" if num is None else f" data-n={num}"}>{n}</span>{ic("chevron", 18)}</div>', num)
         secs = [("People", [

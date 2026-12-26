@@ -43,3 +43,7 @@ async function refresh(msg,o={}){const my=++REFRESH,main=document.querySelector(
  if(!o.still&&document.startViewTransition&&MOTION()&&!document.hidden)try{const t=document.startViewTransition(swap);t.ready.catch(()=>{});t.finished.catch(()=>{});await t.updateCallbackDone}catch(e){console.error(e)}  // (a faster next one skips this one's motion)
 else swap();
  if(msg)ntoast(msg,3000)}
+// the narrow menu: kept in this browser. Its icons say what they are when you point at them
+try{if(localStorage.getItem('navmini')==='1')document.documentElement.classList.add('mini')}catch(e){}
+function navMini(){const on=document.documentElement.classList.toggle('mini');try{localStorage.setItem('navmini',on?'1':'0')}catch(e){}dispatchEvent(new Event('resize'))}
+document.addEventListener('pointerover',e=>{const a=e.target.closest&&e.target.closest('.side nav a');if(a)a.title=a.offsetWidth<60?a.textContent:''});
