@@ -55,6 +55,8 @@ CREATE TABLE IF NOT EXISTS copy_pairs(      -- photos that were compared (copies
   a INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
   b INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE, same INTEGER NOT NULL, mean REAL, worst REAL, PRIMARY KEY(a, b));
 CREATE INDEX IF NOT EXISTS copy_pairs_b ON copy_pairs(b);
+CREATE TABLE IF NOT EXISTS file_sums(       -- the SHA-256 of whole files that may be identical (copies.py), and the file it was worked out from
+  photo_id INTEGER PRIMARY KEY REFERENCES photos(id) ON DELETE CASCADE, size INTEGER, mtime REAL, sum BLOB NOT NULL);
 CREATE TABLE IF NOT EXISTS not_copies(     -- user said these two photos aren't copies (a < b)
   a INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
   b INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE, PRIMARY KEY(a, b));
