@@ -7,6 +7,7 @@ import io
 import os
 import sys
 import tempfile
+import threading
 from pathlib import Path
 
 import numpy as np
@@ -100,6 +101,20 @@ def client_for(db_path):
     app = whoto.create_app(str(db_path))
     app.config["TESTING"] = True
     return app.test_client()
+
+
+def settled_app(db_path, monkeypatch):
+    """The app, after what it reads by itself at the start (where photos were taken) is finished:
+    for tests that look at that, or at what's running. The map's files aren't downloaded."""
+    monkeypatch.setattr("whoto.web.shared.ensure_map_files", lambda folder: None)
+    before = set(threading.enumerate())
+    app = whoto.create_app(str(db_path))
+    for name in ("places_at_start", "run_places"):  # the first starts the second
+        for t in set(threading.enumerate()) - before:
+            if name in t.name:
+                t.join(30)
+                assert not t.is_alive(), f"{name} didn't finish"
+    return app
 
 
 def post(client, url, body=None, **headers):
