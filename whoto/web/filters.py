@@ -21,9 +21,10 @@ from .kind import NAMES as KIND_NAMES
 FILTERS = {"faces": {"named": "People you named", "unnamed": "Only people without a name", "any": "Any face", "none": "No faces"},
            "place": {"yes": "With a location", "no": "Without a location"},
            "date": {"yes": "With its own date", "no": "Only the file’s date", "none": "No date"},
-           "favorite": {"1": "Favourites"}, "caption": {"yes": "With a caption", "no": "Without a caption"}, "kind": KIND_NAMES}
+           "favorite": {"1": "Favourites"}, "caption": {"yes": "With a caption", "no": "Without a caption"}, "kind": KIND_NAMES,
+           "blur": {"1": "Possibly blurry"}}
 # the four parts, and what in the address belongs to each
-PARTS = {"people": ("who", "alone", "faces"), "places": ("at", "box", "place"), "dates": ("when", "date"), "more": ("favorite", "kind", "caption")}
+PARTS = {"people": ("who", "alone", "faces"), "places": ("at", "box", "place"), "dates": ("when", "date"), "more": ("favorite", "kind", "blur", "caption")}
 CHIPS = {"people": ("people", "People"), "places": ("map", "Places"), "dates": ("calendar", "Date"), "more": ("sliders", "Filters")}
 VIEWS = (("grid", "grid", "Grid"), ("calendar", "calendar", "Calendar"), ("map", "map", "Map"))
 BEST = 200  # what a photo shows: this many count when they aren't listed best first (by date, on the calendar or the map)
@@ -126,6 +127,8 @@ def register(app, S):
 
         def fit(self, k, v):
             """Which photos fit one choice of FILTERS. (The kinds only when they're asked for: they need the numbers of every photo.)"""
+            if k == "blur":
+                return np.isin(self.ids, np.array(sorted(S.blurry(self.d)), np.int64))
             return S.kinds(self.d, self.ids)[0] == KINDS.index(v) if k == "kind" else self.fits[k, v]
 
         def __bool__(self):
@@ -196,7 +199,7 @@ def register(app, S):
             clear = f"/p/{self.of}" if self.of else escape(self.url([k for k, *_ in self.parts]))
             return f'<span class="fchips{" many" if n > 1 else ""}"{f" data-of={self.of}" if self.of else ""}{f" data-album={self.album['id']}" if self.album else ""}>{out}</span>' + (f'<a class="nclr" href="{clear}">Clear all</a>' if n > 1 else "") + (
                 '<button type="button" class="nsave" onclick="smartSave()" title="An album that keeps itself up to date with these filters">Save as smart album…</button>'
-                if (self.parts or self.of) and not self.text and not self.album else "")
+                if (self.parts or self.of) and not self.text and not self.album and "blur" not in self.now else "")
 
         def nofit(self):
             """Nothing fits all of it: what does without one part, most photos first."""
@@ -263,6 +266,9 @@ def register(app, S):
     def photo_list(f):
         """(how many photos, the filter line and the photos): for Photos and for a person's page."""
         rows, note, ranked = fitting(f)
+        if "blur" in f.now:
+            note = ('<p class="muted">Whoto’s guess: even the sharpest parts of these are soft. Look at each one before you decide. Select the good ones and choose They’re fine: '
+                    'Whoto won’t ask about them again.</p>') + note
         notes = (day_line(f) + together_line(f, rows) if f.view == "grid" else "") + note
         if not rows:
             return 0, f'<div class="pbar">{f.chips()}</div>{notes}' + (f.nofit() if len(f.parts) > (f.text != "") or not note else "")

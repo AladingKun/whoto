@@ -31,6 +31,8 @@ A private, AI-powered photo organiser that runs entirely on your computer. No cl
 | 💬 | **Search with a sentence** | “Anna and Ben in Beijing in 2019”: names, places and dates, in several languages |
 | 🌅 | **Search by what's in the photo** | “Beach at sunset”, “birthday cake”. An AI model on your computer looks at the pictures |
 | 📅 | **Photos and Calendar** | Every photo by date, a calendar shaded by how many, and **On this day** |
+| ⭐ | **Favourites and albums** | Star the photos you love and collect photos in albums. Smart albums fill themselves: “Anna, in Japan, in summer”. Nothing is copied or moved |
+| 🔍 | **Clean up, side by side** | Compare similar shots at full size, zoomed together, and find photos that may be blurry. Favourites and photos in albums are never suggested |
 | 🖼️ | **Six ways to look** | Squares, whole photos, masonry, a timeline by day, a contact sheet or one large photo at a time, in any size |
 | ✏️ | **Edit dates, places and captions** | Fix a wrong camera clock for a whole trip at once, date old scans, add places. In Whoto, or written into the files so other apps see it too |
 | 🗺️ | **Places** | A map of where your photos were taken, also without internet |
@@ -364,7 +366,8 @@ Click a section to open it.
 - **Photos:** every photo in one long list, newest first (or **Oldest first**), grouped by month, with a line at the side to go to any date.
   More photos load as you scroll.
 - **The viewer:** click any photo to see it full screen.
-  - **← →** (or swipe) for the previous or next photo, **F** shows or hides names on faces, **Esc** closes.
+  - **← →** (or swipe) for the previous or next photo, **N** shows or hides names on faces, **Esc** closes.
+  - **F** makes it a favourite, **B** adds it to an album.
   - **Show in folder** (or **O**) opens the folder in File Explorer with the photo selected.
   - **Zoom:** mouse wheel or pinch to zoom where the pointer is, drag to move, double-click to zoom in and again (or **0**) to fit.
 - **A photo's page** (**Details** in the viewer) has the photo and a panel beside it:
@@ -391,8 +394,13 @@ Click a section to open it.
 - **Back** takes you to the same photo in a long list. With animations switched off in Windows, Whoto has none either.
 - 🧭 **Grid · Calendar · Map**, at the top right of Photos, show the same photos three ways and keep what you filtered. Pick Anna, open the **Map** to see where she was, zoom in on Japan and click **Open these in Photos**, then the **Calendar** says when. **Calendar** and **Places** in the menu are shortcuts to these. A person's page has the same filter, for their photos.
 - 🔎 **Filter Photos** with the chips above them: **People** (pick faces, or *only people without a name*, *no faces* …), **Places**, **Date** (a year, month, season or range, or photos with *only the file's date*) and **Filters** (caption, what's in the photo). Every choice says how many photos it would leave. An active chip shows what it's set to, and **×** clears it. The line stays while you scroll, with the month you're in. **ⓘ** by the title tells how many photos have no date and which files can't be opened, and why.
+- ⭐ **Favourites:** the star on a photo, in the viewer (**F**) or on the selection bar. They're under Photos in the menu, and Clean up never suggests them.
+- 📚 **Albums** collect photos without copying or moving a file. Add photos from the selection bar, by right-clicking, with **B** in the viewer, or with **Add photos** on the album. Pin one to the menu, choose its cover. Deleting an album leaves its photos.
+  - **Smart albums:** filter Photos by people, places, dates and more, then **Save as smart album…**. New photos that fit appear in it by themselves.
 - 🧹 **Clean up** (Review › Clean up) finds photos you may not need: **the same photo twice** (identical files, smaller copies from chats, photos saved again), and your screenshots, receipts and memes. Whoto suggests which copy to keep, and you can change that. Files only count as identical when their whole contents are the same. Names, captions, dates and places move to the photo that stays, and everything goes to **Trash** first. Documents, cards and IDs are never suggested, except when the same file is there twice. In screenshots, receipts and memes, Whoto goes by what a picture looks like. Wrong? Right-click › **What is it?**
   - **Similar photos** shows several shots of the same moment next to each other, bursts too. You choose which to keep, one group at a time; Whoto never moves any of them on its own, and what you kept isn't asked about again. It compares how sharp the photos and their faces are, their light and who's in them, says which one it would keep and why, and points out photos that are much blurrier than the sharpest one. It compares photos taken within two minutes of each other, and needs searching by what's in a photo turned on.
+  - **Compare side by side** shows one group at a time, two photos next to each other. Zoom and drag both together, or see them at **100%**. **← →** picks the next one, **K** keeps it, **T** marks it for Trash, **F** makes it a favourite, **S** skips the group. Nothing moves until you click **Move … to Trash**, and Whoto remembers where you were.
+  - **Possibly blurry** are photos without a similar one where even the sharpest parts are soft. **Look for blurry photos** checks every photo once. It's a guess, so nothing is marked for you; choose **They're fine** for the good ones. Dark photos, small ones and scans dated before 2000 aren't judged, and a shaken photo can be missed.
 - 🖼️ **How photos are shown:** the button at the top right of every list of photos has **Squares**, **Whole photos** (rows, nothing cut off), **Masonry** (columns), **Timeline** (day by day, with the place), **Contact sheet** (very small, hundreds at once) and **Focus** (one large photo at a time, with date, place and names; arrow keys move). The slider, or **+** and **-**, changes the size. Whoto remembers your choice.
 - 🕰️ **Go to any date:** the line at the right of a long list has a bar for every month, longer when it has more photos. Hold and drag along it, and the photos follow; just pointing at it shows the month and a few of its photos. Pull left while dragging to go day by day. **Esc** cancels.
 - ✏️ **Edit when and where a photo was taken, and its caption:** **Edit** in the viewer (**E**) and on a photo's page, or for many at once from the selection bar or by right-clicking.
@@ -907,9 +915,10 @@ whoto/
 ├── scan.py         scanning folders for new and changed photos
 ├── grouping.py     grouping faces into people (Chinese whispers, Update groups)
 ├── family.py       relations between people
+├── albums.py       favourites, albums and smart albums
 ├── copies.py       finding the same photo twice, for Clean up
 ├── moments.py      several shots of the same moment, for Clean up
-├── quality.py      which of them is best: sharpness, faces, light
+├── quality.py      which of them is best: sharpness, faces, light; and which photos may be blurry
 ├── upgrade.py      numbered steps that bring an older library up to date
 ├── backups.py      backups of the library
 ├── export.py       a folder per person
@@ -932,6 +941,7 @@ whoto/
     ├── actions.py  the buttons: name, merge, confirm, move or delete faces, Undo
     ├── photos.py   Photos, a photo's page, thumbnails and face pictures
     ├── filters.py  the filter of Photos, which the list, calendar, map, search and people's pages share
+    ├── albums.py   favourites, albums and smart albums
     ├── browse.py   the calendar, the map and the search box
     ├── find.py     searching with a sentence, and by what a photo shows
     ├── meta.py     changing dates, places and captions

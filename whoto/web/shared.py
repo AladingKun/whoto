@@ -34,7 +34,7 @@ _STATIC = Path(__file__).resolve().parent / "static"
 I18N_JS, CSS = ((_STATIC / f).read_text(encoding="utf-8") for f in ("i18n.js", "whoto.css"))
 # the pages' script, put together from its parts. Page.js comes first (what the others use); photo-select.js must hear a click
 # before viewer.js, and face-menu.js closes an open menu before photo-select.js opens one
-JS_PARTS = ("idiomorph.min", "page", "motion", "people-cards", "page-parts", "family", "gallery", "scroll", "rail", "meta", "faces", "names", "face-menu", "photo-select", "favourites", "albums", "trash", "cleanup", "same-person",
+JS_PARTS = ("idiomorph.min", "page", "motion", "people-cards", "page-parts", "family", "gallery", "scroll", "rail", "meta", "faces", "names", "face-menu", "photo-select", "favourites", "albums", "trash", "cleanup", "compare", "same-person",
             "viewer", "pictures", "todo", "add-face", "folders", "strangers", "photo-page", "zoom", "chips", "filter", "places", "export", "progress")
 JS = "\n".join((_STATIC / "js" / f"{f}.js").read_text(encoding="utf-8") for f in JS_PARTS)
 

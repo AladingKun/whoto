@@ -31,6 +31,8 @@ Un organizador de fotos privado con IA que funciona por completo en tu ordenador
 | 💬 | **Buscar con una frase** | «Anna y Ben en Pekín en 2019»: nombres, lugares y fechas, en varios idiomas |
 | 🌅 | **Buscar por lo que hay en la foto** | «Playa al atardecer», «tarta de cumpleaños». Un modelo de IA en tu ordenador mira las fotos |
 | 📅 | **Fotos y Calendario** | Todas las fotos por fecha, un calendario más oscuro donde hay más, y **Tal día como hoy** |
+| ⭐ | **Favoritas y álbumes** | Marca las fotos que más te gustan y reúnelas en álbumes. Los álbumes inteligentes se llenan solos: «Anna, en Japón, en verano». No se copia ni se mueve nada |
+| 🔍 | **Limpiar, una al lado de otra** | Compara fotos parecidas a tamaño completo, con el zoom a la vez, y encuentra las que quizá estén borrosas. Las favoritas y las de álbumes nunca se sugieren |
 | 🖼️ | **Seis formas de ver** | Cuadrados, fotos enteras, mosaico, una cronología por días, una hoja de contactos o una foto grande cada vez, en cualquier tamaño |
 | ✏️ | **Editar fechas, lugares y descripciones** | Corrige el reloj de la cámara de todo un viaje a la vez, pon fecha a fotos escaneadas, añade lugares. En Whoto, o en los archivos para que otras apps también lo vean |
 | 🗺️ | **Lugares** | Un mapa de dónde hiciste tus fotos, también sin internet |
@@ -360,7 +362,7 @@ Haz clic en una sección para abrirla.
 - **Fotos:** todas las fotos en una lista larga, las más nuevas primero (o **Más antiguas primero**), agrupadas por mes, con una línea al lado para ir a cualquier fecha.
   Se cargan más fotos al desplazarte.
 - **El visor:** haz clic en cualquier foto para verla a pantalla completa.
-  - **← →** (o deslizar) para la foto anterior o siguiente, **F** muestra u oculta los nombres en las caras, **Esc** cierra.
+  - **← →** (o deslizar) para la foto anterior o siguiente, **N** muestra u oculta los nombres en las caras, **Esc** cierra.
   - **Mostrar en la carpeta** (o **O**) abre la carpeta en el Explorador de archivos con la foto seleccionada.
   - **Zoom:** rueda del ratón o pellizco para ampliar donde está el puntero, arrastra para moverte, doble clic para ampliar y otro (o **0**) para ajustar.
 - **La página de una foto** (**Detalles** en el visor) tiene la foto y un panel al lado:

@@ -89,3 +89,58 @@ def test_measuring_a_library(lib):  # noqa: F811
     assert "★ Recommended" in html and "Much blurrier" in html and html.count('data-pick="1"') == 1 and 'class="clc out"' not in html
     db.execute("UPDATE photos SET mtime=mtime+9 WHERE id=?", (ids["a3"],))
     assert len(db.execute(Q.TODO).fetchall()) == 1 and Q.judge_moments(db, g)[0] == [None], "a changed file is measured again"
+
+
+def test_blurry_by_itself():
+    im = scene()
+    soft = lambda s: cv2.GaussianBlur(im, (0, 0), s)
+    assert Q.softness(im) < Q.SOFT and Q.softness(soft(7)) > Q.SOFT
+    portrait = soft(9)
+    portrait[300:900, 500:1100] = im[300:900, 500:1100]
+    assert Q.softness(portrait) < Q.SOFT, "a background that's blurred on purpose"
+    noisy = np.clip(soft(1) + np.random.default_rng(1).normal(0, 8, im.shape), 0, 255).astype(np.uint8)
+    assert Q.softness(noisy) < Q.SOFT and Q.softness(np.full((900, 1200, 3), 120, np.uint8)) is None, "noise, and nothing to go by"
+
+
+def test_looking_for_blurry_photos(tmp_path):
+    from pathlib import Path
+    from PIL import Image
+    from conftest import post
+    path = tmp_path / "l.db"
+    db = whoto.open_db(path)
+    im = scene()
+    kinds = {1: im, 2: cv2.GaussianBlur(im, (0, 0), 8), 3: cv2.GaussianBlur(im, (0, 0), 8), 4: cv2.GaussianBlur((im * .1).astype(np.uint8), (0, 0), 8), 5: cv2.GaussianBlur(im, (0, 0), 9), 6: cv2.GaussianBlur(im, (0, 0), 8)}
+    for i, x in kinds.items():
+        f = tmp_path / f"{i}.jpg"
+        Image.fromarray(x).save(f, quality=95)
+        s = Path(f).stat()
+        db.execute("INSERT INTO photos(id, path, size, mtime, taken, width, height, own_date) VALUES(?,?,?,?,?,1600,1200,1)", (i, str(f), s.st_size, s.st_mtime, "1985-01-01 10:00:00" if i == 5 else f"201{i}-01-01 10:00:00"))
+    db.commit()
+    said = []
+    assert Q.measure_blur(db, lambda *a: said.append(a)) and said and not db.execute(Q.BLUR_TODO).fetchall()
+    assert Q.possibly_blurry(db) == {2, 3, 6}, "not the sharp one, the dark one, or the old scan"
+    c = client_for(path)
+    html = lambda u: get(c, u).get_data(as_text=True)
+    post(c, "/api/photos/favorite", {"ids": [3], "favorite": True})
+    page = html("/photos?blur=1")
+    assert 'data-view="2"' in page and 'data-view="6"' in page and not any(f'data-view="{i}"' in page for i in (1, 3, 4, 5)), "a favourite isn't suggested"
+    r = post(c, "/api/cleanup/fine", {"ids": [2]}).get_json()
+    assert r["label"] == "Kept 1 photo" and 'data-view="2"' not in html("/photos?blur=1")
+    post(c, "/api/undo", {})
+    assert 'data-view="2"' in html("/photos?blur=1")
+    assert Q.measure_blur(db, stop=lambda: True) and "error" in post(c, "/api/cleanup/fine", {"ids": []}).get_json()
+    db.close()
+
+
+def test_side_by_side(lib):  # noqa: F811
+    path, db, *_ = lib
+    M.find_moments(db, path)
+    Q.measure_moments(db)
+    c = client_for(path)
+    groups = M.moments(db, [])
+    page = get(c, "/cleanup/compare").get_data(as_text=True)
+    assert f"Group 1 of {len(groups)}" in page and "/cleanup/compare" in get(c, "/cleanup/similar").get_data(as_text=True)
+    last = groups[-1]["photos"]
+    page = get(c, f"/cleanup/compare?g={last[-1]['id']}").get_data(as_text=True)
+    assert f"Group {len(groups)} of {len(groups)}" in page and page.count('class="clc keep"') == len(last) and 'data-next=""' in page
+    assert "Group 1 of" in get(c, "/cleanup/compare?g=99999&show=nonsense").get_data(as_text=True)

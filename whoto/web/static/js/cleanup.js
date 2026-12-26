@@ -1,7 +1,7 @@
 // ---- Clean up (cleanup.py): look for copies, and choose which photos of a set go to Trash
 let CLT=0;async function clPoll(){clearTimeout(CLT);const b=document.getElementById('cljob');if(!b)return;let j;try{j=await(await fetch('/api/cleanup/status')).json()}catch(e){CLT=setTimeout(clPoll,1500);return}
  if(j.state!=='running'){await refresh();return}b.querySelector('.sjtext').textContent=j.text;b.querySelector('.prog i').style.width=(j.total?100*j.done/j.total:0)+'%';CLT=setTimeout(clPoll,700)}
-async function clFind(b){b.disabled=true;if(await apiq('/api/cleanup/find',{})){await refresh();jobsSoon()}else b.disabled=false}
+async function clFind(b,blur){b.disabled=true;if(await apiq('/api/cleanup/find',blur?{blur:true}:{})){await refresh();jobsSoon()}else b.disabled=false}
 const clIds=(s,c)=>[...s.querySelectorAll('.clc.'+c)].map(x=>+x.dataset.id),clN=n=>n.toLocaleString()+' photo'+(n===1?'':'s'),clMB=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':b?Math.max(b/1e6,.1).toFixed(1)+' MB':'0 MB';
 // What's marked comes from Whoto (data-auto: an identical file goes) until you say something else. What you said is kept in this
 // browser, for this library, until the group is done or you reset it: {photo: 'keep' | 'out' (you) | 'pick' (you pressed Mark all but …)}
@@ -19,7 +19,7 @@ function clCount(){const m=clMine();document.querySelectorAll('.clset').forEach(
   if(l.length&&!clIds(s,'keep').length)clMark(l.find(c=>c.dataset.pick)||l[0],true)});clSum()}
 function clSum(){let n=0;const all=new Map();document.querySelectorAll('.clset').forEach(s=>{const o=[...s.querySelectorAll('.clc.out')],k=o.length,b=s.querySelector('.clgo');n+=k;b.disabled=!k;b.textContent='Move '+clN(k)+' to Trash';o.forEach(x=>all.set(x.dataset.id,+x.dataset.size||0));
  const t=s.querySelector('.clsum');if(t)t.textContent=k?'Keeping '+clIds(s,'keep').length+' · Removing '+k+' · '+clMB(o.reduce((a,x)=>a+ +x.dataset.size,0)):''});const p=document.getElementById('clpage');if(p){p.disabled=!n;p.textContent='Move the '+clN(n)+' marked here to Trash'}
- const e=document.getElementById('clsel'),r=document.getElementById('clreset');if(e)e.textContent=clMB([...all.values()].reduce((a,x)=>a+x,0));if(r)r.hidden=![...document.querySelectorAll('.clc')].some(c=>clMine()[c.dataset.id])}
+ if(document.querySelector('.cmp'))cmpDraw();const e=document.getElementById('clsel'),r=document.getElementById('clreset');if(e)e.textContent=clMB([...all.values()].reduce((a,x)=>a+x,0));if(r)r.hidden=![...document.querySelectorAll('.clc')].some(c=>clMine()[c.dataset.id])}
 function clReset(){clForget([...document.querySelectorAll('.clc')].map(c=>c.dataset.id));clCount()}
 async function clSend(b,els){const j=await apiq('/api/cleanup/trash',b);if(!j)return;if(b.sets)clForget(b.sets.flat(2));if(els){dropEls(els);await new Promise(r=>setTimeout(r,MOTION()?220:0))}
  await refresh(null,{top:!!b.top});utoast(j.label);if(j.lost)ntoast(j.lost.toLocaleString()+' left alone: a file can’t be found right now, or it changed.',6000)}
@@ -34,4 +34,4 @@ function clPick(b){const s=b.closest('.clset'),m=clMine();s.querySelectorAll('.c
  if(!clIds(s,'keep').length){const c=s.querySelector('.clc[data-pick]')||s.querySelector('.clc');clSay(c,true)}clKeep();clSum()}
 // Similar photos: one group at a time, all of it. (all: keep every one, whatever is marked)
 async function clSim(b,all){const s=b.closest('.clset'),out=all?[]:clIds(s,'out'),ids=[...s.querySelectorAll('.clc')].map(x=>+x.dataset.id),keep=ids.filter(i=>!out.includes(i));
- const j=await apiq('/api/cleanup/similar',{keep,trash:out});if(!j)return;clForget(ids);dropEls([s]);await new Promise(r=>setTimeout(r,MOTION()?220:0));await refresh();utoast(j.label)}
+ const j=await apiq('/api/cleanup/similar',{keep,trash:out});if(!j)return;clForget(ids);if(s.matches('.cmp')){await cmpNext();if(document.querySelector('.cmp'))utoast(j.label);return}dropEls([s]);await new Promise(r=>setTimeout(r,MOTION()?220:0));await refresh();utoast(j.label)}

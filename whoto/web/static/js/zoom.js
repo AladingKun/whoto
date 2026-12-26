@@ -6,7 +6,7 @@ function zclamp(st){const z=zget(st),w=st.offsetWidth,h=st.offsetHeight;  // the
 function zapply(st){const z=zget(st);zclamp(st);st.style.transform=z.s>1?`translate(${z.x}px,${z.y}px) scale(${z.s})`:'';
  st.style.setProperty('--vz',z.s);st.classList.toggle('zoomed',z.s>1);
  if(st.id==='vstage')vel('vzoom').textContent=z.s>1?Math.round(z.s*100)+'% · drag to move · 0 or double-click: fit':'';
- if(z.s>1.3&&!z.full)zfull(st)}
+ if(z.s>1.3&&!z.full)zfull(st);if(st.closest('.cmp'))cmpAlso(st)}
 function zto(st,s,cx,cy){const z=zget(st);s=Math.max(1,Math.min(12,s));const r=st.getBoundingClientRect();
  const u=(cx-r.left)/z.s,v=(cy-r.top)/z.s;z.x+=(z.s-s)*u;z.y+=(z.s-s)*v;z.s=s;zapply(st)}
 function zstep(st,k){const r=st.parentElement.getBoundingClientRect();zto(st,zget(st).s*k,r.left+r.width/2,r.top+r.height/2)}

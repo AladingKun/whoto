@@ -31,6 +31,8 @@ Um organizador de fotos privado com IA que roda inteiramente no seu computador. 
 | 💬 | **Pesquisar com uma frase** | “Anna e Ben em Pequim em 2019”: nomes, lugares e datas, em vários idiomas |
 | 🌅 | **Pesquisar pelo que há na foto** | “Praia ao pôr do sol”, “bolo de aniversário”. Um modelo de IA no seu computador olha as fotos |
 | 📅 | **Fotos e Calendário** | Todas as fotos por data, um calendário mais escuro onde há mais, e **Neste dia** |
+| ⭐ | **Favoritas e álbuns** | Marque as fotos de que mais gosta e reúna fotos em álbuns. Os álbuns inteligentes se preenchem sozinhos: “Anna, no Japão, no verão”. Nada é copiado nem movido |
+| 🔍 | **Limpar, lado a lado** | Compare fotos parecidas em tamanho real, com o zoom junto, e encontre as que talvez estejam borradas. Favoritas e fotos em álbuns nunca são sugeridas |
 | 🖼️ | **Seis formas de ver** | Quadrados, fotos inteiras, mosaico, linha do tempo por dia, folha de contatos ou uma foto grande por vez, em qualquer tamanho |
 | ✏️ | **Editar datas, lugares e legendas** | Corrija o relógio da câmera de uma viagem inteira de uma vez, date fotos escaneadas, adicione lugares. No Whoto, ou nos arquivos para outros apps verem também |
 | 🗺️ | **Lugares** | Um mapa de onde suas fotos foram tiradas, também sem internet |
@@ -360,7 +362,7 @@ Clique numa seção para abri-la.
 - **Fotos:** todas as fotos numa lista longa, as mais novas primeiro (ou **Mais antigas primeiro**), agrupadas por mês, com uma linha ao lado para ir a qualquer data.
   Mais fotos carregam conforme você rola.
 - **O visualizador:** clique em qualquer foto para vê-la em tela cheia.
-  - **← →** (ou deslizar) para a foto anterior ou seguinte, **F** mostra ou esconde nomes nos rostos, **Esc** fecha.
+  - **← →** (ou deslizar) para a foto anterior ou seguinte, **N** mostra ou esconde nomes nos rostos, **Esc** fecha.
   - **Mostrar na pasta** (ou **O**) abre a pasta no Explorador de Arquivos com a foto selecionada.
   - **Zoom:** roda do mouse ou pinça para ampliar onde está o ponteiro, arrastar para mover, clique duplo para ampliar e de novo (ou **0**) para ajustar.
 - **A página de uma foto** (**Detalhes** no visualizador) tem a foto e um painel ao lado:

@@ -12,7 +12,7 @@ from ..look import LookError
 from ..moments import find_moments, keep_photos, moments
 from ..paths import shown_path
 from ..places import nice_date
-from ..quality import judge_moments, measure_moments
+from ..quality import BLUR_TODO, judge_moments, measure_blur, measure_moments, possibly_blurry
 from .icons import ic
 
 HOW = {"same": "Identical file", "small": "Smaller", "again": "Saved again"}
@@ -48,6 +48,15 @@ def register(app, S):
     def judged(d):
         """What quality.py says about each group of alike(d), and the names of people."""
         return memo("judged", lambda: judge_moments(d, alike(d)))
+
+    def blurry(d):
+        """Photos that are possibly blurry and have no sharper one next to them. Not the protected ones, nor what isn't really a photo."""
+        def make():
+            ids = possibly_blurry(d) - S.protected(d) - {r["id"] for g in alike(d) for r in g["photos"]}
+            f = S.Filter(d, [])
+            return ids.intersection(f.ids[S.kinds(d, f.ids)[0] == KINDS.index("photo")].tolist()) if ids else ids
+        return memo("blurry", make)
+    S.blurry = blurry
 
     def of_kind(d, how):
         """The sets with only the copies of one sort (all: every one)."""
@@ -108,7 +117,7 @@ def register(app, S):
     def now(d):
         return (*d.execute("SELECT COUNT(*), IFNULL(MAX(id), 0) FROM photos").fetchone(), 1)
 
-    def run():
+    def run(blur=False):
         d = connect_db(db_path)
         try:
             def tell(text, n, total):
@@ -118,6 +127,10 @@ def register(app, S):
                     time.sleep(1)
             seen, kinds = now(d), {}
             tell("Starting …", 0, 0)
+            if blur:
+                whole = measure_blur(d, tell, lambda: COPIES["stop"])
+                COPIES.update(state="done" if whole else "stopped", text="Looked for blurry photos" if whole else "Stopped looking for blurry photos")
+                return
             try:
                 if S.look_on(d):
                     ids, k = guess_kinds(d, db_path, models_dir)
@@ -135,7 +148,7 @@ def register(app, S):
             n = sum(len(e) for _, e in copy_sets(d))
             COPIES.update(state="done" if whole else "stopped", text=f"Found {n:,} extra {'copy' if n == 1 else 'copies'}" if whole else "Stopped looking for copies")
         except Exception as e:
-            COPIES.update(state="error", text=f"Looking for copies stopped: {type(e).__name__}: {e}")
+            COPIES.update(state="error", text=f"Looking for {'blurry photos' if blur else 'copies'} stopped: {type(e).__name__}: {e}")
         finally:
             d.close()
 
@@ -145,7 +158,7 @@ def register(app, S):
             if COPIES["state"] == "running":
                 return jsonify(ok=True)
             COPIES.update(state="running", text="Starting …", done=0, total=0, stop=False)
-        threading.Thread(target=run, daemon=True).start()
+        threading.Thread(target=run, args=(body().get("blur") is True,), daemon=True).start()
         return jsonify(ok=True)
 
     @app.route("/api/cleanup/status")
@@ -156,6 +169,14 @@ def register(app, S):
     def cleanup_stop():
         COPIES["stop"] = True
         return jsonify(ok=True)
+
+    @app.post("/api/cleanup/fine")
+    def cleanup_fine():
+        """These possibly blurry photos are fine: not asked about again."""
+        d = db()
+        snap = snapshot(d, (), with_faces=False)
+        snap["kept"] = keep_photos(d, sorted({int(i) for i in body().get("ids", [])}))
+        return done(d, snap, f"Kept {photos(len(snap['kept']))}") if snap["kept"] else jsonify(error="Nothing changed.")
 
     def carry(d, plan):
         """What the kept photos take over from their copies: ([(face, person)], [(photo, what to change)]). Names you confirmed, for faces
@@ -287,7 +308,7 @@ def register(app, S):
         return done(d, snap, f"Not copies: {photos(len(ids))}")
 
     def job_box():
-        return ('<div id="cljob" class="scanjob"><div class="sjtext">Looking for copies …</div><div class="prog"><i></i></div>'
+        return ('<div id="cljob" class="scanjob"><div class="sjtext">Starting …</div><div class="prog"><i></i></div>'
                 '<button class="sjstop" onclick="apiq(\'/api/cleanup/stop\',{})">Stop</button></div>' if COPIES["state"] == "running" else "")
 
     def overview(d):
@@ -300,9 +321,61 @@ def register(app, S):
         row = lambda icon, name, url, ids, n=None: (icon, name, url, len(ids) if n is None else n, ids)
         near = [(name, f"/cleanup/similar?show={k}", sum(len(g["photos"]) for g in alike(d, k)), go[k]) for k, name in (("burst", "Bursts"), ("near", "Similar photos"))]
         return [("The same photo twice", [row("copy", TABS[t] if t != "small" else "Smaller copies", f"/cleanup/copies?show={t}", go[t], sum(len(e) for _, e in of_kind(d, t))) for t in ("same", "small", "again")]),
-                ("Several of one moment", [row("image", name, url, ids, n) for name, url, n, ids in near]
-                 + [row("image", "Much blurrier than a similar photo", "/cleanup/similar?show=blur", go["blur"])]),
+                ("Several of one moment", [row("image", name, url, ids, n) for name, url, n, ids in near]),
+                ("Blurry photos", [row("image", "Much blurrier than a similar photo", "/cleanup/similar?show=blur", go["blur"]),
+                                   row("image", "Possibly blurry", "/photos?blur=1", [], len(blurry(d)))]),
                 ("Other", [row("image", name, f"/photos?kind={k}", free(of[k]), len(of[k])) for k, name in KIND_CARDS] if on is not None or any(of.values()) else [])]
+
+    def cell(d, r, j, names):
+        """One of several similar photos. j: what quality.py says about the group."""
+        i, note = r["id"], ""
+        if j and i == j["best"]:
+            note = f'<div class="clbest"><b>★ Recommended</b>{"".join(f"<span>{w}</span>" for w in j["why"])}</div>'
+        elif j and i in j["also"]:
+            who = escape(names[j["also"][i]])
+            note = f'<div class="clbest"><span data-t="{{x}} isn’t in the recommended one" data-x="{who}">{who} isn’t in the recommended one</span></div>'
+        elif j and i in j["blurry"]:
+            note = '<div class="clblur">Much blurrier than the sharpest one</div>'
+        note += why_stays(d, i)
+        pick = ' data-pick="1"' if j and (i == j["best"] or i in j["also"]) or i in S.protected(d) else ""
+        best = ' data-best="1"' if j and i == j["best"] else ""
+        dims = f'{r["width"]:,} × {r["height"]:,}' if r["width"] and r["height"] else ""
+        return (f'<div class="clc keep" data-id="{i}" data-size="{r["size"] or 0}" data-side="{max(r["width"] or 0, r["height"] or 0)}" data-star="{int(i in S.starred(d))}"{pick}{best}>'
+                f'<a href="/photo/{i}" data-view="{i}"><img loading="lazy" src="/thumb/{i}.jpg" alt=""></a>{note}'
+                f'<button type="button" class="clt" onclick="clTog(this)" aria-pressed="false"><span class="k">{ic("shield", 14)}Keep</span><span class="o">{ic("trash", 14)}Trash</span></button>'
+                f'<div class="clw"><span class="notr">{dims} · {(r["size"] or 0) / 1e6:.1f} MB</span></div></div>')
+
+    def when(g):
+        r, s, k = g["photos"][0], g["seconds"], len(g["photos"])
+        place = next((x["place"] for x in g["photos"] if x["lat"] is not None and x["place"]), "")
+        took = f"{k} photos in the same second" if not s else f"{k} photos in {s} second{'s' if s != 1 else ''}" if s < 120 else f"{k} photos in {round(s / 60)} minutes"
+        return (f'<div class="clh"><b>{escape(nice_date(r["taken"]))}</b>' + (f'<span class="muted notr">{escape(place)}</span>' if place else "") + f'<span class="muted">{took}</span></div>')
+
+    def decide(j, more=""):
+        """The buttons under a group."""
+        return ('<div class="cla"><button class="clgo danger" onclick="clSim(this)"></button><button onclick="clSim(this,1)" title="Whoto won’t ask about them again">Keep all</button>' + more
+                + (f'<button onclick="clPick(this)" title="Marks the others for Trash. Nothing is moved yet">{"Mark all but the recommended ones" if j["also"] else "Mark all but the recommended one"}</button>' if j and j["best"] else "") +
+                '<span class="clsum muted"></span></div>')
+
+    @app.route("/cleanup/compare")
+    def cleanup_compare():
+        """One group of similar photos, two at a time and as big as they fit (compare.js). g: a photo of the group."""
+        d, a = db(), request.args
+        show = a.get("show") if a.get("show") in SHOW else "all"
+        l, more = alike(d, show), "" if show == "all" else f"&show={show}"
+        back = "/cleanup/similar" + ("" if show == "all" else f"?show={show}")
+        if not l:
+            return page("Compare", f'<h1>Similar photos</h1><p class="muted">Nothing to look through. 🎉</p><a class="btn" href="{back}">Similar photos</a>', "cleansimilar")
+        g = a.get("g", 0, type=int)
+        at = next((n for n, x in enumerate(l) if any(r["id"] == g for r in x["photos"])), 0)
+        url = lambda n: f'/cleanup/compare?g={l[n]["photos"][0]["id"]}{more}' if 0 <= n < len(l) else ""
+        go = lambda n, sign, t: f'<a class="btn icb" href="{url(n)}" title="{t}" aria-label="{t}">{sign}</a>' if url(n) else f'<span class="btn icb off">{sign}</span>'
+        told, names = judge_moments(d, [l[at]])
+        strip = "".join(cell(d, r, told[0], names) for r in l[at]["photos"])
+        return page("Compare", f'<div class="cmph"><a class="crumb" href="{back}">‹ Similar photos</a><b>Group {at + 1:,} of {len(l):,}</b>{go(at - 1, "‹", "Previous group")}{go(at + 1, "›", "Next group")}{when(l[at])}'
+                    '<span class="cmpz_"><label><input type="checkbox" id="cmpsync" onchange="cmpSync(this.checked)"><span>Zoom both together</span></label><button onclick="cmpFit()">Fit</button><button onclick="cmpFull()">100%</button></span></div>'
+                    f'<section class="clset near cmp" data-next="{escape(url(at + 1))}" data-back="{back}" data-at="{l[at]["photos"][0]["id"]}" data-show="{show}"><div class="cmp2" id="cmp2"></div>'
+                    f'<div class="clr">{strip}</div>{decide(told[0], """<button onclick="cmpSkip()" title="Decide later (S)">Skip</button>""")}</section>{save_line(d, [])}<script>clCount()</script>', "todo")
 
     @app.route("/cleanup/similar")
     def cleanup_similar_page():
@@ -319,35 +392,13 @@ def register(app, S):
         if not l:
             return page("Similar photos", head + '<p class="muted">Nothing to look through. 🎉</p>', "cleansimilar")
 
-        def cell(r, j):
-            i, note = r["id"], ""
-            if j and i == j["best"]:
-                note = f'<div class="clbest"><b>★ Recommended</b>{"".join(f"<span>{w}</span>" for w in j["why"])}</div>'
-            elif j and i in j["also"]:
-                who = escape(names[j["also"][i]])
-                note = f'<div class="clbest"><span data-t="{{x}} isn’t in the recommended one" data-x="{who}">{who} isn’t in the recommended one</span></div>'
-            elif j and i in j["blurry"]:
-                note = '<div class="clblur">Much blurrier than the sharpest one</div>'
-            note += why_stays(d, i)
-            pick = ' data-pick="1"' if j and (i == j["best"] or i in j["also"]) or i in S.protected(d) else ""
-            dims = f'{r["width"]:,} × {r["height"]:,}' if r["width"] and r["height"] else ""
-            return (f'<div class="clc keep" data-id="{i}" data-size="{r["size"] or 0}"{pick}><a href="/photo/{i}" data-view="{i}"><img loading="lazy" src="/thumb/{i}.jpg" alt=""></a>{note}'
-                    f'<button type="button" class="clt" onclick="clTog(this)" aria-pressed="false"><span class="k">{ic("shield", 14)}Keep</span><span class="o">{ic("trash", 14)}Trash</span></button>'
-                    f'<div class="clw"><span class="notr">{dims} · {(r["size"] or 0) / 1e6:.1f} MB</span></div></div>')
-
-        def when(g):
-            r, s, k = g["photos"][0], g["seconds"], len(g["photos"])
-            place = next((x["place"] for x in g["photos"] if x["lat"] is not None and x["place"]), "")
-            took = f"{k} photos in the same second" if not s else f"{k} photos in {s} second{'s' if s != 1 else ''}" if s < 120 else f"{k} photos in {round(s / 60)} minutes"
-            return (f'<div class="clh"><b>{escape(nice_date(r["taken"]))}</b>' + (f'<span class="muted notr">{escape(place)}</span>' if place else "") + f'<span class="muted">{took}</span></div>')
         go = may_go(d)[0]
         head += save_line(d, go["blur"] if show == "blur" else [i for k in ("burst", "near") if show in ("all", k) for i in go[k]])
+        head += f'<p><a class="btn pri" href="/cleanup/compare{"" if show == "all" else f"?show={show}"}" onclick="return cmpResume(this,\'{show}\')">Compare side by side</a></p>'
         some = l[(pg - 1) * per:pg * per]
         told, names = judge_moments(d, some)
-        rows = "".join(f'<section class="clset near">{when(g)}<div class="clr">{"".join(cell(r, j) for r in g["photos"])}</div>'
-                       '<div class="cla"><button class="clgo danger" onclick="clSim(this)"></button><button onclick="clSim(this,1)" title="Whoto won’t ask about them again">Keep all</button>'
-                       + (f'<button onclick="clPick(this)" title="Marks the others for Trash. Nothing is moved yet">{"Mark all but the recommended ones" if j["also"] else "Mark all but the recommended one"}</button>' if j and j["best"] else "") +
-                       '<span class="clsum muted"></span></div></section>' for g, j in zip(some, told))
+        side = lambda g: f'<a class="btn" href="/cleanup/compare?g={g["photos"][0]["id"]}{"" if show == "all" else f"&show={show}"}">Side by side</a>'
+        rows = "".join(f'<section class="clset near">{when(g)}<div class="clr">{"".join(cell(d, r, j, names) for r in g["photos"])}</div>{decide(j, side(g))}</section>' for g, j in zip(some, told))
         return page("Similar photos", head + rows + S.pager(pg, total, per, "/cleanup/similar" + ("" if show == "all" else f"?show={show}")) + "<script>clCount()</script>", "cleansimilar")
 
     @app.route("/cleanup")
@@ -376,9 +427,13 @@ def register(app, S):
         off = "" if on else ('<p class="muted">Without searching by what’s in a photo, only identical files are found. <a href="/search">Turn it on to find smaller copies and similar photos too</a></p>')
 
         def line(icon, name, url, n, ids):
-            inside = f'{ic(icon, 18)}<span class="cln">{name}</span><b>{n:,}</b><span class="clmb notr">{size(space(d, ids)) if n else ""}</span>'
+            inside = f'{ic(icon, 18)}<span class="cln">{name}</span><b>{n:,}</b><span class="clmb notr">{size(space(d, ids)) if n and ids else ""}</span>'
             return f'<a class="clrow" href="{url}">{inside}</a>' if n else f'<div class="clrow">{inside}</div>'
-        secs = "".join(f'<h2 class="clsec">{title}</h2><div class="cllist">{"".join(line(*r) for r in rows)}</div>'
+        left = d.execute(f"SELECT COUNT(*) FROM ({BLUR_TODO})").fetchone()[0] if ready and not busy else 0
+        first_time = left and not d.execute("SELECT 1 FROM photo_blur LIMIT 1").fetchone()
+        blur = (f'<p class="muted clblurq"><button onclick="clFind(this,true)">{f"Look for blurry photos" if first_time else f"Check {left:,} more {"photos" if left != 1 else "photo"}"}</button> '
+                '<span>Whoto opens every photo once to see how sharp it is. This can take a while, and you can stop and go on later.</span></p>') if left else ""
+        secs = "".join(f'<h2 class="clsec">{title}</h2><div class="cllist">{"".join(line(*r) for r in rows)}</div>{blur if title == "Blurry photos" else ""}'
                        for title, rows in l if rows and (ready or any(r[3] for r in rows)))
         waiting = S.in_trash(d)
         note = f'<p class="muted"><a href="/trash">{len(waiting):,} {"photos" if len(waiting) != 1 else "photo"} in Trash</a> <span class="notr">· {size(sum(r["size"] or 0 for r in waiting))}</span></p>' if waiting else ""

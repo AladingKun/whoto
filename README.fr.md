@@ -31,6 +31,8 @@ Un classeur de photos privé, avec IA, qui fonctionne entièrement sur votre ord
 | 💬 | **Chercher avec une phrase** | « Anna et Ben à Pékin en 2019 » : noms, lieux et dates, en plusieurs langues |
 | 🌅 | **Chercher par le contenu** | « Plage au coucher du soleil », « gâteau d’anniversaire ». Un modèle d’IA sur votre ordinateur regarde les photos |
 | 📅 | **Photos et Calendrier** | Toutes les photos par date, un calendrier plus foncé quand il y en a plus, et **Ce jour-là** |
+| ⭐ | **Favoris et albums** | Marquez vos photos préférées et réunissez-les dans des albums. Les albums intelligents se remplissent seuls : « Anna, au Japon, en été ». Rien n’est copié ni déplacé |
+| 🔍 | **Nettoyer, côte à côte** | Comparez des photos semblables en taille réelle, avec le même zoom, et trouvez celles qui sont peut-être floues. Les favoris et les photos d’albums ne sont jamais proposés |
 | 🖼️ | **Six façons de regarder** | Carrés, photos entières, mosaïque, chronologie par jour, planche-contact ou une grande photo à la fois, à la taille voulue |
 | ✏️ | **Modifier dates, lieux et légendes** | Corriger l’horloge de l’appareil pour tout un voyage, dater de vieux scans, ajouter des lieux. Dans Whoto, ou dans les fichiers pour que d’autres applis le voient aussi |
 | 🗺️ | **Lieux** | Une carte des endroits où vos photos ont été prises, même sans internet |
@@ -360,7 +362,7 @@ Cliquez sur une section pour l’ouvrir.
 - **Photos :** toutes les photos dans une longue liste, les plus récentes d’abord (ou **Les plus anciennes d’abord**), groupées par mois, avec une ligne sur le côté pour aller à n’importe quelle date.
   D’autres photos se chargent quand vous faites défiler.
 - **La visionneuse :** cliquez sur n’importe quelle photo pour la voir en plein écran.
-  - **← →** (ou balayer) pour la photo précédente ou suivante, **F** affiche ou masque les noms sur les visages, **Échap** ferme.
+  - **← →** (ou balayer) pour la photo précédente ou suivante, **N** affiche ou masque les noms sur les visages, **Échap** ferme.
   - **Afficher dans le dossier** (ou **O**) ouvre le dossier dans l’Explorateur de fichiers avec la photo sélectionnée.
   - **Zoom :** molette ou pincement pour zoomer là où se trouve le pointeur, glisser pour se déplacer, double-clic pour zoomer et encore (ou **0**) pour ajuster.
 - **La page d’une photo** (**Détails** dans la visionneuse) montre la photo et un panneau à côté :

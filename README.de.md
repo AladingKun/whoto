@@ -31,6 +31,8 @@ Ein privater Foto-Organizer mit KI, der komplett auf deinem Computer läuft. Kei
 | 💬 | **Suchen mit einem Satz** | „Anna und Ben in Peking 2019“: Namen, Orte und Daten, in mehreren Sprachen |
 | 🌅 | **Suchen nach dem Bildinhalt** | „Strand bei Sonnenuntergang“, „Geburtstagstorte“. Ein KI-Modell auf deinem Computer sieht sich die Fotos an |
 | 📅 | **Fotos und Kalender** | Alle Fotos nach Datum, ein Kalender, der bei mehr Fotos dunkler wird, und **An diesem Tag** |
+| ⭐ | **Favoriten und Alben** | Markiere deine Lieblingsfotos und sammle Fotos in Alben. Intelligente Alben füllen sich selbst: „Anna, in Japan, im Sommer“. Nichts wird kopiert oder verschoben |
+| 🔍 | **Aufräumen, nebeneinander** | Vergleiche ähnliche Fotos in voller Größe mit gemeinsamem Zoom und finde Fotos, die vielleicht unscharf sind. Favoriten und Fotos in Alben werden nie vorgeschlagen |
 | 🖼️ | **Sechs Ansichten** | Quadrate, ganze Fotos, Mauerwerk, eine Zeitleiste nach Tagen, ein Kontaktabzug oder ein großes Foto nach dem anderen, in jeder Größe |
 | ✏️ | **Datum, Ort und Beschreibung bearbeiten** | Eine falsche Kamerauhr für eine ganze Reise korrigieren, alte Scans datieren, Orte ergänzen. In Whoto oder in den Dateien, damit andere Apps es auch sehen |
 | 🗺️ | **Orte** | Eine Karte, wo deine Fotos entstanden sind, auch ohne Internet |
@@ -360,7 +362,7 @@ Klicke auf einen Abschnitt, um ihn zu öffnen.
 - **Fotos:** alle Fotos in einer langen Liste, die neuesten zuerst (oder **Älteste zuerst**), nach Monaten gruppiert, mit einer Leiste am Rand, um zu jedem Datum zu gehen.
   Beim Scrollen werden weitere Fotos geladen.
 - **Die Bildansicht:** klicke auf ein Foto, um es im Vollbild zu sehen.
-  - **← →** (oder Wischen) für das vorige oder nächste Foto, **F** zeigt oder verbirgt Namen auf Gesichtern, **Esc** schließt.
+  - **← →** (oder Wischen) für das vorige oder nächste Foto, **N** zeigt oder verbirgt Namen auf Gesichtern, **Esc** schließt.
   - **Im Ordner zeigen** (oder **O**) öffnet den Ordner im Datei-Explorer mit dem Foto ausgewählt.
   - **Zoom:** Mausrad oder Zwei-Finger-Geste zoomt dort, wo der Zeiger ist, Ziehen verschiebt, Doppelklick zoomt hinein und noch einmal (oder **0**) passt an.
 - **Die Seite eines Fotos** (**Details** in der Bildansicht) zeigt das Foto und daneben eine Leiste:

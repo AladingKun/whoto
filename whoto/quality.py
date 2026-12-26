@@ -1,8 +1,9 @@
 """How good a photo is compared with others of the same moment (moments.py): how sharp it and its faces are, and its light. For
 Clean up: which one Whoto would keep, and which ones are much blurrier than the rest.
 
-The numbers only mean something next to those of a photo that shows the same: a foggy landscape has few sharp edges, however good it
-is. So nothing here says that a photo is blurry by itself, and nothing is chosen for the user."""
+Those numbers only mean something next to those of a photo that shows the same: a foggy landscape has few sharp edges, however good it
+is. For photos without a similar one, softness() looks at how wide the edges are instead, and only says "possibly blurry" when even the
+sharpest ones are. Nothing is chosen for the user."""
 
 import math
 from concurrent.futures import ThreadPoolExecutor
@@ -169,3 +170,69 @@ def judge_moments(db, groups):
             faces.setdefault(r[0], []).append((r[1], None if r[2] is None or r[2] > 1 else r[2]))
     names = dict(db.execute("SELECT id, name FROM persons WHERE name IS NOT NULL").fetchall())
     return [compare(g["photos"], q, faces, names) for g in groups], names
+
+
+# ---- blurry by itself: photos without a sharper one next to them. Edges say how wide they are: blur a picture a little more, and a
+# sharp edge loses much of its slope, while one that was soft already hardly changes (Zhuo and Sim 2011)
+# possibly blurry: even the sharpest edges are this wide (in pixels, at size FINE). Of 35 sharp landscapes and close-ups the most was 1.4. The
+# same ones blurred by a 300th of the picture: 29 were over it, and the other 6 have too few edges to say. A movement in one direction leaves the edges along it sharp, so it's found less often
+SOFT = 2.0
+LEAST_SIDE, LEAST_LIGHT, LEAST_YEAR = 1000, .45, "2000"  # smaller, darker and older ones (scans) aren't judged
+
+
+def softness(img):
+    """How wide the sharpest edges of a picture (BGR) are, or None when it has too few to say: fog, sky, a wall. Only the sharpest
+    parts count, so a background that's blurred on purpose doesn't matter."""
+    g = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    k = FINE / max(g.shape)
+    g = cv2.GaussianBlur(cv2.resize(g, None, fx=k, fy=k, interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_LINEAR).astype(np.float32), (0, 0), .8)  # (against noise)
+    more = cv2.GaussianBlur(g, (0, 0), 1.5)
+    dx, dy = cv2.Sobel(g, cv2.CV_32F, 1, 0, scale=.125), cv2.Sobel(g, cv2.CV_32F, 0, 1, scale=.125)
+    was, now = cv2.magnitude(dx, dy), cv2.magnitude(cv2.Sobel(more, cv2.CV_32F, 1, 0, scale=.125), cv2.Sobel(more, cv2.CV_32F, 0, 1, scale=.125))
+    top = cv2.dilate(was, np.ones((3, 3), np.uint8))
+    edge = (was >= top) & (was > max(1.5, 2 * float(np.median(was))))  # the ridge of each edge, well above noise
+    ratio = np.where(edge, was / np.maximum(now, 1e-3), 0)
+    width = np.where(ratio > 1.001, 1.5 / np.sqrt(np.maximum(ratio * ratio - 1, 1e-4)), 30)
+    way = np.round(np.degrees(np.arctan2(dy, dx)) % 180 / 45).astype(np.int8) % 4
+    out = []
+    for w in range(4):
+        parts = []
+        for r in range(8):
+            for c in range(8):
+                y, x = slice(r * g.shape[0] // 8, (r + 1) * g.shape[0] // 8), slice(c * g.shape[1] // 8, (c + 1) * g.shape[1] // 8)
+                v = width[y, x][edge[y, x] & (way[y, x] == w)]
+                if len(v) >= 12:
+                    parts.append(float(np.percentile(v, 25)))
+        if len(parts) >= 4:
+            out.append(float(np.percentile(parts, 15)))
+    return min(out) if len(out) >= 2 else None
+
+
+BLUR_TODO = ("SELECT p.id, p.path, p.size, p.mtime FROM photos p LEFT JOIN photo_blur b ON b.photo_id=p.id AND b.size=p.size AND b.mtime=p.mtime "
+             f"WHERE p.missing_since IS NULL AND p.error IS NULL AND max(p.width, p.height)>={LEAST_SIDE} AND b.photo_id IS NULL ORDER BY p.id DESC")
+
+
+def measure_blur(db, progress=None, stop=None, workers=6):
+    """softness() of every photo that wasn't measured yet, or changed. Can be stopped and carried on. Returns False when it was stopped."""
+    tell, stop = progress or (lambda *a: None), stop or (lambda: False)
+    todo = [tuple(r) for r in db.execute(BLUR_TODO).fetchall()]
+
+    def one(job):
+        i, path, size, mtime = job
+        img = load_for_scan_fast(path)[0]
+        return None if img is None else (size, mtime, softness(img), _light(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)), i)
+    with ThreadPoolExecutor(workers) as pool:
+        for s in range(0, len(todo), 48):
+            if stop():
+                return False
+            tell("Looking for blurry photos: {:,} of {:,}".format(s, len(todo)), s, len(todo))
+            db.executemany("INSERT OR REPLACE INTO photo_blur(photo_id, size, mtime, soft, light) SELECT id, ?, ?, ?, ? FROM photos WHERE id=?",
+                           [r for r in pool.map(one, todo[s:s + 48]) if r])  # (a file that can't be read now is tried again next time)
+            db.commit()
+    return True
+
+
+def possibly_blurry(db):
+    """The photos where even the sharpest edges are soft, without the ones you said are fine (kept_photos)."""
+    return {r[0] for r in db.execute("SELECT p.id FROM photo_blur b JOIN photos p ON p.id=b.photo_id AND p.size=b.size AND p.mtime=b.mtime WHERE b.soft>=? AND b.light>=? "
+                                     "AND p.taken>=? AND p.missing_since IS NULL AND p.id NOT IN (SELECT photo_id FROM kept_photos)", (SOFT, LEAST_LIGHT, LEAST_YEAR))}
