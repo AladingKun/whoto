@@ -235,22 +235,24 @@ def register(app, S):
         return ('<div id="cljob" class="scanjob"><div class="sjtext">Looking for copies …</div><div class="prog"><i></i></div>'
                 '<button class="sjstop" onclick="apiq(\'/api/cleanup/stop\',{})">Stop</button></div>' if COPIES["state"] == "running" else "")
 
-    def strip(ids):
-        return '<div class="clthumbs">' + "".join(f'<img loading="lazy" src="/thumb/{i}.jpg" alt="">' for i in ids[:5]) + "</div>"
+    def overview(d):
+        """What there is to look through: [(title, [(icon, name, address, photos, their ids)])]. Of similar photos and copies, the ids are
+        those that could go when one of each stays."""
+        copy = {t: [r["id"] for _, e in of_kind(d, t) for r, _ in e] for t in ("same", "small", "again")}
 
-    def similar_card(d, busy, find):
-        """Similar photos, on Clean up."""
-        l = alike(d)
-        if l:
-            what = (strip([g["photos"][0]["id"] for g in l]) + f'<p><b>{sum(len(g["photos"]) for g in l):,}</b> photos <span class="muted">in {len(l):,} group{"s" if len(l) != 1 else ""}</span></p>'
-                    '<div class="bar"><a class="btn pri" href="/cleanup/similar">Look through them</a></div>')
-        elif not S.look_on(d):
-            what = '<p class="muted">Whoto finds these by what’s in a photo. <a href="/search">Turn it on</a></p>'
-        elif not d.execute("SELECT 1 FROM meta WHERE k='moments_seen'").fetchone():
-            what = '<p class="muted">Several shots of the same moment. You choose which ones to keep.</p>' + ("" if busy else f'<div class="bar">{find("Look for similar photos")}</div>')
-        else:
-            what = '<p class="muted">None found.</p>'
-        return f'<section class="clcard"><h2>{ic("image", 20)}<span>Similar photos</span></h2>{what}</section>'
+        def but_one(show):
+            l = alike(d, show)
+            return sum(len(g["photos"]) for g in l), [r["id"] for g in l for r in sorted(g["photos"], key=lambda r: -(r["size"] or 0))[1:]]
+        blur = [i for j in judged(d)[0] if j for i in j["blurry"]]
+        f = S.Filter(d, [])
+        kinds, on = S.kinds(d, f.ids)
+        of = {k: f.ids[kinds == KINDS.index(k)].tolist() for k, _ in KIND_CARDS}
+        row = lambda icon, name, url, ids, n=None: (icon, name, url, len(ids) if n is None else n, ids)
+        near = [(name, f"/cleanup/similar?show={k}", *but_one(k)) for k, name in (("burst", "Bursts"), ("near", "Similar photos"))]
+        return [("The same photo twice", [row("copy", TABS[t] if t != "small" else "Smaller copies", f"/cleanup/copies?show={t}", copy[t]) for t in copy]),
+                ("Several of one moment", [row("image", name, url, ids, n) for name, url, n, ids in near]
+                 + [row("image", "Much blurrier than a similar photo", "/cleanup/similar?show=blur", blur)]),
+                ("Other", [row("image", name, f"/photos?kind={k}", of[k]) for k, name in KIND_CARDS] if on is not None or any(of.values()) else [])]
 
     @app.route("/cleanup/similar")
     def cleanup_similar_page():
@@ -298,35 +300,40 @@ def register(app, S):
     @app.route("/cleanup")
     def cleanup():
         d = db()
-        seen, busy, l = looked(d), COPIES["state"] == "running", sets(d)
-        n, b = sum(len(e) for _, e in l), sum(r["size"] or 0 for _, e in l for r, _ in e)
-        find = lambda text, cls="": f'<button class="{cls}" onclick="clFind(this)">{ic("copy", 16)}<span>{text}</span></button>'
-        if busy:
-            first = f'<p class="muted">You can keep using Whoto.</p>{job_box()}'
-        elif not seen and not n:
-            first = ('<p class="muted">The same file in two folders, or a smaller copy from a chat. Whoto compares your photos once: this can take some minutes.</p>'
-                     + f'<div class="bar">{find("Look for copies", "pri")}</div>')
-        else:
-            new = seen != now(d)
-            first = (strip([k["id"] for k, _ in l]) + f'<p><b>{n:,}</b> extra {"copy" if n == 1 else "copies"} <span class="muted notr">· {size(b)}</span></p>' if n
-                     else '<p class="muted">No copies found. 🎉</p>')
-            first += ('<div class="bar">' + ('<a class="btn pri" href="/cleanup/copies">Look through them</a>' if n else "") + (find("Look again") if new or not seen else "") + "</div>")
-        err = f'<p class="lookerr">{escape(COPIES["text"])}</p>' if COPIES["state"] == "error" else ""
-        off = "" if S.look_on(d) else ('<p class="muted">Without searching by what’s in a photo, only identical files are found. <a href="/search">Turn it on to find smaller copies too</a></p>')
-        cards = f'<section class="clcard"><h2>{ic("copy", 20)}<span>The same photo twice</span></h2>{first}{err}{off}</section>'
-        cards += similar_card(d, busy, find)
-        f = S.Filter(d, [])
-        kinds, on = S.kinds(d, f.ids)
+        seen, busy, on = looked(d), COPIES["state"] == "running", S.look_on(d)
+        ready = seen and (not on or d.execute("SELECT 1 FROM meta WHERE k='moments_seen'").fetchone())
+        l = overview(d)
         sizes = memo("sizes", lambda: dict(d.execute("SELECT id, size FROM photos WHERE missing_since IS NULL").fetchall()))
-        for k, name in KIND_CARDS:
-            ids = f.ids[kinds == KINDS.index(k)].tolist()
-            if not ids and on is None:
-                continue
-            what = (strip(ids) + f'<p><b>{len(ids):,}</b> <span class="muted notr">· {size(sum(sizes.get(i) or 0 for i in ids))}</span></p>'
-                    f'<div class="bar"><a class="btn" href="/photos?kind={k}">Look through them</a></div>' if ids else '<p class="muted">None found.</p>')
-            cards += f'<section class="clcard"><h2>{ic("image", 20)}<span>{name}</span></h2>{what}</section>'
+        space = lambda ids: sum(sizes.get(i) or 0 for i in ids)
+        every = {i for _, rows in l for r in rows for i in r[4]}  # a photo can be in more than one of them, and counts once
+        find = lambda text, cls="": f'<button class="{cls}" onclick="clFind(this)">{ic("copy", 16)}<span>{text}</span></button>'
+        first = next((r[2] for _, rows in l for r in rows if r[3]), None)
+        if every:
+            big = (f'<div class="clbig">{size(space(every))}</div><p><b>{len(every):,}</b> {"photos" if len(every) != 1 else "photo"} you may not need</p>'
+                   '<p class="muted">An estimate, if one of each stays. Each photo counts once. Space is only free after you delete them from Trash.</p>')
+        elif ready:
+            big = '<p class="muted">Nothing to clean up. 🎉</p>'
+        else:
+            big = '<p class="muted">The same file in two folders, a smaller copy from a chat, or several shots of one moment. Whoto compares your photos once: this can take some minutes.</p>'
+        if busy:
+            big += f'<p class="muted">You can keep using Whoto.</p>{job_box()}'
+        bar = (f'<a class="btn pri" href="{first}">Start reviewing</a>' if first else "")
+        if not busy:
+            bar += find("Look again") if ready and seen != now(d) else "" if ready else find("Look for copies and similar photos", "" if first else "pri")
+        bar = f'<div class="bar">{bar}</div>' if bar else ""
+        err = f'<p class="lookerr">{escape(COPIES["text"])}</p>' if COPIES["state"] == "error" else ""
+        off = "" if on else ('<p class="muted">Without searching by what’s in a photo, only identical files are found. <a href="/search">Turn it on to find smaller copies and similar photos too</a></p>')
+
+        def line(icon, name, url, n, ids):
+            inside = f'{ic(icon, 18)}<span class="cln">{name}</span><b>{n:,}</b><span class="clmb notr">{size(space(ids)) if n else ""}</span>'
+            return f'<a class="clrow" href="{url}">{inside}</a>' if n else f'<div class="clrow">{inside}</div>'
+        secs = "".join(f'<h2 class="clsec">{title}</h2><div class="cllist">{"".join(line(*r) for r in rows)}</div>'
+                       for title, rows in l if rows and (ready or any(r[3] for r in rows)))
+        waiting = S.in_trash(d)
+        note = f'<p class="muted"><a href="/trash">{len(waiting):,} {"photos" if len(waiting) != 1 else "photo"} in Trash</a> <span class="notr">· {size(sum(r["size"] or 0 for r in waiting))}</span></p>' if waiting else ""
         return page("Clean up", '<h1>Clean up</h1><p class="muted">Photos you may not need. You decide, and everything goes to Trash first. <a class="lnk" href="/trash">Open Trash</a></p>'
-                    f'<div class="clgrid">{cards}</div><p class="muted">Documents, cards and IDs are never suggested here, except when the same file is there twice.</p><script>clPoll()</script>', "cleanup")
+                    f'<section class="clcard cltop">{big}{bar}{err}{off}{note}</section>{secs}'
+                    '<p class="muted">Documents, cards and IDs are never suggested here, except when the same file is there twice.</p><script>clPoll()</script>', "cleanup")
 
     @app.route("/cleanup/copies")
     def cleanup_copies():
