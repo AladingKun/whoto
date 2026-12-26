@@ -10,7 +10,7 @@ import pytest
 from conftest import client_for, get
 from whoto.web.langs import LANGS, ORDER
 
-PAGES = ["/", "/?hidden=1", "/?sort=az", "/photos", "/photos?as=calendar", "/photos?as=calendar&when=2012", "/photos?as=calendar&when=2012-06", "/photos?as=map", "/photos?when=2012-06-01", "/calendar?y=2012&best=1", "/peoplemap",
+PAGES = ["/", "/?sort=az", "/photos", "/photos?as=calendar", "/photos?as=calendar&when=2012", "/photos?as=calendar&when=2012-06", "/photos?as=map", "/photos?when=2012-06-01", "/calendar?y=2012&best=1", "/peoplemap",
          "/peoplemap?view=family", "/peoplemap?view=problems", "/todo", "/settings", "/folders", "/suggest",
          "/suggest?view=pairs", "/unsorted", "/edits", "/edits?tab=written", "/strangers", "/strangers?tab=name", "/strangers?tab=all&pmin=2&pmax=9&dmin=1&sort=new",
          "/edits", "/edits?tab=written", "/about", "/unreadable", "/trash", "/api/trash/status", "/api/photos/facets", "/api/running", "/check", "/missing", "/search", "/photos?show=beach&when=2011"]
@@ -80,7 +80,7 @@ def test_every_language_has_every_text(lang):
     weekdays ({n} {x} {m} {w}; or {1}, {2} … for all of them, in another order)."""
     L, want = LANGS[lang], LANGS["zh"]["text"]
     assert set(L["text"]) == set(want)
-    assert len(L["months"]) == len(L["months_short"]) == 12 and len(L["weekdays"]) == 7 and len(L["wrap"]) == 5
+    assert len(L["months"]) == len(L["months_short"]) == 12 and len(L["weekdays"]) == 7 and len(L["wrap"]) == 3
     for k, v in L["text"].items():
         slots = re.findall(r"\{([nxmw])\}", k)
         pos = re.findall(r"\{(\d)\}", v)

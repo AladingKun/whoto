@@ -1,5 +1,5 @@
 """Which groups without a name are strangers, and which may be someone you know: a guess from the photos they are in, not from
-the face. It only sorts the Unnamed people page; nothing is hidden or deleted by it.
+the face. It only sorts the Unnamed people page; nothing is deleted by it.
 
 Three things tell most, and a few days more help:
   - how large the face gets: someone in the background stays small, a friend is close to the camera at least once

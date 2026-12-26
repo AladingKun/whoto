@@ -1,4 +1,4 @@
-"""The actions behind the buttons: name, merge, hide, confirm, move or delete faces, Undo."""
+"""The actions behind the buttons: name, merge, confirm, move or delete faces, Undo."""
 
 import base64
 import json
@@ -33,15 +33,15 @@ def register(app, S):
         s = json.loads(r["data"])
         touched = set(s["touched"])
         created = [p for p in s["created"] if p not in touched]
-        for pid, name, locked, hidden, *more in s["persons"]:  # more: picture, ★, sex, left out of the years, mark (not in older undo steps)
+        for pid, name, locked, *more in s["persons"]:  # more: picture, ★, sex, left out of the years, mark (not in older undo steps)
             if d.execute("SELECT 1 FROM persons WHERE id=?", (pid,)).fetchone():
-                d.execute("UPDATE persons SET name=?, locked=?, hidden=? WHERE id=?", (name, locked, hidden, pid))
+                d.execute("UPDATE persons SET name=?, locked=? WHERE id=?", (name, locked, pid))
                 if len(more) > 4:
                     d.execute("UPDATE persons SET mark=? WHERE id=?", (more[4], pid))
             else:
                 cover, fav, sex, no_year, mark = [*more, *(None, 0, None, 0, 0)[len(more):]]
-                d.execute("INSERT INTO persons(id, name, locked, hidden, cover, fav, sex, no_year, mark) VALUES(?,?,?,?,?,?,?,?,?)",
-                          (pid, name, locked, hidden, cover, fav, sex, no_year, mark))
+                d.execute("INSERT INTO persons(id, name, locked, cover, fav, sex, no_year, mark) VALUES(?,?,?,?,?,?,?,?)",
+                          (pid, name, locked, cover, fav, sex, no_year, mark))
         for f in s.get("deleted", []):  # deleted faces come back, with their thumbnails
             row = f["row"]
             if not d.execute("SELECT 1 FROM photos WHERE id=?", (row[1],)).fetchone():
@@ -199,26 +199,6 @@ def register(app, S):
         total = d.execute("SELECT COUNT(*) FROM faces WHERE person_id=?", (pid,)).fetchone()[0]
         cur = chosen_covers(d).get(pid)
         return jsonify(ids=ids, total=total, name=pname(d, pid), current=cur)
-
-    @app.post("/api/person/<int:pid>/hide")
-    def hide(pid):
-        d = db()
-        h = int(body().get("hidden", 1))
-        snap = snapshot(d, (pid,))
-        d.execute("UPDATE persons SET hidden=?, locked=1 WHERE id=?", (h, pid))
-        return done(d, snap, f"{'Hid' if h else 'Unhid'} {pname(d, pid)}")
-
-    @app.post("/api/persons/hide")
-    def hide_many():
-        """Clean up strangers: hide several groups at once."""
-        d = db()
-        ids = sorted({int(i) for i in body().get("ids", [])})
-        ids = [r[0] for r in _in(d, "SELECT id FROM persons WHERE id IN (?)", ids)]
-        if not ids:
-            return jsonify(error="These groups are gone. Reload the page.")
-        snap = snapshot(d, ids)
-        d.executemany("UPDATE persons SET hidden=1, locked=1 WHERE id=?", [(i,) for i in ids])
-        return done(d, snap, f"Hid {len(ids):,} group{'s' if len(ids) != 1 else ''}")
 
     @app.post("/api/persons/mark")
     def mark_many():

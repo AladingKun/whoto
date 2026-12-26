@@ -43,7 +43,7 @@ def register(app, S):
         ph = d.execute("SELECT * FROM photos WHERE id=?", (phid,)).fetchone()
         if not ph:
             abort(404)
-        faces = d.execute("SELECT f.*, p.name, p.hidden FROM faces f LEFT JOIN persons p ON p.id=f.person_id "
+        faces = d.execute("SELECT f.*, p.name FROM faces f LEFT JOIN persons p ON p.id=f.person_id "
                           "WHERE photo_id=? ORDER BY f.x1", (phid,)).fetchall()
         boxes = ""
         for f in faces:

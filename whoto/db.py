@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS photos(
   width INTEGER, height INTEGER, taken TEXT, nfaces INTEGER DEFAULT 0, error TEXT,
   missing_since TEXT);                     -- its file wasn't there at a scan: hidden, but its faces and names are kept
 CREATE TABLE IF NOT EXISTS persons(
-  id INTEGER PRIMARY KEY, name TEXT, locked INTEGER DEFAULT 0, hidden INTEGER DEFAULT 0);
+  id INTEGER PRIMARY KEY, name TEXT, locked INTEGER DEFAULT 0);
 """ + FACES_DDL + """
 CREATE INDEX IF NOT EXISTS faces_person ON faces(person_id);
 CREATE INDEX IF NOT EXISTS faces_photo ON faces(photo_id);

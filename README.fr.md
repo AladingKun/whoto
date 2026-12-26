@@ -22,7 +22,7 @@ Un classeur de photos privé, avec IA, qui fonctionne entièrement sur votre ord
 
 | | Fonction | Ce qu’elle fait |
 |:---:|---|---|
-| 👥 | **Personnes** | Trouve tout le monde sur vos photos. Nommez, fusionnez, masquez, triez, et choisissez leur image |
+| 👥 | **Personnes** | Trouve tout le monde sur vos photos. Nommez, fusionnez, triez, et choisissez leur image |
 | ✅ | **Vérifier** | Ce qui reste à trier, avec un bouton pour chaque chose. Nommer les 25 plus grands groupes trie l’essentiel |
 | 🙋 | **La même personne ?** | Oui, non ou pas sûr pour les groupes qui se ressemblent. Whoto n’apprend que de ce que vous dites |
 | 🎞️ | **Au fil des années** | La meilleure photo de quelqu’un pour chaque année, avec qui et où |
@@ -311,7 +311,6 @@ Cliquez sur une section pour l’ouvrir.
   - **Photo** (en haut à droite) : choisir le visage affiché.
   - **✎** (en bas à droite) : taper un nom sur place. Le nom d’une personne existante fusionne les deux (il demande d’abord).
     **Entrée** enregistre, **Échap** annule.
-  - **Masquer** (en bas à gauche) : la carte disparaît aussitôt (**Afficher** dans Personnes → Masqués).
 - **Nommer une personne la fixe :** les analyses suivantes ajoutent automatiquement ses nouvelles photos.
 - **Choisir une photo :** cliquez sur **✎** sur la photo, ou sur la photo de la page de la personne, et choisissez l’un de ses visages les plus nets.
   Ou faites un clic droit sur n’importe lequel de ses visages et choisissez **Utiliser comme photo de …**.
@@ -336,15 +335,13 @@ Cliquez sur une section pour l’ouvrir.
   que vous avez nommées, souvent des proches et des amis), **Autres visages nets**, **Petits ou flous** et **Tout**.
   **Afficher par photo** donne une ligne par photo, avec un bouton **Supprimer** pour tous ses visages non triés.
 - **Personnes sans nom** (depuis Vérifier), en quatre onglets : **Probables inconnus**, **Incertains**, **Groupes à nommer** (des gens que vous connaissez peut-être) et **Tous sans nom**.
-  - **La supposition de Whoto** vient des photos, pas du visage : la taille maximale du visage, le nombre de personnes sur les photos, combien ont un nom, et sur combien de jours. Chaque carte dit pourquoi, par exemple *Toujours petit sur la photo · Dans la foule*. Elle ne fait que trier : rien n’est masqué tout seul.
+  - **La supposition de Whoto** vient des photos, pas du visage : la taille maximale du visage, le nombre de personnes sur les photos, combien ont un nom, et sur combien de jours. Chaque carte dit pourquoi, par exemple *Toujours petit sur la photo · Dans la foule*. Elle ne fait que trier.
   - **Ressemble à Anna ?** sur une carte : peut-être la même personne, séparée. **Y** les fusionne. Ces groupes ne sont jamais parmi les probables inconnus.
   - **Filtrer par nombres :** tapez combien de **photos** et de **jours**, de – à. Une case vide veut dire sans limite ; deux fois le même nombre, exactement ce nombre. Les deux doivent correspondre.
-  - **Une touche par groupe :** pointez-le (ou utilisez les flèches) et appuyez sur **S** Inconnu (masquer), **K** Je connais (garder pour nommer), **N** Nommer… ou **L** Plus tard. Cliquez sur plusieurs pour les traiter ensemble.
+  - **Une touche par groupe :** pointez-le (ou utilisez les flèches) et appuyez sur **K** Je connais (garder pour nommer), **N** Nommer…, **L** Plus tard ou **D** Supprimer ses visages… (pour les inconnus ; demande d’abord). Cliquez sur plusieurs pour les traiter ensemble.
   - **Espace** affiche la photo entière avec le visage marqué, quand, où et avec qui, et les photos prises autour. Les mêmes touches y fonctionnent.
-  - Sous **Plus ⋯** : **Masquer les N de cette liste…** (distingue les probables inconnus de ceux que vous connaissez peut-être) et **Supprimer ses visages…**.
-- **⋯ Plus** (sur la page d’une personne) : **Fusionner avec…**, **Masquer**, **Dissoudre le groupe** (garder les visages, retirer le groupe) et
+- **⋯ Plus** (sur la page d’une personne) : **Fusionner avec…**, **Dissoudre le groupe** (garder les visages, retirer le groupe) et
   **Supprimer tous les visages…** (pour un groupe d’inconnus ; il demande d’abord).
-- **Masquer** garde les inconnus hors de la liste, y compris quand de nouvelles photos arrivent.
 - **Une personne peut figurer plusieurs fois sur une photo** (un collage, un miroir, une photo d’une photo). Les visages que vous placez vous-même restent toujours.
   Quand Whoto trie tout seul, il n’ajoute un second visage que s’il ressemble clairement à l’autre visage de cette personne sur la photo.
 - **Trouver des personnes :** partout où vous tapez un nom, des suggestions apparaissent au fil de la frappe (une partie du nom suffit).
@@ -352,7 +349,7 @@ Cliquez sur une section pour l’ouvrir.
 - **Sélectionner :** dans Revoir les visages, Non triés, Inconnus et Ressemblants, la barre du haut montre ce que vous pouvez faire une fois quelque chose sélectionné.
   **Afficher N par page** en montre davantage à la fois (par exemple 1 000 visages).
 - **Annuler** (**↶ Annuler** ou Ctrl+Z) défait votre dernier changement, jusqu’à 50 étapes. **Mettre à jour les groupes** efface l’historique, car les visages bougent.
-- **Les raccourcis clavier** sont indiqués sur les boutons (par exemple Inconnus **S/K/N/L**, La même personne ? **Y, N, U**).
+- **Les raccourcis clavier** sont indiqués sur les boutons (par exemple Inconnus **K/N/L/D**, La même personne ? **Y, N, U**).
 - **Au fil des années** (un onglet de la page d’une personne) : sa meilleure photo de chaque année, avec qui et où. La rangée de visages en haut la montre grandir.
 
 </details>

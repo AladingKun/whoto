@@ -7,6 +7,7 @@ one is done once, in order, however many versions were skipped. Before the first
 A new step: a function that gets the open library and only uses db.execute (no commit, no executescript), at the end of STEPS with
 the next number, and whether Whoto needs it to work. Never change or renumber a step that was released."""
 
+import json
 import os
 import shutil
 import sqlite3
@@ -33,7 +34,22 @@ def _every_file(db):
     db.execute("DELETE FROM undo WHERE data LIKE '%\"photo_cols\"%'")
 
 
-STEPS = [(2, _unused, False), (3, _every_file, False)]  # (number, what it does, does this version need it?). 1: everything before the steps had numbers
+def _everyone(db):
+    """Everyone is in People: nobody is kept out. Groups without a name become ordinary ones; names and confirmed faces stay."""
+    if "hidden" not in {r[1] for r in db.execute("PRAGMA table_info(persons)")}:
+        return
+    db.execute("UPDATE persons SET locked=0 WHERE hidden=1 AND name IS NULL AND IFNULL(mark, 0)<>1 "
+               "AND NOT EXISTS (SELECT 1 FROM faces WHERE person_id=persons.id AND pinned=1)")
+    db.execute("ALTER TABLE persons DROP COLUMN hidden")
+    db.execute("DELETE FROM undo WHERE label LIKE 'Hid %' OR label LIKE 'Unhid %'")
+    for i, data in db.execute("SELECT id, data FROM undo").fetchall():  # the people in saved undo steps have it too
+        s = json.loads(data)
+        if s.get("persons"):
+            s["persons"] = [p[:3] + p[4:] for p in s["persons"]]
+            db.execute("UPDATE undo SET data=? WHERE id=?", (json.dumps(s), i))
+
+
+STEPS = [(2, _unused, False), (3, _every_file, False), (4, _everyone, True)]  # (number, what it does, does this version need it?). 1: everything before the steps had numbers
 NOW = STEPS[-1][0]
 SAY = [lambda text: print(text, flush=True)]  # who's told that an update runs (the window shows it: desktop.py)
 

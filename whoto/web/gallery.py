@@ -67,7 +67,7 @@ def make(db, _in, pager, months, month_of):
             where = {r[0]: ", ".join(dict.fromkeys((p := r[1].removeprefix("Near ").split(", "))[:1] + p[-1:])) for r in
                      _in(d, "SELECT photo_id, place FROM photo_gps WHERE place IS NOT NULL AND lat IS NOT NULL AND photo_id IN (?)", ids)}
         if view == "focus":
-            for r in _in(d, "SELECT DISTINCT f.photo_id, p.name FROM faces f JOIN persons p ON p.id=f.person_id WHERE p.name IS NOT NULL AND p.hidden=0 "
+            for r in _in(d, "SELECT DISTINCT f.photo_id, p.name FROM faces f JOIN persons p ON p.id=f.person_id WHERE p.name IS NOT NULL "
                          "AND f.photo_id IN (?)", ids):
                 who.setdefault(r[0], []).append(r[1])
         return shape, where, who

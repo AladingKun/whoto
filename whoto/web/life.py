@@ -33,7 +33,7 @@ def register(app, S):
         best = {y: max(fs, key=lambda i: rough(i) + 0.5 * q[int(ids[i])][0] + q[int(ids[i])][1]) for y, fs in top.items()}
         box = {r[0]: ((r[1] + r[2]) / 2, (r[3] + r[4]) / 2) for r in _in(d, "SELECT id, x1, x2, y1, y2 FROM faces WHERE id IN (?)",
                                                                        [int(ids[i]) for i in best.values()])}
-        names = dict(d.execute("SELECT id, name FROM persons WHERE name IS NOT NULL AND hidden=0 AND id<>?", (pid,)).fetchall())
+        names = dict(d.execute("SELECT id, name FROM persons WHERE name IS NOT NULL AND id<>?", (pid,)).fetchall())
         others = np.isin(person, np.array(list(names), np.int64)) if names else np.zeros(len(person), bool)
         out = []
         for y in sorted(years):

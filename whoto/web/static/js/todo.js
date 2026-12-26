@@ -110,7 +110,7 @@ function todoNext(j){const el=document.getElementById('tnext');if(!el)return;con
  const go={name:()=>card('Who do you recognize?','Naming familiar people helps Whoto find more photos.',D.name,'Start naming','/strangers?tab=name'),
   q:()=>card('Is it the same person?','Your answers bring one person’s photos together.',j.faces.q,'Check matches','/suggest'),
   check:()=>card('Are these faces right?','Each answer helps Whoto sort new photos.',j.faces.check,'Check faces','/check'),
-  strangers:()=>card('Do you know these people?','You can hide the ones you don’t.',D.strangers,'Look at them','/strangers')};
+  strangers:()=>card('Do you know these people?','Name the ones you do.',D.strangers,'Look at them','/strangers')};
  const has={name:n('name'),q:j&&j.ask,check:j&&j.check,strangers:n('strangers')},k=(D.first?['name','q','check','strangers']:['q','check','name','strangers']).find(x=>has[x]);
  if(k)go[k]();else el.innerHTML=j?'<div class="tnt"><h2>'+(document.querySelector('.tsec .task')?'People reviewed ✓':'All done ✓')+'</h2><p class="muted">New photos can bring new questions.</p></div>':'<div class="tnt"><h2>Couldn’t load what’s left</h2><p class="muted">Whoto may still be starting.</p><button onclick="todoRetry()">Try again</button></div>'}
 // Update groups: always asked first. go: the page to show afterwards. (The only way to start it: regroup is just for here)

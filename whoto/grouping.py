@@ -554,7 +554,7 @@ def merge_strays(db, srcs, dst):
 def recluster(db, threshold=None, min_faces=None, verbose=False, progress=None):
     """Re-group every face that the user hasn't confirmed.
 
-    1. Named / merged / hidden people (locked) keep their identity, but only faces the user
+    1. Named / merged people (locked) keep their identity, but only faces the user
        confirmed are fixed. Each person's trusted core (confirmed faces + faces that came with
        the group and agree strongly with the rest) is used to recognise them.
     2. Every other face is matched against those cores and joins a person it is close to.
@@ -842,14 +842,14 @@ _SIM_CACHE = {}  # (sample faces of a, sample faces of b) -> group_similarity: m
 
 
 class _Groups:
-    """What the Same person? questions need about every visible group: names, sizes, sample
+    """What the Same person? questions need about every group: names, sizes, sample
     faces, photos, and an average face per group. state: face_state(db, ids) if already read."""
 
     def __init__(self, db, state=None):
         self.thr = get_settings(db)["threshold"]
         self.info = {r["id"]: r for r in db.execute(
             "SELECT p.id, p.name, COUNT(f.id) n FROM persons p JOIN faces f ON f.person_id=p.id "
-            "WHERE p.hidden=0 GROUP BY p.id")}
+            "GROUP BY p.id")}
         self.pids = []
         if len(self.info) < 2:
             return
@@ -913,7 +913,7 @@ class _Groups:
 def find_suggestions(db, groups=None):
     """Pairs of groups that might be one person. Each group appears once.
 
-    Never pairs two named people, a hidden person, a pair the user already said are
+    Never pairs two named people, a pair the user already said are
     different, or two groups that appear together in photos (then they're two people).
     Order: questions about named people first, then the likeliest, then the ones that
     would move the most faces. Returns [(a, b, score)]; b is the named one if any."""

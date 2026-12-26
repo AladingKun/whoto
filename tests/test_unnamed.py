@@ -1,5 +1,4 @@
-"""Unnamed people: likely strangers, groups to name, all; filtered by numbers; hide, "I know them", "later"."""
-import json
+"""Unnamed people: likely strangers, groups to name, all; filtered by numbers; "I know them", "later"."""
 import re
 
 import pytest
@@ -72,8 +71,6 @@ def test_keep_for_naming_and_later(groups, monkeypatch):
     assert shown(c, "/strangers") == [1, 4, 7] and shown(c, "/strangers?tab=name") == [8, 6, 3, 2]
     post(c, "/api/persons/mark", {"ids": [1], "mark": 2})
     assert shown(c, "/strangers") == [4, 7] and shown(c, "/strangers?tab=unsure") == [5, 1]  # after the others
-    ids = json.loads(re.search(r'id="gids">(.*?)</script>', get(c, "/strangers?tab=all").get_data(as_text=True))[1])
-    assert ids == {"likely": [4, 7], "rest": [2, 3, 5, 6, 8, 1]}
     db = whoto.open_db(path)
     assert [tuple(r) for r in db.execute("SELECT id, mark, locked FROM persons WHERE mark>0 ORDER BY id")] == [(1, 2, 0), (2, 1, 1), (3, 1, 1)]
     db.close()
@@ -82,9 +79,9 @@ def test_keep_for_naming_and_later(groups, monkeypatch):
     assert shown(c, "/strangers") == [1, 2, 3, 4, 7]
     for bad in ({"ids": [1], "mark": 7}, {"ids": [], "mark": 1}, {"ids": [999], "mark": 1}):
         assert "error" in post(c, "/api/persons/mark", bad).get_json()
-    # hidden and brought back: what you said about it too
+    # deleted and brought back: what you said about it too
     post(c, "/api/persons/mark", {"ids": [4], "mark": 1})
-    post(c, "/api/persons/hide", {"ids": [4]})
+    assert "ok" in post(c, "/api/faces/delete", {"persons": [4], "expect": 5}).get_json()
     assert 4 not in shown(c, "/strangers?tab=all")
     post(c, "/api/undo", {})
     assert 4 in shown(c, "/strangers?tab=name")

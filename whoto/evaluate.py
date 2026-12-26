@@ -50,14 +50,14 @@ def _copy(src_path, dst_path):
         try:
             src.execute("BEGIN")  # one moment of the library, also while Whoto is running
             db.executemany("INSERT INTO photos(id, path, taken) VALUES(?,?,?)", src.execute("SELECT id, 'photo ' || id, taken FROM photos"))
-            db.executemany("INSERT INTO persons(id, name, locked, hidden) VALUES(?,?,?,?)", src.execute(
-                "SELECT id, CASE WHEN name IS NULL THEN NULL ELSE 'person ' || id END, locked, hidden FROM persons"))
+            db.executemany("INSERT INTO persons(id, name, locked) VALUES(?,?,?)", src.execute(
+                "SELECT id, CASE WHEN name IS NULL THEN NULL ELSE 'person ' || id END, locked FROM persons"))
             db.executemany("INSERT INTO faces(id, photo_id, score, px, person_id, pinned, not_person, auto, turn) VALUES(?,?,?,?,?,?,?,?,?)",
                            src.execute("SELECT id, photo_id, score, px, person_id, pinned, not_person, auto, IFNULL(turn, 9) FROM faces"))
             db.executemany("INSERT INTO face_blobs(id, emb) VALUES(?,?)", src.execute("SELECT id, emb FROM face_blobs"))
             db.executemany("INSERT OR REPLACE INTO meta VALUES(?,?)", src.execute("SELECT k, v FROM meta WHERE k='cluster'"))
             # the labels as they are now: put back before every test
-            db.execute("CREATE TABLE start_persons AS SELECT id, name, locked, hidden FROM persons")
+            db.execute("CREATE TABLE start_persons AS SELECT id, name, locked FROM persons")
             db.execute("CREATE TABLE start_faces AS SELECT id, person_id, pinned, not_person, auto FROM faces")
             db.execute("CREATE UNIQUE INDEX start_faces_id ON start_faces(id)")
             db.commit()
@@ -72,7 +72,7 @@ def _copy(src_path, dst_path):
 
 def _start_again(db):
     db.execute("DELETE FROM persons")
-    db.execute("INSERT INTO persons(id, name, locked, hidden) SELECT id, name, locked, hidden FROM start_persons")
+    db.execute("INSERT INTO persons(id, name, locked) SELECT id, name, locked FROM start_persons")
     db.execute("UPDATE faces SET (person_id, pinned, not_person, auto) = "
                "(SELECT person_id, pinned, not_person, auto FROM start_faces s WHERE s.id=faces.id)")
 
@@ -117,14 +117,14 @@ class _Labels:
 
 
 def _where(db, ids):
-    """The person each face is in now (-1: none), and which people are named, merged or hidden ones."""
+    """The person each face is in now (-1: none), and which people are named or merged ones."""
     at = dict(db.execute("SELECT id, IFNULL(person_id, -1) FROM faces").fetchall())
     return np.array([at[i] for i in ids.tolist()], np.int64), {r[0] for r in db.execute("SELECT id FROM persons WHERE locked=1")}
 
 
 def _effort(db, lab, threshold, log):
     """Name the biggest unnamed group, again and again, as someone who knows everyone would. A group with no confirmed
-    face in it is a stranger: hidden, which costs an answer too. Returns [(answers, share of the confirmed faces under
+    face in it is a stranger: set aside, which costs an answer too. Returns [(answers, share of the confirmed faces under
     the right name, that after updating the groups or None, strangers so far)]."""
     who = dict(zip(lab.id[lab.conf].tolist(), lab.person[lab.conf].tolist()))
     named, out, strangers = {}, [], 0  # the person's real id -> their person in this copy
@@ -134,14 +134,14 @@ def _effort(db, lab, threshold, log):
         return sum(at.get(p) == who[f] for f, p in db.execute("SELECT id, person_id FROM faces WHERE person_id IS NOT NULL") if f in who) / len(who)
     for n in range(1, max(ANSWERS) + 1):
         g = db.execute("SELECT p.id FROM persons p JOIN faces f ON f.person_id=p.id JOIN photos h ON h.id=f.photo_id WHERE p.name IS NULL AND "
-                       "p.hidden=0 GROUP BY p.id HAVING COUNT(DISTINCT f.photo_id)>10 AND COUNT(DISTINCT substr(h.taken, 1, 10))>1 "  # as on Review
+                       "IFNULL(p.mark, 0)=0 GROUP BY p.id HAVING COUNT(DISTINCT f.photo_id)>10 AND COUNT(DISTINCT substr(h.taken, 1, 10))>1 "  # as on Review
                        "ORDER BY COUNT(DISTINCT f.photo_id) DESC, p.id LIMIT 1").fetchone()
         if not g:
             break
         seen = [who[r[0]] for r in db.execute("SELECT id FROM faces WHERE person_id=?", (g[0],)) if r[0] in who]
         if not seen:
             strangers += 1
-            db.execute("UPDATE persons SET hidden=1, locked=1 WHERE id=?", (g[0],))
+            db.execute("UPDATE persons SET mark=2, locked=1 WHERE id=?", (g[0],))
         else:
             ps, c = np.unique(seen, return_counts=True)
             p = int(ps[c.argmax()])  # who most of it is

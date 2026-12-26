@@ -23,7 +23,7 @@ function acAttach(inp,o){const box=document.createElement('div');box.className='
   box.innerHTML=items.map((p,i)=>p.search?`<div class="aci ext" data-i="${i}"><span class="acx">${SVG_FIND}</span><span class="acn"><span>Search photos for</span> <b class="notr">${esc(p.q)}</b></span></div>`:p.url?`<div class="aci ext" data-i="${i}"><span class="acx">${p.kind==='place'?SVG_PIN:SVG_CAL}</span>`+
    `<span class="acn">${esc(p.label)}</span><span class="acc">${p.n.toLocaleString()} photo${p.n>1?'s':''}</span></div>`:p.new?`<div class="aci new" data-i="${i}"><span class="acn">＋ New person “${esc(p.name)}”</span></div>`:
    `<div class="aci" data-i="${i}"><img src="/face/${p.cover}.jpg" alt=""><span class="acn">${acMark(p.name,q)}</span>`+
-   `<span class="acc">${p.n.toLocaleString()} photo${p.n>1?'s':''}${p.hidden?' · hidden':''}</span></div>`).join('')
+   `<span class="acc">${p.n.toLocaleString()} photo${p.n>1?'s':''}</span></div>`).join('')
    ||`<div class="acnone">${q?(o.extra?'Nothing found for “':'No one named “')+esc(raw)+'”':'No named people yet'}</div>`;
   box.style.display='block';place();hl()};
  const pick=i=>{const p=items[i];if(!p)return;box.style.display='none';o.onPick(p)};

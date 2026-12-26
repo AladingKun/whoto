@@ -22,7 +22,7 @@ Ein privater Foto-Organizer mit KI, der komplett auf deinem Computer läuft. Kei
 
 | | Funktion | Was sie macht |
 |:---:|---|---|
-| 👥 | **Personen** | Findet alle Menschen auf deinen Fotos. Benennen, zusammenführen, ausblenden, aufräumen und ihr Bild wählen |
+| 👥 | **Personen** | Findet alle Menschen auf deinen Fotos. Benennen, zusammenführen, aufräumen und ihr Bild wählen |
 | ✅ | **Durchsehen** | Was noch zu sortieren ist, mit einer Schaltfläche für jedes. Die 25 größten Gruppen zu benennen sortiert das meiste |
 | 🙋 | **Dieselbe Person?** | Ja, nein oder unsicher zu Gruppen, die sich ähneln. Whoto lernt nur aus dem, was du sagst |
 | 🎞️ | **Über die Jahre** | Das beste Foto von jemandem aus jedem Jahr, mit wem und wo |
@@ -311,7 +311,6 @@ Klicke auf einen Abschnitt, um ihn zu öffnen.
   - **Bild** (oben rechts): das angezeigte Gesicht wählen.
   - **✎** (unten rechts): direkt einen Namen eingeben. Der Name einer vorhandenen Person führt beide zusammen (es wird vorher gefragt).
     **Enter** speichert, **Esc** bricht ab.
-  - **Ausblenden** (unten links): die Karte verschwindet sofort (**Einblenden** unter Personen → Ausgeblendet).
 - **Eine Person zu benennen legt sie fest:** spätere Scans fügen neue Fotos von ihr automatisch hinzu.
 - **Ein Bild wählen:** klicke auf **✎** auf dem Bild oder auf das Bild auf der Seite der Person und wähle eines ihrer deutlichsten Gesichter.
   Oder klicke mit rechts auf ein beliebiges Gesicht von ihr und wähle **Als Bild von … verwenden**.
@@ -336,15 +335,13 @@ Klicke auf einen Abschnitt, um ihn zu öffnen.
   die du benannt hast, oft Verwandte und Freunde), **Andere deutliche Gesichter**, **Klein oder undeutlich** und **Alle**.
   **Nach Foto zeigen** gibt eine Zeile pro Foto, mit einer Schaltfläche **Löschen** für alle seine unsortierten Gesichter.
 - **Unbenannte Personen** (über Durchsehen), in vier Reitern: **Wahrscheinlich Unbekannte**, **Unsicher**, **Gruppen benennen** (die du vielleicht kennst) und **Alle unbenannten**.
-  - **Whotos Vermutung** kommt aus den Fotos, nicht aus dem Gesicht: wie groß das Gesicht wird, wie voll die Fotos sind, wie viele Leute mit Namen darauf sind und an wie vielen Tagen. Jede Karte sagt, warum, zum Beispiel *Immer klein im Bild · In Menschenmengen*. Sie sortiert nur; nichts wird von selbst ausgeblendet.
+  - **Whotos Vermutung** kommt aus den Fotos, nicht aus dem Gesicht: wie groß das Gesicht wird, wie voll die Fotos sind, wie viele Leute mit Namen darauf sind und an wie vielen Tagen. Jede Karte sagt, warum, zum Beispiel *Immer klein im Bild · In Menschenmengen*. Sie sortiert nur.
   - **Sieht aus wie Anna?** auf einer Karte: vielleicht dieselbe Person, abgespalten. **Y** führt sie zusammen. Solche Gruppen stehen nie bei den wahrscheinlich Unbekannten.
   - **Nach Zahlen filtern:** Gib an, auf wie vielen **Fotos** und an wie vielen **Tagen**, von – bis. Ein leeres Feld heißt ohne Grenze; zweimal dieselbe Zahl heißt genau so viele. Beides muss passen.
-  - **Eine Taste pro Gruppe:** Zeig darauf (oder nimm die Pfeiltasten) und drück **S** Unbekannt (ausblenden), **K** Kenne ich (zum Benennen behalten), **N** Benennen … oder **L** Später. Klick mehrere an, um sie zusammen zu erledigen.
+  - **Eine Taste pro Gruppe:** Zeig darauf (oder nimm die Pfeiltasten) und drück **K** Kenne ich (zum Benennen behalten), **N** Benennen …, **L** Später oder **D** Ihre Gesichter löschen… (für Unbekannte; fragt vorher). Klick mehrere an, um sie zusammen zu erledigen.
   - **Leertaste** zeigt das ganze Foto mit markiertem Gesicht, wann, wo und mit wem, und die Fotos davor und danach. Dort gelten dieselben Tasten.
-  - Unter **Mehr ⋯** stehen **Alle N in dieser Liste ausblenden…** (trennt wahrscheinlich Unbekannte von möglichen Bekannten) und **Ihre Gesichter löschen…**.
-- **⋯ Mehr** (auf der Seite einer Person): **Zusammenführen mit…**, **Ausblenden**, **Gruppe auflösen** (Gesichter behalten, Gruppe entfernen) und
+- **⋯ Mehr** (auf der Seite einer Person): **Zusammenführen mit…**, **Gruppe auflösen** (Gesichter behalten, Gruppe entfernen) und
   **Alle Gesichter löschen…** (für eine Gruppe von Unbekannten; fragt vorher).
-- **Ausblenden** hält Unbekannte aus der Liste heraus, auch wenn neue Fotos dazukommen.
 - **Eine Person kann mehrmals auf einem Foto sein** (eine Collage, ein Spiegel, ein Foto von einem Foto). Gesichter, die du selbst zuordnest, bleiben immer.
   Wenn Whoto selbst sortiert, fügt es nur ein zweites Gesicht hinzu, das eindeutig wie ihr anderes Gesicht auf dem Foto aussieht.
 - **Personen finden:** Wo immer du einen Namen eingibst, erscheinen beim Tippen Vorschläge (ein Teil des Namens reicht).
@@ -352,7 +349,7 @@ Klicke auf einen Abschnitt, um ihn zu öffnen.
 - **Auswählen:** Bei Gesichter prüfen, Unsortiert, Unbekannte und Ähnliche zeigt die Leiste oben, was du tun kannst, sobald etwas ausgewählt ist.
   **N pro Seite zeigen** zeigt mehr auf einmal (zum Beispiel 1.000 Gesichter).
 - **Rückgängig** (**↶ Rückgängig** oder Strg+Z) nimmt deine letzte Änderung zurück, bis zu 50 Schritte. **Gruppen aktualisieren** löscht den Verlauf, weil sich Gesichter verschieben.
-- **Tastenkürzel** stehen auf den Schaltflächen (zum Beispiel Unbekannte **S/K/N/L**, Dieselbe Person? **Y, N, U**).
+- **Tastenkürzel** stehen auf den Schaltflächen (zum Beispiel Unbekannte **K/N/L/D**, Dieselbe Person? **Y, N, U**).
 - **Über die Jahre** (ein Reiter auf der Seite einer Person): ihr bestes Foto aus jedem Jahr, mit wem und wo. Die Reihe der Gesichter oben zeigt, wie sie älter wird.
 
 </details>

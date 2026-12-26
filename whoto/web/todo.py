@@ -1,7 +1,6 @@
 """Review, Unnamed people (strangers) and Individual faces."""
 
 import calendar
-import json
 import re
 
 import numpy as np
@@ -82,7 +81,7 @@ def register(app, S):
             fd = face_data(d)
             person, conf, _, auto = state(d)
             thr = get_settings(d)["threshold"]
-            named = np.array([r[0] for r in d.execute("SELECT id FROM persons WHERE locked=1 AND hidden=0")], np.int64)
+            named = np.array([r[0] for r in d.execute("SELECT id FROM persons WHERE locked=1")], np.int64)
             mi = np.nonzero(np.isin(person, named))[0]
             if not len(mi):
                 return []
@@ -108,7 +107,7 @@ def register(app, S):
 
     @app.route("/strangers")
     def strangers():
-        """Unnamed people: likely strangers to hide, people you know to name, or all of them. Filtered by how many photos and
+        """Unnamed people: likely strangers, people you know to name, or all of them. Filtered by how many photos and
         days they're in (static/js/strangers.js has the keys, the filter and the preview)."""
         d = db()
         tab = request.args.get("tab")
@@ -158,10 +157,10 @@ def register(app, S):
         NAMES = {"likely": "Likely strangers", "unsure": "Unsure", "name": "Groups to name", "all": "All unnamed"}
         head = ('<div class="tabs">' + "".join(f'<a href="{link(k, **set_)}" class="{"on" if k == tab else ""}">{NAMES[k]} '
                                                f'<span class="muted">{len(v):,}</span></a>' for k, v in tabs.items()) + "</div>")
-        rule = {"likely": "Small in the picture, in crowds, or never with people you named. This is Whoto’s guess: have a look before you hide them.",
+        rule = {"likely": "Small in the picture, in crowds, or never with people you named. This is Whoto’s guess.",
                 "unsure": "Whoto can’t tell, or you left them for later.",
                 "name": "They may be people you know: close to the camera, with people you named, or alike to someone you named.",
-                "all": "Every group without a name that isn’t hidden."}[tab]
+                "all": "Every group without a name."}[tab]
         few = len(next(iter(tabs["all"]), {"names": ()})["names"]) < ENOUGH_NAMES
         if few and tab != "all":
             rule = f"<span>{rule}</span> <span>The guess gets better once more people have a name.</span>"
@@ -215,28 +214,24 @@ def register(app, S):
                             f' <kbd class="kb">Y</kbd></button>' if r["like"] else "") +
                          f'<button class="gpk" title="Show the photo (Space)" onclick="event.stopPropagation();gPeek(this.closest(\'.gcard\'))">{ic("eye", 16)}</button></div>')
         if rows:
-            likely = [r["id"] for r in groups if r["kind"] == "stranger" and not r["mark"]]
-            rest = [r["id"] for r in groups if r["kind"] != "stranger" or r["mark"]]
             B = lambda key, cls, do, text, tip: f'<button {cls} onclick="{do}" title="{tip}">{text} <kbd class="kb">{key}</kbd></button>'
             listing = ('<div class="bar sticky gbar">'
-                       + B("S", 'class="pri"', "gAct('hide')", "Stranger", "Hide: keep them out of People; new photos of them stay hidden too")
-                       + ("" if tab == "name" else B("K", "", "gAct(1)", "I know them", "Keep for naming: moves to Groups to name"))
+                       + ("" if tab == "name" else B("K", 'class="pri"', "gAct(1)", "I know them", "Keep for naming: moves to Groups to name"))
                        + B("N", "", "gName()", "Name…", "Say who it is now") + B("L", "", "gAct(2)", "Later", "Not sure: moves to Unsure")
+                       + B("D", 'class="danger"', "gDel()", "Delete their faces…", "Delete every face of the selected groups from Whoto (asks first)")
+                       + ('<button onclick="gAct(0)">I don’t know them after all</button>' if tab == "name" else "")
                        + '<span id="gselc" class="selc"></span><span class="selhint muted">Point at a group, press a key</span>'
                        '<span class="sp"></span>' + B("A", "", "gall('.gcard')", "Select page", "Select every group on this page")
-                       + '<button data-needg disabled onclick="gall(null)">Clear <kbd class="kb">C</kbd></button>'
-                       f'<button onclick="gMore(this)" data-tab="{tab}">More ⋯</button>'
-                       f'<script type="application/json" id="gids">{json.dumps({"likely": likely, "rest": rest})}</script></div>'
+                       + '<button data-needg disabled onclick="gall(null)">Clear <kbd class="kb">C</kbd></button></div>'
                        f'<div class="ggrid sgrid">{"".join(cards)}</div>' + pager(pg, total, per, base, "groups"))
         else:
             listing = ('<p class="muted">No groups fit these numbers.</p>' if set_ else '<p class="muted">No unnamed groups here. 🎉</p>')
         body = (f'<h1>Unnamed people</h1>{head}<p class="muted">{rule}</p>'
-                '<details class="help"><summary>How this works</summary><p>Point at a group, or go there with the arrow keys, and press a key: S hides a stranger, K keeps someone you know for later naming, N names them now, L leaves them for later, under Unsure.</p>'
+                '<details class="help"><summary>How this works</summary><p>Point at a group, or go there with the arrow keys, and press a key: K keeps someone you know for later naming, N names them now, L leaves them for later, under Unsure, and D deletes a stranger’s faces.</p>'
                 '<p>Whoto’s guess comes from the photos, not the face: how large the face gets, how crowded the photos are, how many people you named are in them, and on how many days.</p>'
                 '<p>Space shows the whole photo with the face marked: often you recognise someone by where they were and with whom.</p>'
                 '<p>To do many at once, click them (shift-click selects a range), then press the key.</p>'
-                '<p>Hiding deletes nothing: hidden groups are under People › Hidden, and new photos of them stay hidden too.</p>'
-                '<p>“Delete their faces…” (under More) removes the faces from Whoto. Your photos aren’t touched.</p></details>'
+                '<p>“Delete their faces…” removes the faces from Whoto. Your photos aren’t touched.</p></details>'
                 + filt + listing)
         return page("Unnamed people", body, "strangers")
 
@@ -254,7 +249,7 @@ def register(app, S):
                 out.append({"id": f["photo_id"], "box": [f["x1"], f["y1"], f["x2"], f["y2"]], "place": (f["place"] or "").removeprefix("Near "),
                             "when": nice_date(f["taken"]) if (f["taken"] or "")[:4].isdigit() else "", "who": []})
         who = {o["id"]: o["who"] for o in out}
-        for r in _in(d, "SELECT DISTINCT f.photo_id, n.name FROM faces f JOIN persons n ON n.id=f.person_id WHERE n.name IS NOT NULL AND n.hidden=0 "
+        for r in _in(d, "SELECT DISTINCT f.photo_id, n.name FROM faces f JOIN persons n ON n.id=f.person_id WHERE n.name IS NOT NULL "
                         "AND f.photo_id IN (?)", list(who)):
             who[r[0]].append(r[1])
         return jsonify(photos=out, total=len(seen))

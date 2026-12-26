@@ -1,4 +1,5 @@
 """A library made by an older version is brought up to date, and one of a newer version is left alone."""
+import json
 import sqlite3
 
 import pytest
@@ -98,6 +99,7 @@ def test_without_a_backup(library, monkeypatch):
     path = library[0]
     old(path)
     monkeypatch.setattr("whoto.backups.make_backup", lambda *a: (_ for _ in ()).throw(OSError("disk full")))
+    monkeypatch.setattr(upgrade, "STEPS", [(2, upgrade._unused, False)])
     db = whoto.open_db(path)  # only tidying up: it opens, and tries again the next time
     assert upgrade.version_of(db) == 0 and "photo_sig" in tables(db)
     db.close()
@@ -149,3 +151,34 @@ def test_packing_is_tried_again_at_the_next_start(library, monkeypatch):
     upgrade._TRIED.clear()  # the next start
     whoto.open_db(path).close()
     assert path.stat().st_size < size / 2
+
+
+def test_everyone_is_in_people_after_the_update(library):
+    """Version 1.0 could keep people out of People: they are back, with their names and confirmed faces."""
+    path = library[0]
+    db = whoto.open_db(path)
+    a, b, c_ = [r[0] for r in db.execute("SELECT id FROM persons WHERE id IN (SELECT person_id FROM faces) ORDER BY id LIMIT 3")]
+    db.execute("ALTER TABLE persons ADD COLUMN hidden INTEGER DEFAULT 0")
+    db.execute("UPDATE persons SET hidden=1, locked=1, name=CASE id WHEN ? THEN 'Anna' END WHERE id IN (?,?,?)", (a, a, b, c_))
+    db.execute("UPDATE faces SET pinned=0 WHERE person_id=?", (b,))
+    db.execute("UPDATE faces SET pinned=1 WHERE person_id=?", (c_,))
+    step = lambda label, **kw: db.execute("INSERT INTO undo(time, label, data) VALUES('', ?, ?)", (label, json.dumps(
+        {"touched": [a], "created": [], "faces": [], "not_same": [], "persons": [[a, "Ann", 1, 1, None, 1, None, 0, 2]], **kw})))
+    step("Hid Anna")
+    step("Renamed to Anna")
+    db.execute("PRAGMA user_version=3")
+    db.commit()
+    faces = [tuple(r) for r in db.execute("SELECT id, person_id, pinned FROM faces ORDER BY id")]
+    db.close()
+    db = whoto.open_db(path)
+    assert "hidden" not in {r[1] for r in db.execute("PRAGMA table_info(persons)")}
+    assert [tuple(r) for r in db.execute("SELECT name, locked FROM persons WHERE id IN (?,?,?) ORDER BY id", (a, b, c_))] == [("Anna", 1), (None, 0), (None, 1)]
+    assert [tuple(r) for r in db.execute("SELECT id, person_id, pinned FROM faces ORDER BY id")] == faces
+    assert [r[0] for r in db.execute("SELECT label FROM undo WHERE time=''")] == ["Renamed to Anna"]
+    app = whoto.create_app(str(path))
+    c = app.test_client()
+    html = get(c, "/").get_data(as_text=True)
+    assert all(f'data-pid="{i}"' in html for i in (a, b, c_))
+    assert "ok" in post(c, "/api/undo", {}).get_json()
+    assert tuple(db.execute("SELECT name, locked, mark FROM persons WHERE id=?", (a,)).fetchone()) == ("Ann", 1, 2)
+    db.close()

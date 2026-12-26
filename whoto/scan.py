@@ -245,7 +245,7 @@ def cmd_scan(args):
 
 def _rescan_photo(db, pid, mtime, size, result, changed):
     """A full rescan of a photo scanned before. Each face found is matched with the face already in that spot:
-    a face of a named (or merged, hidden) person or one you confirmed is kept exactly as it is, also if the finder
+    a face of a named (or merged) person or one you confirmed is kept exactly as it is, also if the finder
     doesn't find it this time; another face keeps its group and gets the new finder's box and reading. Faces you
     deleted from the photo can come back (they're no longer remembered as deleted). Faces not found again that
     nobody named or confirmed go. Returns how many faces are new."""
@@ -263,7 +263,7 @@ def _rescan_photo(db, pid, mtime, size, result, changed):
             break
         if i not in used_n and j not in used_o:
             used_n.add(i); used_o.add(j); match[i] = j
-    keep = lambda o: o[5] or o[6]  # confirmed, or in a named / merged / hidden person
+    keep = lambda o: o[5] or o[6]  # confirmed, or in a named / merged person
     for i, j in match.items():
         o = old[j]
         if keep(o):

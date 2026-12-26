@@ -22,7 +22,7 @@ A private, AI-powered photo organiser that runs entirely on your computer. No cl
 
 | | Feature | What it does |
 |:---:|---|---|
-| 👥 | **People** | Finds everyone in your photos. Name, merge, hide or clean them up, and choose their picture |
+| 👥 | **People** | Finds everyone in your photos. Name, merge or clean them up, and choose their picture |
 | ✅ | **Review** | A list of what's left to sort, one button each. Naming the 25 biggest groups sorts most of a library |
 | 🙋 | **Same person?** | Says yes, no or not sure to groups that look alike. Whoto only learns from what you say |
 | 🎞️ | **Through the years** | Someone's best photo of every year, with who they were with and where |
@@ -308,13 +308,12 @@ Click a section to open it.
 
 - **People** shows each group of faces Whoto thinks is one person. Click one and type a name.
   **Sort** by **Most photos**, **Name** or **Recently seen** (who's in your newest photos). Your choice is remembered.
-- **Hover a card** for four small buttons that work without reloading the page:
+- **Hover a card** for small buttons that work without reloading the page:
   - **★** (top left): make a named person a favourite. Favourites always come first.
   - **Fold a group:** click **★ Favourites**, **Named** or **Not named yet** to fold it or open it again. Whoto remembers it.
   - **Picture** (top right): choose the face shown for them.
   - **✎** (bottom right): type a name in place. An existing person's name merges the two (it asks first).
     **Enter** saves, **Esc** cancels.
-  - **Hide** (bottom left): the card goes away at once (**Unhide** on People → Hidden).
 - **Naming a person locks it in:** later scans add new photos of them automatically.
 - **Choosing a picture:** click **✎** on the picture, or the picture on the person's page, and pick one of their clearest faces.
   Or right-click any face of them and choose **Use as … picture**.
@@ -341,15 +340,13 @@ Click a section to open it.
   **Show by photo** gives one row per photo, with one **Delete** button for all its unsorted faces.
 - **Unnamed people** (from Review), in four tabs: **Likely strangers**, **Unsure**, **Groups to name** (people you may know) and **All unnamed**.
   - **Whoto's guess** comes from the photos, not the face: how large the face gets, how crowded the photos are, how many people you named are in them, and on how many days.
-    Every card says why, for example *Always small in the picture · In crowds* or *With Anna, Ben*. It only sorts the list: nothing is hidden by itself. [How well it works](#method-strangers).
+    Every card says why, for example *Always small in the picture · In crowds* or *With Anna, Ben*. It only sorts the list. [How well it works](#method-strangers).
   - **Looks like Anna?** on a card: maybe the same person, split off. Press **Y** to merge them. These are never among the likely strangers.
   - **Filter by numbers:** type how many **photos** and **days**, from – to. Leave a box empty for no limit; the same number twice means exactly that many. Both have to fit.
-  - **One key per group:** point at it (or use the arrow keys) and press **S** Stranger (hide), **K** I know them (keep for naming), **N** Name…, or **L** Later. Click several to do them at once.
+  - **One key per group:** point at it (or use the arrow keys) and press **K** I know them (keep for naming), **N** Name…, **L** Later, or **D** Delete their faces… (for strangers; asks first). Click several to do them at once.
   - **Space** shows the whole photo with the face marked, when, where and with whom, and the photos taken around it. The same keys work there.
-  - **More ⋯** has **Hide all N in this list…** (it tells likely strangers from people you may know) and **Delete their faces…**.
-- **⋯ More** (on a person's page): **Merge into…**, **Hide**, **Break up group** (keep the faces, drop the group) and
+- **⋯ More** (on a person's page): **Merge into…**, **Break up group** (keep the faces, drop the group) and
   **Delete all faces…** (for a group of strangers; asks first).
-- **Hide** keeps strangers out of the list, also as new photos come in.
 - **A person can be in a photo more than once** (a collage, a mirror, a photo of a photo). Faces you put there yourself always stay.
   When Whoto sorts on its own, it only adds a second face that clearly looks like their other face in that photo.
 - **Finding people:** wherever you type a name, suggestions appear as you type (part of a name is enough).
@@ -357,7 +354,7 @@ Click a section to open it.
 - **Selecting:** on Review faces, Unsorted, Strangers and Look-alikes, the bar at the top shows what you can do once you select something.
   **Show N per page** shows more at once (for example 1,000 faces).
 - **Undo** (**↶ Undo** or Ctrl+Z) takes back your last change, up to 50 steps. **Update groups** clears the history, because faces move around.
-- **Keyboard keys** are shown on the buttons (for example Strangers **S/K/N/L**, Same person? **Y, N, U**); **?** lists them all while reviewing.
+- **Keyboard keys** are shown on the buttons (for example Strangers **K/N/L/D**, Same person? **Y, N, U**); **?** lists them all while reviewing.
 
 </details>
 
@@ -929,7 +926,7 @@ whoto/
     ├── security.py only this computer's own Whoto pages may talk to Whoto
     ├── people.py   People, a person's page, Review faces
     ├── review.py   Same person?
-    ├── actions.py  the buttons: name, merge, hide, confirm, move or delete faces, Undo
+    ├── actions.py  the buttons: name, merge, confirm, move or delete faces, Undo
     ├── photos.py   Photos, a photo's page, thumbnails and face pictures
     ├── filters.py  the filter of Photos, which the list, calendar, map, search and people's pages share
     ├── browse.py   the calendar, the map and the search box

@@ -30,7 +30,7 @@ def register(app, S):
         if not yk:
             return None
         po, fd, (person, conf, _, _) = photo_order(d), face_data(d), state(d)
-        people = {r[0]: (r[1], r[2]) for r in d.execute("SELECT id, name, IFNULL(no_year, 0) FROM persons WHERE name IS NOT NULL AND hidden=0")}
+        people = {r[0]: (r[1], r[2]) for r in d.execute("SELECT id, name, IFNULL(no_year, 0) FROM persons WHERE name IS NOT NULL")}
         names = {i: n for i, (n, out) in people.items() if not out}
         out = [i for i, (_, o) in people.items() if o]
         skip = set(fd["photo"][np.isin(person, np.array(out, np.int64))].tolist()) if out else set()

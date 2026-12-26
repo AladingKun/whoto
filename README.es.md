@@ -22,7 +22,7 @@ Un organizador de fotos privado con IA que funciona por completo en tu ordenador
 
 | | Función | Qué hace |
 |:---:|---|---|
-| 👥 | **Personas** | Encuentra a todas las personas de tus fotos. Ponles nombre, únelas, ocúltalas, límpialas y elige su imagen |
+| 👥 | **Personas** | Encuentra a todas las personas de tus fotos. Ponles nombre, únelas, límpialas y elige su imagen |
 | ✅ | **Revisar** | Lo que queda por ordenar, con un botón para cada cosa. Con nombre en los 25 grupos más grandes, casi todo queda ordenado |
 | 🙋 | **¿La misma persona?** | Responde sí, no o no sé a grupos parecidos. Whoto solo aprende de lo que dices |
 | 🎞️ | **A lo largo de los años** | La mejor foto de alguien de cada año, con quién estaba y dónde |
@@ -311,7 +311,6 @@ Haz clic en una sección para abrirla.
   - **Foto** (arriba a la derecha): elige la cara que se muestra.
   - **✎** (abajo a la derecha): escribe un nombre ahí mismo. El nombre de una persona que ya existe une a las dos (pregunta antes).
     **Enter** guarda, **Esc** cancela.
-  - **Ocultar** (abajo a la izquierda): la tarjeta desaparece al momento (**Mostrar** en Personas → Ocultos).
 - **Poner nombre a una persona la fija:** los escaneos siguientes añaden sus fotos nuevas automáticamente.
 - **Elegir una foto:** haz clic en **✎** sobre la foto, o en la foto de la página de la persona, y elige una de sus caras más nítidas.
   O haz clic derecho en cualquier cara suya y elige **Usar como foto de …**.
@@ -336,15 +335,13 @@ Haz clic en una sección para abrirla.
   a las que pusiste nombre, a menudo parientes y amigos), **Otras caras nítidas**, **Pequeñas o poco claras** y **Todo**.
   **Mostrar por foto** da una fila por foto, con un botón **Eliminar** para todas sus caras sin ordenar.
 - **Personas sin nombre** (desde Revisar), en cuatro pestañas: **Probables desconocidos**, **Dudosos**, **Grupos a los que poner nombre** (gente que quizá conoces) y **Todos sin nombre**.
-  - **La suposición de Whoto** sale de las fotos, no de la cara: lo grande que llega a ser la cara, cuánta gente hay en las fotos, cuántas personas con nombre aparecen y en cuántos días. Cada tarjeta dice por qué, por ejemplo *Siempre pequeño en la foto · Entre multitudes*. Solo ordena la lista: nada se oculta solo.
+  - **La suposición de Whoto** sale de las fotos, no de la cara: lo grande que llega a ser la cara, cuánta gente hay en las fotos, cuántas personas con nombre aparecen y en cuántos días. Cada tarjeta dice por qué, por ejemplo *Siempre pequeño en la foto · Entre multitudes*. Solo ordena la lista.
   - **Se parece a Anna?** en una tarjeta: quizá la misma persona, separada. Pulsa **Y** para combinarlas. Nunca están entre los probables desconocidos.
   - **Filtrar por números:** escribe cuántas **fotos** y cuántos **días**, de – a. Vacío significa sin límite; el mismo número dos veces, exactamente esa cantidad. Deben cumplirse los dos.
-  - **Una tecla por grupo:** señálalo (o usa las flechas) y pulsa **S** Desconocido (ocultar), **K** Lo conozco (guardar para nombrar), **N** Nombrar… o **L** Más tarde. Haz clic en varios para hacerlos a la vez.
+  - **Una tecla por grupo:** señálalo (o usa las flechas) y pulsa **K** Lo conozco (guardar para nombrar), **N** Nombrar…, **L** Más tarde o **D** Eliminar sus caras… (para desconocidos; pregunta antes). Haz clic en varios para hacerlos a la vez.
   - **Espacio** muestra la foto entera con la cara marcada, cuándo, dónde y con quién, y las fotos de alrededor. Allí sirven las mismas teclas.
-  - En **Más ⋯** están **Ocultar los N de esta lista…** (distingue los probables desconocidos de quienes quizá conoces) y **Eliminar sus caras…**.
-- **⋯ Más** (en la página de una persona): **Unir a…**, **Ocultar**, **Deshacer grupo** (conserva las caras, quita el grupo) y
+- **⋯ Más** (en la página de una persona): **Unir a…**, **Deshacer grupo** (conserva las caras, quita el grupo) y
   **Eliminar todas las caras…** (para un grupo de desconocidos; pregunta antes).
-- **Ocultar** deja a los desconocidos fuera de la lista, también cuando llegan fotos nuevas.
 - **Una persona puede salir más de una vez en una foto** (un collage, un espejo, una foto de una foto). Las caras que pones tú siempre se quedan.
   Cuando Whoto ordena por su cuenta, solo añade una segunda cara que se parezca claramente a la otra cara de esa persona en la foto.
 - **Buscar personas:** donde escribas un nombre, aparecen sugerencias mientras escribes (basta parte del nombre).
@@ -352,7 +349,7 @@ Haz clic en una sección para abrirla.
 - **Seleccionar:** en Revisar caras, Sin ordenar, Desconocidos y Parecidas, la barra de arriba muestra lo que puedes hacer al seleccionar algo.
   **Mostrar N por página** muestra más a la vez (por ejemplo 1.000 caras).
 - **Deshacer** (**↶ Deshacer** o Ctrl+Z) revierte tu último cambio, hasta 50 pasos. **Actualizar grupos** borra el historial, porque las caras se mueven.
-- **Las teclas** se muestran en los botones (por ejemplo Desconocidos **S/K/N/L**, ¿La misma persona? **Y, N, U**).
+- **Las teclas** se muestran en los botones (por ejemplo Desconocidos **K/N/L/D**, ¿La misma persona? **Y, N, U**).
 - **A lo largo de los años** (una pestaña en la página de una persona): su mejor foto de cada año, con quién estaba y dónde. La fila de caras de arriba muestra cómo crece.
 
 </details>

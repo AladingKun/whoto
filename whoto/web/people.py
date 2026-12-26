@@ -26,10 +26,9 @@ def register(app, S):
 
     @app.route("/")
     def home():
-        hidden = 1 if request.args.get("hidden") else 0
         pg, per = pg_arg(), per_arg("people")
         import calendar as _cal
-        people = [r for r in memo("people", lambda: people_summary(db())) if r["hidden"] == hidden]
+        people = list(memo("people", lambda: people_summary(db())))
         srt = request.args.get("sort") or request.cookies.get("people_sort", "")
         srt = srt if srt in ("most", "az", "recent") else "most"
         people.sort(key=lambda r: -r["np"])
@@ -43,7 +42,7 @@ def register(app, S):
         cnt = {}
         for r in people:
             cnt[sec(r)] = cnt.get(sec(r), 0) + 1
-        fold = set(request.cookies.get("people_fold_hidden" if hidden else "people_fold", "").split(".")) & set(cnt)
+        fold = set(request.cookies.get("people_fold", "").split(".")) & set(cnt)
         cards_of = [r for r in people if sec(r) not in fold]  # a folded group: only its heading
         total = len(cards_of)
         st = request.args.get("start", "")
@@ -59,7 +58,7 @@ def register(app, S):
             return (f'<div class="gsec{" folded" if shut else ""}" data-sec="{k}"><button class="gfold" aria-expanded="{"false" if shut else "true"}" '
                     f'title="{"Show this group" if shut else "Fold this group"}" onclick="secFold(this)"><i></i>{SECS[k]} '
                     f'<span class="muted gn">{cnt[k]:,}</span></button>'
-                    + ('<span class="muted gsub">click one to name it, or hide strangers</span>' if k == "unnamed" and not shut else "") + '</div>')
+                    + ('<span class="muted gsub">click one to name it</span>' if k == "unnamed" and not shut else "") + '</div>')
 
         def folded(a, b):  # the headings of the folded groups between these two (None: the start / the end)
             ks = [x for x in SECS if x in cnt]
@@ -80,37 +79,28 @@ def register(app, S):
                 f'<button class="cb fav{" on" if r["fav"] else ""}" title="{"Favourite: shown first. Click to remove" if r["fav"] else "Make a favourite: shown first"}" '
                 f'onclick="favToggle({r["id"]},this)"{"" if named else " hidden"}>★</button>'
                 f'<button class="cb shuf" title="Change picture…" onclick="coverPick({r["id"]},this)">{ic("together", 15)}</button>'
-                f'<button class="cb ren" title="{"Rename" if named else "Give a name"}" onclick="cardRename({r["id"]},this)">✎</button>'
-                f'<button class="cb hid" title="{"Unhide: show in People again" if hidden else "Hide: keep out of People (strangers)"}" '
-                f'onclick="cardHide({r["id"]},this,{0 if hidden else 1})">{ic("eye" if hidden else "hidden", 15)}</button></div>')
+                f'<button class="cb ren" title="{"Rename" if named else "Give a name"}" onclick="cardRename({r["id"]},this)">✎</button></div>')
         if start + per >= total:
             out.append(folded(sec(cards_of[-1]) if cards_of else None, None))
         cards = "".join(out)
-        if not people and not hidden and (JOB["state"] == "running" or not scan_roots(db())):
+        if not people and (JOB["state"] == "running" or not scan_roots(db())):
             return page("Welcome", welcome_html(), "people")  # the first start: no folders yet, or the first scan
         if not people:
             cards = ('<div class="ftask" style="grid-column:1/-1;max-width:560px"><h2 class="fh2">No people found yet</h2><p class="muted">Whoto didn\'t find '
                          'faces in your folders yet. Add the folder with your photos, or scan your folders again.</p>'
-                         f'<a class="btn pri" href="/folders">{ic("folder", 16)}Folders</a></div>') if not hidden else '<p class="muted">No hidden people.</p>'
-        head = "Hidden people" if hidden else "People"
-        exp = ("" if hidden or not nnamed else
+                         f'<a class="btn pri" href="/folders">{ic("folder", 16)}Folders</a></div>')
+        exp = ("" if not nnamed else
                f'<button class="hbtn" onclick="exportDlg(null,\'everyone you named\')" title="Copy everyone\'s photos into a folder per person">'
                f'{ic("export", 16)}Export…</button>')
-        hq = "hidden=1&" if hidden else ""
-        nhid = sum(1 for r in memo("people", lambda: people_summary(db())) if r["hidden"])
-        htabs = ('<div class="tabs"><span class="tlbl">Show</span>'
-                 f'<a href="/" class="{"" if hidden else "on"}">Everyone</a>'
-                 f'<a href="/?hidden=1" class="{"on" if hidden else ""}" title="People you hid: strangers, people you don’t want to see">'
-                 f'Hidden <span class="muted">{nhid:,}</span></a></div>')
         sortsw = ('<div class="tabs sortsw"><span class="tlbl">Sort</span>' + "".join(
-            f'<a href="/?{hq}sort={k}" class="{"on" if k == srt else ""}" title="{tip}" '
+            f'<a href="/?sort={k}" class="{"on" if k == srt else ""}" title="{tip}" '
             f'onclick="document.cookie=\'people_sort={k};path=/;max-age=31536000;SameSite=Lax\'">{t}</a>'
             for k, t, tip in (("most", "Most photos", "The people in the most photos first"),
                               ("az", "Name", "By name"),
                               ("recent", "Recently seen", "The people in your newest photos first")))
             + "</div>")
-        body = f'<div class="hrow"><h1>{head}</h1>{sortsw if people else ""}{exp}</div>{"" if hidden else S.year_note(db()) + new_photos_note(db())}{htabs if nhid or hidden else ""}<div class="grid">{cards}</div>{pager(pg, total, per, "/?hidden=1" if hidden else "/", "people")}'
-        return page(head, body, "hidden" if hidden else "people")
+        body = f'<div class="hrow"><h1>People</h1>{sortsw if people else ""}{exp}</div>{S.year_note(db()) + new_photos_note(db())}<div class="grid">{cards}</div>{pager(pg, total, per, "/", "people")}'
+        return page("People", body, "people")
 
     def welcome_html():
         """The first start: what Whoto does, in three steps, and the first folder to add (with the scan's progress)."""
@@ -143,7 +133,7 @@ def register(app, S):
             fd = face_data(d)
             person, conf, _, auto = state(d)
             thr = get_settings(d)["threshold"]
-            named = np.array([r[0] for r in d.execute("SELECT id FROM persons WHERE name IS NOT NULL AND hidden=0")], np.int64)
+            named = np.array([r[0] for r in d.execute("SELECT id FROM persons WHERE name IS NOT NULL")], np.int64)
             mi = np.nonzero(np.isin(person, named))[0]
             if not len(mi):
                 return []
@@ -202,7 +192,7 @@ def register(app, S):
         def make():
             fd = face_data(d)
             person, conf = state(d)[:2]
-            named = [r[0] for r in d.execute("SELECT id FROM persons WHERE name IS NOT NULL AND hidden=0")]
+            named = [r[0] for r in d.execute("SELECT id FROM persons WHERE name IS NOT NULL")]
             out = {}
             for p in named:
                 m = (person == p) & (conf == 1)

@@ -59,7 +59,7 @@ def register(app, S):
         def make():
             ids = np.array([r["id"] for r in phs], np.int64)
             fd, person = face_data(d), S.state(d)[0]
-            named = np.array([r[0] for r in d.execute("SELECT id FROM persons WHERE name IS NOT NULL AND hidden=0")], np.int64)
+            named = np.array([r[0] for r in d.execute("SELECT id FROM persons WHERE name IS NOT NULL")], np.int64)
             in_ = lambda q: np.isin(ids, np.array([r[0] for r in d.execute(q)], np.int64))
             face, who = np.isin(ids, fd["photo"]), np.isin(ids, fd["photo"][np.isin(person, named)])
             place, cap = in_("SELECT photo_id FROM photo_gps WHERE lat IS NOT NULL"), in_("SELECT photo_id FROM photo_edits WHERE caption<>''")
@@ -285,7 +285,7 @@ def register(app, S):
         fd, person, q = face_data(d), S.state(d)[0], Query()
         q.people = f.q.people
         left = f.ids[f.rest("people") & (np.isin(f.ids, np.array(S.matching(d, q), np.int64)) if q else True)]
-        names = {r["id"]: r["name"] for r in d.execute("SELECT id, name FROM persons WHERE name IS NOT NULL AND hidden=0") if r["id"] != f.of}
+        names = {r["id"]: r["name"] for r in d.execute("SELECT id, name FROM persons WHERE name IS NOT NULL") if r["id"] != f.of}
         m = np.isin(person, np.array(list(names), np.int64)) & np.isin(fd["photo"], left)
         pairs = np.unique(np.stack([person[m], fd["photo"][m]], 1), axis=0) if m.any() else np.zeros((0, 2), np.int64)
         n = dict(zip(*(x.tolist() for x in np.unique(pairs[:, 0], return_counts=True))))

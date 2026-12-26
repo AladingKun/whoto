@@ -18,10 +18,10 @@ def register(app, S):
     snapshot, state = S.snapshot, S.state
 
     def people_photos(d):
-        """{person id: photos they're in}, for the people you named (not hidden): the size of a person on the maps."""
+        """{person id: photos they're in}, for the people you named: the size of a person on the maps."""
         def make():
             fd, person = face_data(d), state(d)[0]
-            named = np.array([r[0] for r in d.execute("SELECT id FROM persons WHERE name IS NOT NULL AND hidden=0")], np.int64)
+            named = np.array([r[0] for r in d.execute("SELECT id FROM persons WHERE name IS NOT NULL")], np.int64)
             m = np.isin(person, named)
             if not m.any():
                 return {}

@@ -1,5 +1,5 @@
 """Safety: only this computer's own Whoto pages can use Whoto, backups can be put back, export folder names are
-safe, and bulk hiding can be undone."""
+safe."""
 import json
 import sqlite3
 import time
@@ -104,23 +104,6 @@ def test_safety_copy_from_put_back_is_never_pruned(library):
     ("Bob.", "Bob"), ("  Amy  ", "Amy"), ("A/B\\C:D", "A_B_C_D"), ("Mary Jane (Mum)", "Mary Jane (Mum)")])
 def test_export_folder_names(name, folder):
     assert whoto._safe(name) == folder
-
-
-# ---- bulk hiding ------------------------------------------------------------------------------------------
-
-def test_hide_many_then_undo(library):
-    db_path, _ = library
-    c = client_for(db_path)
-    ids = list(names(db_path))
-    r = post(c, "/api/persons/hide", {"ids": ids}).get_json()
-    assert r.get("ok") and r["label"] == f"Hid {len(ids)} groups"
-    con = sqlite3.connect(str(db_path))
-    assert con.execute("SELECT COUNT(*) FROM persons WHERE hidden=1").fetchone()[0] == len(ids)
-    con.close()
-    assert post(c, "/api/undo").get_json().get("ok")
-    con = sqlite3.connect(str(db_path))
-    assert con.execute("SELECT COUNT(*) FROM persons WHERE hidden=1").fetchone()[0] == 0
-    con.close()
 
 
 @pytest.mark.parametrize("how", ["merge", "dissolve"])

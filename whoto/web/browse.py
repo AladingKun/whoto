@@ -58,7 +58,7 @@ def register(app, S):
         the biggest face of someone you named}."""
         def make():
             po, fd, person = photo_order(d), face_data(d), state(d)[0]
-            nn = np.array([r[0] for r in d.execute("SELECT id FROM persons WHERE name IS NOT NULL AND hidden=0")], np.int64)
+            nn = np.array([r[0] for r in d.execute("SELECT id FROM persons WHERE name IS NOT NULL")], np.int64)
             ni = np.nonzero(np.isin(person, nn))[0]
             named = set(np.unique(fd["photo"][ni]).tolist())
             # how good a photo looks without opening it: its size (screenshots lose), and its biggest named face

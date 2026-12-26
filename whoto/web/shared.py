@@ -135,7 +135,7 @@ def build(app, db_path, models_dir):
                 *([("trash", "/trash", "Trash", "trash")] if nav == "trash" or S.in_trash(d) else []),
                 ("peoplemap", "/peoplemap", "Family", "network"), ("todo", "/todo", "Review", "todo"),
                 ("settings", "/settings", "Settings", "sliders")]
-        nav = {"hidden": "people", "folders": "settings"}.get(nav, nav)  # where they live now
+        nav = {"folders": "settings"}.get(nav, nav)  # where they live now
         if nav == "cleancopies":
             nav, body = "todo", '<a class="crumb" href="/cleanup">‹ Clean up</a>' + body
         if nav in ("suggest", "check", "unsorted", "strangers", "edits", "cleanup"):  # the jobs of Review: show where you came from
@@ -227,7 +227,7 @@ def build(app, db_path, models_dir):
             return 1
 
     def people_summary(d):
-        """Every person with faces: {id, name, hidden, np (photos), nd (days, from photo dates), cover (face id)}.
+        """Every person with faces: {id, name, np (photos), nd (days, from photo dates), cover (face id)}.
         Counts and cover faces come from the face cache: reading them from the database means
         reading every face row, which takes seconds on a big library."""
         fd = face_data(d)
@@ -259,9 +259,9 @@ def build(app, db_path, models_dir):
         first[1:] = person[o[1:]] != person[o[:-1]]
         cover = dict(zip(person[o[first]].tolist(), fd["ids"][o[first]].tolist()))
         cover.update(chosen_covers(d))
-        return [dict(id=r["id"], name=r["name"], hidden=r["hidden"], np=nphotos[r["id"]], nd=ndays.get(r["id"], 0), cover=cover[r["id"]],
+        return [dict(id=r["id"], name=r["name"], np=nphotos[r["id"]], nd=ndays.get(r["id"], 0), cover=cover[r["id"]],
                      fav=r["fav"] or 0, mark=r["mark"] or 0, last=last.get(r["id"], ""))
-                for r in d.execute("SELECT id, name, hidden, fav, mark FROM persons") if r["id"] in nphotos]
+                for r in d.execute("SELECT id, name, fav, mark FROM persons") if r["id"] in nphotos]
 
     covers = {}  # person id -> face shown next to their name (kept while it is still theirs)
 
@@ -275,12 +275,12 @@ def build(app, db_path, models_dir):
         (so typing never waits behind the page's thumbnails) and served by /api/people.
         n counts photos (a person can be in a photo twice: a mirror, a collage)."""
         # counted from the face cache: in the database this reads every named face (2 s on a big library)
-        names = {r[0]: (r[1], r[2]) for r in d.execute("SELECT id, name, hidden FROM persons WHERE name IS NOT NULL")}
+        names = {r[0]: r[1] for r in d.execute("SELECT id, name FROM persons WHERE name IS NOT NULL")}
         fd, person = face_data(d), state(d)[0]
         m = np.isin(person, list(names))
         pp = np.unique(np.stack([person[m], fd["photo"][m]], 1), axis=0)[:, 0] if m.any() else np.zeros(0, np.int64)
         up, cnt = np.unique(pp, return_counts=True)
-        rows = sorted(((p, names[p][0], names[p][1], n) for p, n in zip(up.tolist(), cnt.tolist())), key=lambda r: (-r[3], r[0]))
+        rows = sorted(((p, names[p], n) for p, n in zip(up.tolist(), cnt.tolist())), key=lambda r: (-r[2], r[0]))
         have = {r[0]: r[1] for r in _in(d, "SELECT id, person_id FROM faces WHERE id IN (?)",
                                         [covers[r[0]] for r in rows if r[0] in covers])}
         for p, f in chosen_covers(d).items():
@@ -290,7 +290,7 @@ def build(app, db_path, models_dir):
             if have.get(covers.get(r[0])) != r[0]:  # new person, or their cover face moved: pick again
                 covers[r[0]] = d.execute("SELECT id FROM faces WHERE person_id=? ORDER BY IFNULL(turn,9)<?, pinned DESC, "
                                          "score*MIN(px,160) DESC LIMIT 1", (r[0], SIDE_TURN)).fetchone()[0]
-        return [dict(id=r[0], name=r[1], hidden=r[2], n=r[3], cover=covers[r[0]]) for r in rows]
+        return [dict(id=r[0], name=r[1], n=r[2], cover=covers[r[0]]) for r in rows]
 
     def faces_grid(rows, pid=None):  # pid: the faces are this person's (right-click: use as their picture)
         out = []
@@ -445,7 +445,6 @@ def build(app, db_path, models_dir):
         name = escape(p["name"] or "")
         ys = [x["taken"][:4] for x in phs if x["taken"] and x["taken"][:4].isdigit() and x["taken"][:4] > "1000"]
         span = f"{min(ys)}–{max(ys)}" if ys and min(ys) != max(ys) else ys[0] if ys else ""
-        hide_lbl = "Unhide" if p["hidden"] else "Hide person"
         npl = d.execute("SELECT COUNT(DISTINCT f.photo_id) FROM faces f JOIN photo_gps g ON g.photo_id=f.photo_id "
                         "WHERE f.person_id=? AND g.lat IS NOT NULL", (pid,)).fetchone()[0]
         cv = next((r["cover"] for r in memo("people", lambda: people_summary(d)) if r["id"] == pid), None)
@@ -462,13 +461,11 @@ def build(app, db_path, models_dir):
                 + (f'<a class="btn icb" href="/photos?who={pid}&as=map" title="Where the {npl:,} photos of {name or "this person"} with a location were taken" aria-label="Places">'
                    f'{ic("map", 16)}</a>' if npl else "")
                 + f'<a class="btn icb" href="/photos?who={pid}&as=calendar" title="The days {name or "this person"} is in photos" aria-label="Calendar">{ic("calendar", 16)}</a></div>'
-                + f'<details class="more"><summary class="btn" title="More: merge, hide, break up, delete">{ic("more", 16)}More</summary><div class="menu">'
+                + f'<details class="more"><summary class="btn" title="More: merge, break up, delete">{ic("more", 16)}More</summary><div class="menu">'
                 + (f'<button data-who="{name}" onclick="exportDlg([{pid}],this.dataset.who)"><b>Export their photos…</b>'
                    f'<span>Copy every photo of {name} into a folder (or just make a list).</span></button><hr>' if p["name"] else "")
                 + f'<button onclick="pickPerson(\'Merge everyone here into…\',{{exclude:{pid}}}).then(p=>mergeInto({pid},p))">'
                 f'<b>Merge into…</b><span>Same person as someone else? Move all of these faces there.</span></button>'
-                f'<button onclick="api(\'/api/person/{pid}/hide\',{{hidden:{0 if p["hidden"] else 1}}},\'/\')"><b>{hide_lbl}</b>'
-                f'<span>{"Show them in People again." if p["hidden"] else "Keep them out of People (for strangers). New photos of them stay hidden."}</span></button>'
                 + (f'<button onclick="yearOut({pid},{0 if p["no_year"] else 1})"><b>{"Show in Year in photos" if p["no_year"] else "Leave out of Year in photos"}</b>'
                    f'<span>{"They can be in the yearly summaries again." if p["no_year"] else "They stay in People and in your photos, but not in the yearly summaries."}</span></button>'
                    if p["name"] else "") +
@@ -643,7 +640,7 @@ def build(app, db_path, models_dir):
             task("q", None, "group", "Suggested matches", "Groups that may be someone you named.", "/suggest"),
             task("check", None, "face", "Possible mistakes", "Faces that may be with the wrong person.", "/check"),
             task("name", big, "group", "People to name", "People you may know, still without a name.", "/strangers?tab=name"),
-            task("strangers", small, "group", "Unfamiliar people", "People you probably don’t know. You can hide them.", "/strangers"),
+            task("strangers", small, "group", "Unfamiliar people", "People you probably don’t know.", "/strangers"),
             task("unsorted", unsorted_n, "face", "Individual faces", "Faces that aren’t in any group.", "/unsorted")]),
             ("Photos", [
                 task("clean", "", "", "Clean up photos", "Photos you have twice, old screenshots, receipts and memes.", "/cleanup"),
@@ -681,12 +678,12 @@ def build(app, db_path, models_dir):
     JUDGED = {}  # kept between calls: what doesn't change with every answer
 
     def unnamed(d):
-        """The groups without a name (not hidden) as the Unnamed people page has them: {"likely", "unsure", "name", "all"}.
+        """The groups without a name as the Unnamed people page has them: {"likely", "unsure", "name", "all"}.
         What you said yourself comes first (mark 1: "I know them", 2: "later"), then Whoto's guess (strangers.py)."""
         def make():
             people = memo("people", lambda: people_summary(d))
-            rows = [r for r in people if not r["name"] and not r["hidden"]]
-            named = {r["id"]: r["name"] for r in people if r["name"] and not r["hidden"]}
+            rows = [r for r in people if not r["name"]]
+            named = {r["id"]: r["name"] for r in people if r["name"]}
             with jlock:
                 J = judge(d, face_data(d), state(d)[0], set(named), {r["id"]: r["nd"] for r in rows}, JUDGED)
             out = {"likely": [], "unsure": [], "name": [], "all": []}
@@ -760,7 +757,7 @@ def build(app, db_path, models_dir):
         ns = {tuple(r) for r in _in(d, "SELECT a, b FROM not_same WHERE a IN (?)", ps)}
         ns |= {tuple(r) for r in _in(d, "SELECT a, b FROM not_same WHERE b IN (?)", ps)}
         return {"touched": ps,
-                "persons": [list(r) for r in _in(d, "SELECT id, name, locked, hidden, cover, fav, sex, no_year, mark FROM persons WHERE id IN (?)", ps)],
+                "persons": [list(r) for r in _in(d, "SELECT id, name, locked, cover, fav, sex, no_year, mark FROM persons WHERE id IN (?)", ps)],
                 "faces": list(fr.values()), "not_same": sorted(ns),
                 "relations": sorted({tuple(r) for q in ("a", "b") for r in _in(d, f"SELECT a, b, base FROM relations WHERE {q} IN (?)", ps)}),
                 "relation_no": sorted({tuple(r) for q in ("a", "b") for r in _in(d, f"SELECT a, b, base FROM relation_no WHERE {q} IN (?)", ps)}),

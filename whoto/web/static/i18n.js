@@ -26,9 +26,7 @@ function tr(s){if(!s||!/[A-Za-z]{2}/.test(s))return null;const lead=s.match(/^\s
  if(r==null){MISS.add(key(t)[0]);return null}return lead+r+suf+trail}
 // a message around another one (the Undo button, toasts), or arrows and dots around a text: translate the inside
 const WR=[[/^Undo: (.+) \(Ctrl\+Z\)$/,L.wrap[0]],[/^Undo: (.+)$/,L.wrap[1]],
- [/^(.+): it’s under Hidden now\. Ctrl\+Z undoes it\.$/,L.wrap[2]],
- [/^(.+): it’s in People again\. Ctrl\+Z undoes it\.$/,L.wrap[3]],
- [/^(.+)\. Ctrl\+Z undoes it\.$/,L.wrap[4]],
+ [/^(.+)\. Ctrl\+Z undoes it\.$/,L.wrap[2]],
  [/^([‹›←→↑↓·★✓↶+≤]+ )(.+)$/,'$1$2'],[/^(.+?)( [‹›←→·]+)$/,'$1$2']];
 function wrap(t){for(const[re,tp]of WR){const m=t.match(re);if(!m)continue;
  const ins=m.slice(1).map(x=>/[A-Za-z]{2}/.test(x)?(one(x)!=null?one(x):tr(x)):x);

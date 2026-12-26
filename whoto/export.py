@@ -42,11 +42,11 @@ def inside_roots(db, path):
 
 def export_rows(db, pids=None):
     """(person id, name, photo id, path, size, taken) of every photo of these people (default:
-    everyone named and not hidden), each photo once per person."""
+    everyone named), each photo once per person."""
     q = ("SELECT DISTINCT p.id, p.name, ph.id, ph.path, ph.size, ph.taken FROM faces f JOIN persons p ON p.id=f.person_id "
          "JOIN photos ph ON ph.id=f.photo_id WHERE p.name IS NOT NULL AND ph.missing_since IS NULL")
     if pids is None:
-        rows = db.execute(q + " AND p.hidden=0").fetchall()
+        rows = db.execute(q).fetchall()
     else:
         want = {int(p) for p in pids}
         rows = [r for r in db.execute(q).fetchall() if r[0] in want]
