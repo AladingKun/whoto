@@ -1469,6 +1469,7 @@
   "Comparing files: {n} of {n}": "正在比较文件：{1} / {2}",
   "Checking whole files: {n} of {n}": "正在核对完整文件：{n} / {n}",
   "Looking for similar photos …": "正在查找相似照片…",
+  "Comparing similar photos: {n} of {n}": "正在比较相似照片：{n} / {n}",
   "Comparing photos: {n} of {n}": "正在比较照片：{1} / {2}",
   "Looking for photos that look the same …": "正在查找看起来相同的照片……",
   "Found {n} extra copies": "找到 {n} 份多余的副本",
@@ -1613,6 +1614,18 @@
   "Keep all": "全部保留",
   "Keeping {n}": "保留 {n} 张",
   "Kept {n} photo": "已保留 {n} 张照片",
-  "Kept {n} photos": "已保留 {n} 张照片"
+  "Kept {n} photos": "已保留 {n} 张照片",
+  "Recommended": "推荐",
+  "Sharpest faces": "人脸最清晰",
+  "Sharpest": "最清晰",
+  "Most faces": "人脸最多",
+  "Best light": "光线最好",
+  "Most pixels": "像素最高",
+  "{x} isn’t in the recommended one": "推荐的照片里没有{x}",
+  "Much blurrier than the sharpest one": "比最清晰的一张模糊得多",
+  "Mark all but the recommended one": "标记推荐以外的照片",
+  "Mark all but the recommended ones": "标记推荐以外的照片",
+  "Marks the others for Trash. Nothing is moved yet": "把其他照片标记为移到废纸篓，但还不会移动",
+  "Much blurrier ones": "模糊得多的"
  }
 }

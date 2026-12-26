@@ -1478,6 +1478,7 @@
   "Comparing files: {n} of {n}": "파일 비교 중: {1} / {2}",
   "Checking whole files: {n} of {n}": "파일 전체 확인 중: {n} / {n}",
   "Looking for similar photos …": "비슷한 사진을 찾는 중 …",
+  "Comparing similar photos: {n} of {n}": "비슷한 사진 비교 중: {n} / {n}",
   "Comparing photos: {n} of {n}": "사진 비교 중: {1} / {2}",
   "Looking for photos that look the same …": "똑같아 보이는 사진을 찾는 중…",
   "Found {n} extra copies": "남는 사본 {n}개를 찾았습니다",
@@ -1622,6 +1623,18 @@
   "Keep all": "모두 유지",
   "Keeping {n}": "{n}장 유지",
   "Kept {n} photo": "사진 {n}장을 유지했습니다",
-  "Kept {n} photos": "사진 {n}장을 유지했습니다"
+  "Kept {n} photos": "사진 {n}장을 유지했습니다",
+  "Recommended": "추천",
+  "Sharpest faces": "얼굴이 가장 선명함",
+  "Sharpest": "가장 선명함",
+  "Most faces": "얼굴이 가장 많음",
+  "Best light": "빛이 가장 좋음",
+  "Most pixels": "픽셀이 가장 많음",
+  "{x} isn’t in the recommended one": "추천 사진에는 {x} 님이 없습니다",
+  "Much blurrier than the sharpest one": "가장 선명한 사진보다 훨씬 흐림",
+  "Mark all but the recommended one": "추천 사진만 빼고 표시",
+  "Mark all but the recommended ones": "추천 사진만 빼고 표시",
+  "Marks the others for Trash. Nothing is moved yet": "나머지를 휴지통으로 표시합니다. 아직 옮기지 않습니다",
+  "Much blurrier ones": "훨씬 흐린 사진"
  }
 }

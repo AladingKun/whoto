@@ -12,13 +12,14 @@ from ..look import LookError
 from ..moments import find_moments, keep_photos, moments
 from ..paths import shown_path
 from ..places import nice_date
+from ..quality import judge_moments, measure_moments
 from .icons import ic
 
 HOW = {"same": "Identical file", "small": "Smaller", "again": "Saved again"}
 TABS = {"all": "All", "same": "Identical files", "small": "Smaller", "again": "Saved again"}
 KIND_CARDS = (("screenshot", "Screenshots"), ("receipt", "Receipts and bills"), ("meme", "Memes and greeting cards"))
 PER = 40
-SHOW = {"all": "All", "burst": "Bursts", "near": "Similar photos"}  # the tabs of Similar photos
+SHOW = {"all": "All", "burst": "Bursts", "near": "Similar photos", "blur": "Much blurrier ones"}  # the tabs of Similar photos
 
 
 def register(app, S):
@@ -40,7 +41,13 @@ def register(app, S):
     def alike(d, show="all"):
         """The groups of similar photos (all, or only one sort)."""
         l = memo("moments", lambda: moments(d, sets(d)))
+        if show == "blur":
+            return [g for g, j in zip(l, judged(d)[0]) if j and j["blurry"]]
         return l if show == "all" else [g for g in l if g["burst"] == (show == "burst")]
+
+    def judged(d):
+        """What quality.py says about each group of alike(d), and the names of people."""
+        return memo("judged", lambda: judge_moments(d, alike(d)))
 
     def of_kind(d, how):
         """The sets with only the copies of one sort (all: every one)."""
@@ -78,7 +85,8 @@ def register(app, S):
                 find_moments(d, db_path, kinds)
                 d.execute("INSERT OR REPLACE INTO meta VALUES('copies_seen', ?)", (",".join(map(str, seen)),))
                 d.execute("INSERT OR REPLACE INTO meta VALUES('moments_seen', '1')")
-                d.commit()
+                d.commit()  # the groups can be looked through from here on
+                whole = measure_moments(d, tell, lambda: COPIES["stop"])
             n = sum(len(e) for _, e in copy_sets(d))
             COPIES.update(state="done" if whole else "stopped", text=f"Found {n:,} extra {'copy' if n == 1 else 'copies'}" if whole else "Stopped looking for copies")
         except Exception as e:
@@ -251,17 +259,26 @@ def register(app, S):
         l = alike(d, show)
         total, per = len(l), PER // 2
         pg = min(max(1, request.args.get("page", 1, type=int)), max(1, -(-total // per)))
-        n = {t: len(alike(d, t)) for t in SHOW}
-        tabs = '<div class="tabs">' + "".join(f'<a href="/cleanup/similar{"" if t == "all" else f"?show={t}"}" class="{"on" if t == show else ""}">{name} <span class="muted">{n[t]:,}</span></a>'
-                                              for t, name in SHOW.items() if n[t] or t in ("all", show)) + "</div>"
+        n = {t: len(alike(d, t)) for t in SHOW if t != "blur" or t == show}  # (without a number elsewhere: that means looking at every group again after each answer)
+        tabs = '<div class="tabs">' + "".join(f'<a href="/cleanup/similar{"" if t == "all" else f"?show={t}"}" class="{"on" if t == show else ""}">{name}{f""" <span class="muted">{n[t]:,}</span>""" if t in n else ""}</a>'
+                                              for t, name in SHOW.items() if n.get(t, 1) or t in ("all", show)) + "</div>"
         head = (f'<h1>Similar photos</h1>{tabs}<p class="muted"><span>Several shots of the same moment. Click Keep or Trash on each photo, then decide about the group.</span> '
                 '<span>Whoto never moves any of them on its own.</span></p>')
         if not l:
             return page("Similar photos", head + '<p class="muted">Nothing to look through. 🎉</p>', "cleansimilar")
 
-        def cell(r):
+        def cell(r, j):
+            i, note = r["id"], ""
+            if j and i == j["best"]:
+                note = f'<div class="clbest"><b>★ Recommended</b>{"".join(f"<span>{w}</span>" for w in j["why"])}</div>'
+            elif j and i in j["also"]:
+                who = escape(names[j["also"][i]])
+                note = f'<div class="clbest"><span data-t="{{x}} isn’t in the recommended one" data-x="{who}">{who} isn’t in the recommended one</span></div>'
+            elif j and i in j["blurry"]:
+                note = '<div class="clblur">Much blurrier than the sharpest one</div>'
+            pick = ' data-pick="1"' if j and (i == j["best"] or i in j["also"]) else ""
             dims = f'{r["width"]:,} × {r["height"]:,}' if r["width"] and r["height"] else ""
-            return (f'<div class="clc keep" data-id="{r["id"]}" data-size="{r["size"] or 0}"><a href="/photo/{r["id"]}" data-view="{r["id"]}"><img loading="lazy" src="/thumb/{r["id"]}.jpg" alt=""></a>'
+            return (f'<div class="clc keep" data-id="{i}" data-size="{r["size"] or 0}"{pick}><a href="/photo/{i}" data-view="{i}"><img loading="lazy" src="/thumb/{i}.jpg" alt=""></a>{note}'
                     f'<button type="button" class="clt" onclick="clTog(this)" aria-pressed="false"><span class="k">{ic("shield", 14)}Keep</span><span class="o">{ic("trash", 14)}Trash</span></button>'
                     f'<div class="clw"><span class="notr">{dims} · {(r["size"] or 0) / 1e6:.1f} MB</span></div></div>')
 
@@ -270,9 +287,12 @@ def register(app, S):
             place = next((x["place"] for x in g["photos"] if x["lat"] is not None and x["place"]), "")
             took = f"{k} photos in the same second" if not s else f"{k} photos in {s} second{'s' if s != 1 else ''}" if s < 120 else f"{k} photos in {round(s / 60)} minutes"
             return (f'<div class="clh"><b>{escape(nice_date(r["taken"]))}</b>' + (f'<span class="muted notr">{escape(place)}</span>' if place else "") + f'<span class="muted">{took}</span></div>')
-        rows = "".join(f'<section class="clset near">{when(g)}<div class="clr">{"".join(cell(r) for r in g["photos"])}</div>'
+        some = l[(pg - 1) * per:pg * per]
+        told, names = judge_moments(d, some)
+        rows = "".join(f'<section class="clset near">{when(g)}<div class="clr">{"".join(cell(r, j) for r in g["photos"])}</div>'
                        '<div class="cla"><button class="clgo danger" onclick="clSim(this)"></button><button onclick="clSim(this,1)" title="Whoto won’t ask about them again">Keep all</button>'
-                       '<span class="clsum muted"></span></div></section>' for g in l[(pg - 1) * per:pg * per])
+                       + (f'<button onclick="clPick(this)" title="Marks the others for Trash. Nothing is moved yet">{"Mark all but the recommended ones" if j["also"] else "Mark all but the recommended one"}</button>' if j and j["best"] else "") +
+                       '<span class="clsum muted"></span></div></section>' for g, j in zip(some, told))
         return page("Similar photos", head + rows + S.pager(pg, total, per, "/cleanup/similar" + ("" if show == "all" else f"?show={show}")) + "<script>clCount()</script>", "cleansimilar")
 
     @app.route("/cleanup")

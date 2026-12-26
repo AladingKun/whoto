@@ -669,7 +669,7 @@ details.more .menu.pinf{left:0;right:auto;width:310px;padding:14px}.pinf>b{displ
 .clt{margin:8px 3px 6px;height:30px;padding:0 11px;font-size:13px}.clt span{display:none;align-items:center;gap:6px}.clc.keep .k,.clc.out .o{display:inline-flex}.clc.keep .clt{color:var(--ok)}.clc.out .clt{color:var(--bad)}
 .clw{font-size:13px;margin:0 3px}.clw span{color:var(--mute)}.clc .path{margin:3px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left}.cla{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.clbar{align-items:center}
 @media (max-width:760px){.clgrid{grid-template-columns:1fr}.clc{width:43vw}.clc img{height:130px}}
-.clh{display:flex;gap:4px 12px;flex-wrap:wrap;align-items:baseline;margin:0 3px 10px}.clset.near{max-width:none}.near .clc{width:300px}.near .clc img{height:230px}.near .cla{align-items:center}
+.clh{display:flex;gap:4px 12px;flex-wrap:wrap;align-items:baseline;margin:0 3px 10px}.clset.near{max-width:none}.near .clc{width:300px}.near .clc img{height:230px}.near .cla{align-items:center}.clbest,.clblur{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:13px;margin:6px 3px 0}.clbest b{color:var(--ok)}.clbest span,.clblur{color:var(--mute)}
 @media (max-width:760px){.near .clc{width:62vw}.near .clc img{height:180px}}
 /* Settings, in parts */
 .sets{max-width:860px}.sets .fh2{margin:30px 0 10px}.sets .fcard{margin:0 0 12px}.fcard,.ftask,.clcard,.scd,.ckcard,.tasks{box-shadow:none}

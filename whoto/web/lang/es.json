@@ -1478,6 +1478,7 @@
   "Comparing files: {n} of {n}": "Comparando archivos: {n} de {n}",
   "Checking whole files: {n} of {n}": "Comprobando archivos completos: {n} de {n}",
   "Looking for similar photos …": "Buscando fotos parecidas …",
+  "Comparing similar photos: {n} of {n}": "Comparando fotos parecidas: {n} de {n}",
   "Comparing photos: {n} of {n}": "Comparando fotos: {n} de {n}",
   "Looking for photos that look the same …": "Buscando fotos que se ven iguales…",
   "Found {n} extra copies": "{n} copias de más encontradas",
@@ -1622,6 +1623,18 @@
   "Keep all": "Conservar todas",
   "Keeping {n}": "Se conservan {n}",
   "Kept {n} photo": "{n} foto conservada",
-  "Kept {n} photos": "{n} fotos conservadas"
+  "Kept {n} photos": "{n} fotos conservadas",
+  "Recommended": "Recomendada",
+  "Sharpest faces": "Caras más nítidas",
+  "Sharpest": "La más nítida",
+  "Most faces": "Más caras",
+  "Best light": "Mejor luz",
+  "Most pixels": "Más píxeles",
+  "{x} isn’t in the recommended one": "{x} no sale en la recomendada",
+  "Much blurrier than the sharpest one": "Mucho más borrosa que la más nítida",
+  "Mark all but the recommended one": "Marcar todas menos la recomendada",
+  "Mark all but the recommended ones": "Marcar todas menos las recomendadas",
+  "Marks the others for Trash. Nothing is moved yet": "Marca las demás para la papelera. Todavía no se mueve nada",
+  "Much blurrier ones": "Mucho más borrosas"
  }
 }
